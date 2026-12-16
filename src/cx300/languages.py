@@ -51,20 +51,36 @@ LCIDS: dict[str, int] = {
 }
 ALIASES = {"zh": "zh-CN", "pt": "pt-BR", "sr": "sr-Latn", "no": "nb"}
 
-# What the phone uses for each code, from `cx300 language --scan` on a CX300 R2
-# (firmware 1.20). Codes missing here have not been measured yet.
+# What the phone uses for each code, measured with `cx300 language --scan` on a CX300 R2
+# (firmware 1.20). de-AT and tt come from an earlier run: in this one their reading
+# collided with a heartbeat (fixed since).
 USES: dict[str, str] = {
-    **{c: c for c in ("en", "de", "fr", "es", "nl", "it", "ar", "bg", "ca", "cs", "da",
-                      "el", "fi", "he", "hu", "ja", "ko", "nb", "pl", "pt-BR", "pt-PT",
-                      "ro", "ru", "hr", "sk", "sv", "th", "tr", "uk", "sl", "et", "lv",
-                      "lt", "hi", "kk", "sr-Latn", "zh-CN", "zh-TW", "zh-HK")},
-    "de-CH": "de", "de-AT": "de", "fr-BE": "fr", "fr-CH": "fr", "es-MX": "es",
-    "it-CH": "it", "zh-SG": "zh-CN", "zh-MO": "zh-HK", "nn": "nb", "eu": "es",
-    "be": "ru", "sr-Cyrl": "ru", "tt": "ru", "mr": "hi", "en-AU": "en", "nl-BE": "en",
-    **{c: "en" for c in ("id", "vi", "ms", "af", "sq", "am", "hy", "az", "bn", "bs", "is",
-                         "ga", "cy", "mk", "ka", "sw", "uz", "mn", "km", "lo", "ne", "si",
-                         "fa", "ur", "ta", "te", "gu", "kn", "ml", "pa", "fil", "zu", "xh",
-                         "lb", "mt", "fy", "gl", "ky")},
+    "en": "en", "de": "de", "fr": "fr", "es": "es", "nl": "nl", "it": "it", "ar": "ar",
+    "bg": "bg", "ca": "ca", "cs": "cs", "da": "da", "el": "el", "fi": "fi", "he": "he",
+    "hu": "hu", "ja": "ja", "ko": "ko", "nb": "nb", "pl": "pl", "pt-BR": "pt-BR",
+    "pt-PT": "pt-PT", "ro": "ro", "ru": "ru", "hr": "hr", "sk": "sk", "sv": "sv",
+    "th": "th", "tr": "tr", "uk": "uk", "sl": "sl", "et": "et", "lv": "lv", "lt": "lt",
+    "hi": "hi", "kk": "kk", "sr-Latn": "sr-Latn", "zh-CN": "zh-CN", "zh-TW": "zh-TW",
+    "zh-HK": "zh-HK", "en-GB": "en", "en-AU": "en", "en-CA": "en", "en-NZ": "en",
+    "en-IE": "en", "en-ZA": "en", "en-IN": "en", "en-SG": "en", "en-PH": "en",
+    "de-CH": "de", "de-AT": "de", "de-LU": "de", "de-LI": "de", "fr-BE": "fr",
+    "fr-CA": "fr", "fr-CH": "fr", "fr-LU": "fr", "fr-MC": "fr", "es-trad": "es",
+    "es-MX": "es", "es-AR": "es", "es-CO": "es", "es-CL": "es", "es-PE": "es",
+    "es-VE": "es", "es-US": "en", "it-CH": "it", "nl-BE": "nl", "sv-FI": "sv",
+    "ro-MD": "en", "ru-MD": "en", "ar-EG": "ar", "ar-MA": "ar", "ar-AE": "ar",
+    "ar-IQ": "ar", "zh-SG": "zh-CN", "zh-MO": "zh-HK", "hr-BA": "en", "sr-Cyrl": "ru",
+    "sr-Latn-RS": "en", "sr-Cyrl-RS": "en", "bs": "en", "nn": "nb", "az": "en",
+    "az-Cyrl": "ru", "uz": "en", "uz-Cyrl": "ru", "ms-BN": "en", "af": "en", "am": "en",
+    "as": "en", "ba": "en", "be": "ru", "bn": "en", "bo": "en", "br": "en", "co": "en",
+    "cy": "en", "dv": "en", "eu": "es", "fa": "en", "fil": "en", "fo": "da", "fy": "en",
+    "ga": "en", "gd": "en", "gl": "en", "gsw": "en", "gu": "en", "ha": "en", "hsb": "en",
+    "hy": "en", "id": "en", "ig": "en", "is": "en", "iu": "en", "ka": "en", "kl": "en",
+    "km": "en", "kn": "en", "kok": "en", "ky": "en", "lb": "en", "lo": "en", "mi": "en",
+    "mk": "en", "ml": "en", "mn": "en", "mr": "hi", "ms": "en", "mt": "en", "ne": "en",
+    "oc": "en", "or": "en", "pa": "en", "ps": "en", "rm": "en", "rw": "en", "sa": "en",
+    "sah": "en", "se": "en", "si": "en", "sq": "en", "sw": "en", "syr": "en", "ta": "en",
+    "te": "en", "tg": "en", "tk": "en", "tn": "en", "tt": "ru", "ug": "en", "ur": "en",
+    "vi": "en", "wo": "en", "xh": "en", "yo": "en", "zu": "en",
 }
 
 _BY_LCID = {v: k for k, v in reversed(list(LCIDS.items()))}

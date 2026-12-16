@@ -72,6 +72,7 @@ class CX300:
         self.parser = P.ReportParser()
         self._fd: int | None = None
         self._lock = threading.Lock()
+        self._hb_lock = threading.Lock()    # held while the heartbeat must not interfere
         self._stop = threading.Event()
         self._hb_thread: threading.Thread | None = None
         self._handlers: dict[str, list[Callable[[Event], None]]] = defaultdict(list)
@@ -186,11 +187,12 @@ class CX300:
         because a new script direction or font only shows after a redraw.
         """
         P.heartbeat(language)                      # validates
-        self.language = language
-        self.send_heartbeat()
-        time.sleep(0.3)
-        self._redraw()
-        return self.get_language()
+        with self._hb_lock:
+            self.language = language
+            self.send_heartbeat()
+            time.sleep(0.3)
+            self._redraw()
+            return self.get_language()
 
     def get_language(self) -> "str | int":
         """The language the phone really uses (read from feature report 0x17)."""
@@ -202,9 +204,10 @@ class CX300:
         Default: every code in languages.LCIDS (~190 heartbeats, takes about a minute)."""
         result = {}
         for c in codes or list(L.LCIDS):
-            self.set_feature(P.heartbeat(c))
-            time.sleep(0.3)
-            r = self.get_feature(0x17)
+            with self._hb_lock:                    # keep the heartbeat thread out of the way
+                self.set_feature(P.heartbeat(c))
+                time.sleep(0.3)
+                r = self.get_feature(0x17)
             result[c] = L.code(r[0] | r[1] << 8)
         self.send_heartbeat()                      # back to self.language
         return result
@@ -250,7 +253,8 @@ class CX300:
     def _heartbeat_loop(self) -> None:
         while not self._stop.wait(self.heartbeat_interval):
             try:
-                self.send_heartbeat()
+                with self._hb_lock:
+                    self.send_heartbeat()
             except CX300Error:
                 return
 

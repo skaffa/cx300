@@ -135,7 +135,10 @@ cx300.get_languages("all")        # every code you can pass
 Or `CX300(language="nl")`, `language = "nl"` in the daemon config, `cx300 language nl`.
 A new script direction (Hebrew, Arabic) or font (Japanese makes Latin text thin) only
 shows after the display is redrawn; `set_language` rewrites the current text for that.
-`cx300 language --scan` tries ~190 languages on your phone and saves the result.
+`cx300 language --scan` tries ~190 languages on your phone and saves the result
+(`cx300 language --scan de-AT tt` for a few). Measured: 39 languages, 118 codes replaced:
+regional variants by the main language, Faroese by Danish, Basque by Spanish, Marathi by
+Hindi, Cyrillic Serbian/Belarusian/Tatar by Russian, everything else by English.
 
 ### What the display can't do
 

@@ -9,7 +9,8 @@
   cx300 mute on|off                     mute the phone (microphone + mute light)
   cx300 call on|off                     start/end a call: switches to the speakerphone
   cx300 info                            firmware, serial, uptime, language
-  cx300 language [code|LCID|--scan]     show or set the language of the phone's own screens
+  cx300 language [code|LCID]            show or set the language of the phone's own screens
+  cx300 language --scan [codes...]      measure which languages the phone has
   cx300 install-udev                    print the udev rule (access without sudo)
 
 Add --keep to `display` or the `led` commands to keep the heartbeat running so the text/LED stays visible.
@@ -83,8 +84,9 @@ def main(argv: list[str] | None = None) -> None:
                 elif rest[0] == "--scan":
                     import json
                     from . import languages as L
-                    print(f"Trying {len(L.LCIDS)} languages, about a minute...")
-                    result = p.scan_languages()
+                    codes = rest[1:] or None
+                    print(f"Trying {len(codes or L.LCIDS)} languages...")
+                    result = p.scan_languages(codes)
                     supported = sorted(c for c, u in result.items() if u == c)
                     mapped = {c: u for c, u in result.items() if u != c}
                     print(f"Supported ({len(supported)}): {' '.join(supported)}")
