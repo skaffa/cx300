@@ -252,22 +252,25 @@ class CX300:
         }
 
     def read_log(self, max_pages: int = 20) -> list[P.LogEntry]:
-        """The phone's internal event log, newest first (mainly microphone stream
-        start/stop with timestamps, see protocol.LOG_CODES). Slow: the phone serves one
-        log page of 6 entries per second, so about 1 s per 6 entries."""
+        """The phone's internal event log, newest first (see protocol.LOG_CODES).
+
+        Slow: the phone serves one log page of 6 entries per second. Every new entry makes
+        the next page start at the newest again, so during the first ~25 s after plugging
+        in (when start-up entries keep coming) older pages may not be reachable yet.
+        """
         entries: dict[int, P.LogEntry] = {}
-        last_first = None
-        for _ in range(max_pages * 3):
+        stale = pages = 0
+        while pages < max_pages and stale < 3:
             page = P.parse_log_page(self.get_feature(0x03))
             if page is None:                    # status page: wait for the next log page
                 time.sleep(0.5)
                 continue
-            _, _, got = page
-            if not got or (last_first is not None and got[0].index >= last_first):
-                break                           # end of the log, or wrapped to the newest
-            last_first = got[0].index
+            pages += 1
+            got = page[2]
+            new = [e for e in got if e.index not in entries]
             entries.update((e.index, e) for e in got)
-            if got[-1].index == 0 or len(entries) >= max_pages * 6:
+            stale = 0 if new else stale + 1     # no new entries: wrapped or restarted
+            if not got or min(entries) == 0:
                 break
             time.sleep(1.1)
         return sorted(entries.values(), key=lambda e: -e.index)
