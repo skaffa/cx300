@@ -55,11 +55,7 @@ PRESENCE = {
     "fade_green_yellow": 0x0D,     # top green, bottom yellow
     "fade_orange_yellow": 0x0E,    # top orange, bottom yellow
     "fade_warm": 0x0F,             # top warm orange, bottom warm yellow (brighter)
-    # old names
-    "yellow": 0x05, "red_yellow": 0x04,
 }
-# Dutch aliases (kept for backwards compatibility)
-PRESENCE.update({"groen": 0x01, "rood": 0x03, "roodgeel": 0x04, "geel": 0x05, "uit": 0x00})
 
 ALL_EVENTS = (["hook_up", "hook_down", "active_on", "active_off", "mute_on", "mute_off",
                "hold", "redial", "delete", "speaker", "headset"]

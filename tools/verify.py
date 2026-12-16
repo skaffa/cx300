@@ -243,7 +243,7 @@ def main() -> None:
 
         # ---------- 9. presence colors ----------
         log("\n## 9. Presence LED colors")
-        for name in ["green", "red", "red_yellow", "yellow", "off"]:
+        for name in ["green", "red", "orange_red", "orange", "off"]:
             raw.write(bytes([0x16, P.PRESENCE[name]]))
             time.sleep(0.4)
             ask(t(f"What color is the ROUND light (bottom left) now?", f"Welke kleur heeft het RONDE lampje (linksonder) nu?"))
