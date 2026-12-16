@@ -6,7 +6,7 @@
   cx300 clear                           clear the display
   cx300 led <color>|<0x00-0x0F>         presence LED (see README for colors)
   cx300 led-message on|off              red light on the '1' key
-  cx300 led-mute on|off|auto            mute key light
+  cx300 mute on|off                     mute the phone (microphone + mute light)
   cx300 install-udev                    print the udev rule (access without sudo)
 
 Add --keep to `display` or the `led` commands to keep the heartbeat running so the text/LED stays visible.
@@ -49,13 +49,13 @@ def main(argv: list[str] | None = None) -> None:
                 c = rest[0] if rest else "green"
                 p.set_presence(int(c, 0) if c[:1].isdigit() else c)
                 _keep(keep)
-        elif cmd in ("led-message", "led-mute"):
+        elif cmd in ("led-message", "mute"):
             arg = (rest[0] if rest else "on").lower()
             with CX300() as p:
                 if cmd == "led-message":
                     p.set_message_led(arg == "on")
                 else:
-                    p.set_mute_led({"on": True, "off": False}.get(arg))
+                    p.set_mute(arg == "on")
                 _keep(keep)
         elif cmd == "monitor":
             with CX300() as p:

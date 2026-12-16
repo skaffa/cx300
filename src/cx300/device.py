@@ -74,7 +74,7 @@ class CX300:
         self._handlers: dict[str, list[Callable[[Event], None]]] = defaultdict(list)
         self._display_mode_set = False
         self._led_code = 0x00      # report 0x16 byte 1: presence colour
-        self._led_extra = 0x00     # report 0x16 byte 2: message LED bit + mute LED override
+        self._led_extra = 0x00     # report 0x16 byte 2: message LED bit (mute is sent once, see set_mute)
 
     # ---------------- connection ----------------
     def open(self) -> "CX300":
@@ -190,8 +190,8 @@ class CX300:
     def clear(self) -> None:
         self.display(" ", " ")
 
-    def _write_led(self) -> None:
-        self.write(bytes([0x16, self._led_code, self._led_extra]))
+    def _write_led(self, once: int = 0) -> None:
+        self.write(bytes([0x16, self._led_code, self._led_extra | once]))
 
     def set_presence(self, color: "str | int") -> None:
         """Round presence LED: a name from protocol.PRESENCE, or a raw code 0x00-0x0F."""
@@ -207,14 +207,14 @@ class CX300:
         self._led_extra = (self._led_extra & ~0x02) | (0x02 if on else 0)
         self._write_led()
 
-    def set_mute_led(self, on: "bool | None") -> None:
-        """Set the mute key light: True = on, False = off, None = leave it to the phone.
+    def set_mute(self, on: bool) -> None:
+        """Mute or unmute the phone itself, as if the mute key was pressed.
 
-        This sets the light once; pressing the mute key still toggles it (tested).
+        Tested: this mutes the microphone inside the phone (no audio reaches the
+        computer) and lights the mute key. The mute key still toggles it afterwards.
+        Sent once and not remembered, so later LED changes don't undo a key press.
         """
-        field = {True: 0x10, False: 0x30, None: 0x00}[on]
-        self._led_extra = (self._led_extra & ~0x30) | field
-        self._write_led()
+        self._write_led(once=0x10 if on else 0x30)
 
     def set_offhook_led(self, on: bool) -> None:
         """The standard 'off-hook / call active' indicator (also the speaker LED on some units)."""

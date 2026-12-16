@@ -42,42 +42,39 @@ def main() -> None:
             ask("En nu, is het uit? (j/n)")
 
             step("2. Mute-lampje aan/uit/auto")
-            phone.set_mute_led(True)
+            phone.set_mute(True)
             time.sleep(0.5)
             ask("Brandt het mute-lampje? (j/n)")
-            phone.set_mute_led(False)
+            phone.set_mute(False)
             time.sleep(0.5)
             ask("En nu, is het uit? (j/n)")
-            phone.set_mute_led(None)
             time.sleep(0.5)
             ask("Auto: is het lampje nu uit? (j/n)")
 
             step("3. Mute-lampje geforceerd AAN + mute-knop")
-            phone.set_mute_led(True)
+            phone.set_mute(True)
             input("    Druk nu 1x op de MUTE-knop, en daarna op Enter.")
             ask("Brandt het mute-lampje nog? (j/n)")
             input("    Druk nog 1x op MUTE, en daarna op Enter.")
             ask("En nu? (aan/uit)")
 
             step("4. Mute-lampje geforceerd UIT + mute-knop")
-            phone.set_mute_led(False)
+            phone.set_mute(False)
             input("    Druk 1x op MUTE, en daarna op Enter.")
             ask("Brandt het mute-lampje? (j/n)")
             input("    Druk nog 1x op MUTE, en daarna op Enter.")
             ask("En nu? (aan/uit)")
 
             step("5. Mute-lampje op AUTO + mute-knop")
-            phone.set_mute_led(None)
             input("    Druk 1x op MUTE, en daarna op Enter.")
             ask("Brandt het mute-lampje? (j/n)")
             input("    Druk nog 1x op MUTE, en daarna op Enter.")
             ask("En nu? (aan/uit)")
-            phone.set_mute_led(None)
 
             step("6. Lampjes blijven aan als je een ander verandert")
             phone.set_presence("green")
             phone.set_message_led(True)
-            phone.set_mute_led(True)
+            phone.set_mute(True)
             time.sleep(0.5)
             ask("Brandt alles: ronde LED groen, rood hoorntje, mute? (j/n)")
             phone.set_presence("red")
@@ -86,7 +83,6 @@ def main() -> None:
             phone.set_message_led(False)
             time.sleep(0.5)
             ask("Hoorntje uit. Zijn ronde LED (rood) en mute nog aan? (j/n)")
-            phone.set_mute_led(None)
             phone.set_presence("off")
 
             step("7. Schermmodus 0 tegenover 2")
@@ -112,7 +108,6 @@ def main() -> None:
         finally:
             try:
                 phone.set_message_led(False)
-                phone.set_mute_led(None)
                 phone.set_presence("off")
                 phone.clear()
             except Exception:

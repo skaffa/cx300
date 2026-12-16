@@ -130,18 +130,20 @@ The fades run top to bottom and look the same on both halves; none of them blink
 
 ### Other lights
 
-The same report (0x16) has a second byte with two more lights:
+The same report (0x16) has a second byte with two more controls:
 
 ```python
 phone.set_message_led(True)   # red handset light on the '1' key (voicemail)
-phone.set_mute_led(True)      # mute light on; False = off, None = leave it to the phone
+phone.set_mute(True)          # mute the phone itself; False = unmute
 ```
 
-The mute light is set once, not locked: pressing the mute key still toggles it.
+`set_mute` is a real mute, not just a light: the phone stops sending microphone audio
+and lights the mute key, exactly like pressing it. It is sent once, so the mute key
+still toggles it afterwards.
 
-`set_presence`, `set_message_led` and `set_mute_led` remember each other's state, so
-changing one does not turn the others off. From the command line:
-`cx300 led-message on|off` and `cx300 led-mute on|off|auto`.
+`set_presence` and `set_message_led` remember each other's state, so changing one does
+not turn the other off. From the command line: `cx300 led-message on|off` and
+`cx300 mute on|off`.
 
 ### What the display can't do
 
