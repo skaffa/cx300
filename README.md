@@ -52,8 +52,30 @@ with CX300() as phone:                 # opens the device and starts the heartbe
     phone.run()                        # or:  for ev in phone.events(): ...
 ```
 
-Events: `hook_up hook_down mute_on mute_off hold redial delete speaker headset key_0..key_9 key_star key_hash`.
 Every `Event` has `.name`, `.key`, `.offhook`, `.muted`, `.route` (`handset` / `speaker` / `headset`) and `.raw`.
+Use `"*"` with `phone.on()` to receive every event.
+
+## Events
+
+| Event | Trigger | Notes |
+|---|---|---|
+| `hook_up` | Handset lifted from the cradle | `.offhook` becomes `True`, `.route` is `handset` |
+| `hook_down` | Handset placed back on the cradle | `.offhook` becomes `False` |
+| `mute_on` | Mute key pressed, mute LED turns orange | The phone mutes itself; `.muted` becomes `True` |
+| `mute_off` | Mute key pressed again, LED off | `.muted` becomes `False` |
+| `hold` | Hold key (handset with pause bars, top middle) | |
+| `redial` | Redial key (keypad with arrow, top left) | |
+| `delete` | Delete key (arrow with ×, top right) | |
+| `speaker` | Speaker key (loudspeaker icon) | With the heartbeat on, the phone toggles its LED and switches to speakerphone; `.route` becomes `speaker` |
+| `headset` | Headset key (headset icon) | Same as `speaker`, for a headset on the headset jack; `.route` becomes `headset` |
+| `key_1` … `key_9`, `key_0` | Number keys | `.key` is `"0"`–`"9"` |
+| `key_star` | `*` key | `.key` is `"star"` |
+| `key_hash` | `#` key | `.key` is `"hash"` |
+
+Key events fire on press, not on release. Not available as events: the **volume rocker**
+(the phone changes its own volume) and the **round presence light** (an LED, not a button).
+
+The full list is also available in code as `cx300.ALL_EVENTS`.
 
 Audio (PulseAudio and PipeWire, via `pactl`):
 
