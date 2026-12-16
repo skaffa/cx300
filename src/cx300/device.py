@@ -208,7 +208,10 @@ class CX300:
         self._write_led()
 
     def set_mute_led(self, on: "bool | None") -> None:
-        """Mute key light: True = force on, False = force off, None = let the phone decide."""
+        """Set the mute key light: True = on, False = off, None = leave it to the phone.
+
+        This sets the light once; pressing the mute key still toggles it (tested).
+        """
         field = {True: 0x10, False: 0x30, None: 0x00}[on]
         self._led_extra = (self._led_extra & ~0x30) | field
         self._write_led()

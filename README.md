@@ -134,8 +134,10 @@ The same report (0x16) has a second byte with two more lights:
 
 ```python
 phone.set_message_led(True)   # red handset light on the '1' key (voicemail)
-phone.set_mute_led(True)      # mute light on; False = off, None = the phone decides
+phone.set_mute_led(True)      # mute light on; False = off, None = leave it to the phone
 ```
+
+The mute light is set once, not locked: pressing the mute key still toggles it.
 
 `set_presence`, `set_message_led` and `set_mute_led` remember each other's state, so
 changing one does not turn the others off. From the command line:
@@ -144,6 +146,7 @@ changing one does not turn the others off. From the command line:
 ### What the display can't do
 
 Tested and found not to work: other text fields than the two lines, text attributes,
-other display modes (they only hide the text or blank the screen), and triggering the
+other display modes (modes 0-7 of report 0x13 look the same; with 8-15 newly written
+text does not show, while text already on screen stays), and triggering the
 phone's own icons or start-up screen. Those icons (handset, speaker, headset) appear by
 themselves when the heartbeat runs and an audio device is active.
