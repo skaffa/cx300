@@ -1,66 +1,81 @@
 # cx300
 
-Gebruik een **Polycom CX300 / CX300 R2** USB-telefoon op Linux: hoorn als microfoon/luidspreker,
-alle toetsen als events, tekst op het schermpje en het ronde lampje. Pure Python, geen dependencies.
+Use a **Polycom CX300 / CX300 R2** USB desk phone on Linux: the handset as microphone and
+speaker, every key as an event, text on the display and control of the round presence LED.
+Pure Python, no dependencies.
 
-## Installeren
+The CX300 was made for Microsoft Lync / Skype for Business and is now cheap second-hand.
+It shows up as a normal USB sound card plus a HID device, so it works on any Linux distro
+with PulseAudio or PipeWire.
 
-```bash
-uv tool install ./cx300          # geeft de commando's `cx300` en `cx300d`
-bash cx300/install.sh            # udev-regel + cx300d automatisch starten bij inloggen
-```
-
-Alleen de bibliotheek in je eigen project: `uv add ./cx300` (of `pip install ./cx300`).
-
-## Commando's
+## Install
 
 ```bash
-cx300 list                         # gevonden telefoons
-cx300 monitor                      # toon elke toets / hoorn / mute
-cx300 display "Hallo" "wereld"     # tekst op het scherm  (--blijf = zichtbaar houden)
-cx300 led groen                    # rond lampje: groen rood roodgeel geel uit
-cx300d                             # de daemon (hoorn = dempen, toetsen = commando's)
+git clone https://github.com/skaffa/cx300
+bash cx300/install.sh      # installs `cx300` + `cx300d`, udev rule, autostart service
 ```
 
-Config van de daemon: `~/.config/cx300/config.toml` (wordt bij de eerste start aangemaakt).
-Logboek: `journalctl --user -u cx300d -f`
+Requires [uv](https://docs.astral.sh/uv/). To use only the library in your own project:
+`uv add ./cx300` (or `pip install ./cx300`).
 
-## Bibliotheek
+## Command line
+
+```bash
+cx300 list                         # connected phones
+cx300 monitor                      # print every key / hook / mute event
+cx300 display "Hello" "world"      # text on the display (add --keep to keep it visible)
+cx300 led green                    # presence LED: green red red_yellow yellow off
+cx300 install-udev                 # print the udev rule for access without sudo
+cx300d                             # daemon: handset mutes/unmutes audio, keys run commands
+```
+
+Daemon config: `~/.config/cx300/config.toml` (created on first start).
+Logs: `journalctl --user -u cx300d -f`
+
+## Library
 
 ```python
 from cx300 import CX300
 
-with CX300() as phone:                 # opent het apparaat en start de heartbeat
-    phone.display("Hallo", "wereld")
-    phone.set_presence("groen")
+with CX300() as phone:                 # opens the device and starts the heartbeat
+    phone.display("Hello", "world")
+    phone.set_presence("green")
 
     @phone.on("hook_up")
-    def opgepakt(ev):
-        print("hoorn op")
+    def picked_up(ev):
+        print("handset lifted")
 
     @phone.on("key_5")
-    def vijf(ev):
-        phone.set_line(1, "je drukte 5")
+    def five(ev):
+        phone.set_line(1, "you pressed 5")
 
-    phone.run()                        # of:  for ev in phone.events(): ...
+    phone.run()                        # or:  for ev in phone.events(): ...
 ```
 
 Events: `hook_up hook_down mute_on mute_off hold redial delete speaker headset key_0..key_9 key_star key_hash`.
-Elk `Event` heeft `.name`, `.key`, `.offhook`, `.muted`, `.route` (`handset`/`speaker`/`headset`) en `.raw`.
+Every `Event` has `.name`, `.key`, `.offhook`, `.muted`, `.route` (`handset` / `speaker` / `headset`) and `.raw`.
 
-Geluid (PulseAudio én PipeWire, via `pactl`):
+Audio (PulseAudio and PipeWire, via `pactl`):
 
 ```python
 from cx300 import audio
-src, sink = audio.ensure()                   # vindt de CX300, voegt hem zo nodig toe
+
+src, sink = audio.ensure()             # finds the CX300, adds it if the sound server didn't
 audio.set_mute(src, sink, mic_off=True, speaker_off=False)
 ```
 
-## Goed om te weten
+## Good to know
 
-- **Heartbeat:** de telefoon wil elke ~15 s een "software aanwezig"-bericht. Zonder dat
-  verdwijnen tekst en lampjes en flitsen Speaker/Headset alleen. `CX300()` doet dit automatisch.
-- **Volume en Redial-lampje** regelt de telefoon zelf; volume geeft geen events.
-- **Rechten:** zonder udev-regel heb je `sudo` nodig. `cx300 install-udev` toont de regel.
-- Protocol: zie `src/cx300/protocol.py`. Toetscodes gemeten op een echte CX300;
-  scherm- en LED-commando's gebaseerd op werk van hobbyisten (gist van probonopd).
+- **Heartbeat:** the phone expects a "software present" message every ~15 s. Without it,
+  text and LEDs disappear and Speaker/Headset only blink. `CX300()` sends it automatically.
+- **Volume and Redial LED** are handled by the phone itself; the volume rocker sends no events.
+- **Permissions:** without the udev rule you need `sudo`. `cx300 install-udev` prints the rule.
+- **PulseAudio not picking up the phone:** some setups don't hot-plug USB audio. `audio.ensure()`
+  (and the daemon) then load it with `module-alsa-sink` / `module-alsa-source`.
+- **Protocol:** see `src/cx300/protocol.py`. Key codes were measured on a real CX300 R2;
+  display and LED commands are based on earlier community reverse engineering
+  (a GitHub gist by probonopd).
+
+## License
+
+MIT

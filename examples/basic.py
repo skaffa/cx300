@@ -1,25 +1,25 @@
-"""Minimaal voorbeeld: reageer op de hoorn en de toetsen.
+"""Minimal example: react to the handset and the keys.
 
     uv run --with ./ python examples/basic.py
 """
 from cx300 import CX300
 
 with CX300() as phone:
-    phone.display("Hallo!", "pak de hoorn op")
-    phone.set_presence("groen")
+    phone.display("Hello!", "lift the handset")
+    phone.set_presence("green")
 
     @phone.on("hook_up")
-    def opgepakt(ev):
-        phone.display("Hoorn op", "")
+    def picked_up(ev):
+        phone.display("Off hook", "")
 
     @phone.on("hook_down")
-    def neergelegd(ev):
-        phone.display("Hoorn neer", "")
+    def hung_up(ev):
+        phone.display("On hook", "")
 
     @phone.on("*")
-    def alles(ev):
+    def everything(ev):
         if ev.key:
-            phone.set_line(1, f"toets {ev.key}")
+            phone.set_line(1, f"key {ev.key}")
         print(ev)
 
-    phone.run()   # Ctrl+C om te stoppen
+    phone.run()   # Ctrl+C to stop

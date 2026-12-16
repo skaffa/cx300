@@ -1,6 +1,6 @@
-"""cx300d: handset mutes/unmutes audio, buttons run commands from a TOML config.
+"""cx300d: the handset mutes/unmutes audio, buttons run commands from a TOML config.
 
-Config location (first that exists):
+Config location (first one that applies):
     --config PATH, $CX300_CONFIG, ~/.config/cx300/config.toml
 Run:  cx300d [--config PATH] [--debug]
 """
@@ -18,26 +18,26 @@ from . import audio
 from .device import CX300, CX300Error, DeviceNotFound
 
 DEFAULT_CONFIG = """\
-# cx300d instellingen. Commando's worden uitgevoerd alsof je ze in de terminal typt.
+# cx300d settings. Commands run as if you typed them in a terminal.
 
 [device]
-heartbeat = true          # houdt Speaker/Headset/scherm/lampjes actief
+heartbeat = true          # keeps Speaker/Headset, display and LEDs working
 heartbeat_interval = 15
 
 [audio]
-control = true            # hoorn erop = gedempt, hoorn eraf = aan
-source = "auto"           # "auto" = zoek CX300 zelf, of vaste pactl-naam
+control = true            # handset on hook = muted, off hook = live
+source = "auto"           # "auto" = find the CX300 yourself, or a fixed pactl name
 sink = "auto"
-auto_load = true          # voeg CX300 zelf toe als PulseAudio hem niet oppikt
+auto_load = true          # add the CX300 to PulseAudio if it wasn't picked up
 mute_sink_on_hook = true
 
 [display]
-idle = ["Klaar", ""]      # tekst als de hoorn erop ligt (leeg laten = niets)
-active = ["Hoorn op", ""] # tekst als de hoorn eraf is
+idle = ["Ready", ""]      # text while the handset is on the hook (empty = leave as is)
+active = ["Off hook", ""] # text while the handset is lifted
 
 [keys]
-# Mogelijke namen: hook_up hook_down mute_on mute_off hold redial delete
-#                  speaker headset key_0..key_9 key_star key_hash
+# Event names: hook_up hook_down mute_on mute_off hold redial delete
+#              speaker headset key_0..key_9 key_star key_hash
 hold    = "playerctl play-pause"
 redial  = "playerctl previous"
 delete  = "playerctl next"
@@ -66,7 +66,7 @@ def load_config() -> dict:
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(DEFAULT_CONFIG)
-        log(f"Standaardconfig aangemaakt: {path}")
+        log(f"Created default config: {path}")
     with open(path, "rb") as f:
         return tomllib.load(f)
 
@@ -79,7 +79,7 @@ def run_cmd(cmd) -> None:
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True)
     except Exception as e:  # noqa: BLE001
-        log(f"  commando mislukt: {cmd!r}: {e}")
+        log(f"  command failed: {cmd!r}: {e}")
 
 
 class Daemon:
@@ -93,20 +93,22 @@ class Daemon:
                            heartbeat_interval=float(d.get("heartbeat_interval", 15)))
 
     def apply_audio(self) -> None:
+        """Mic is live only when off hook and not muted; speaker only when off hook."""
         if not self.audio.get("control", True):
             return
         src, sink = self.audio.get("source", "auto"), self.audio.get("sink", "auto")
         if src == "auto" or sink == "auto":
-            fs, fk = audio.ensure(self.audio.get("auto_load", True))
-            src = fs if src == "auto" else src
-            sink = fk if sink == "auto" else sink
+            found_src, found_sink = audio.ensure(self.audio.get("auto_load", True))
+            src = found_src if src == "auto" else src
+            sink = found_sink if sink == "auto" else sink
         if not src and not sink:
-            log("  CX300 niet gevonden in het geluidssysteem")
+            log("  CX300 not found in the sound server")
             return
-        off = not self.phone.offhook
-        mic_off = off or self.phone.muted
-        audio.set_mute(src, sink, mic_off, off if self.audio.get("mute_sink_on_hook", True) else None)
-        log(f"  audio: microfoon {'UIT' if mic_off else 'AAN'}, luidspreker {'UIT' if off else 'AAN'}")
+        on_hook = not self.phone.offhook
+        mic_off = on_hook or self.phone.muted
+        speaker_off = on_hook if self.audio.get("mute_sink_on_hook", True) else None
+        audio.set_mute(src, sink, mic_off, speaker_off)
+        log(f"  audio: mic {'OFF' if mic_off else 'ON'}, speaker {'OFF' if on_hook else 'ON'}")
 
     def show_state(self) -> None:
         lines = self.disp.get("active" if self.phone.offhook else "idle")
@@ -125,12 +127,12 @@ class Daemon:
         run_cmd(self.keys.get(ev.name))
 
     def run(self) -> None:
-        log("cx300d gestart")
+        log("cx300d started")
         self.apply_audio()
         while True:
             try:
                 self.phone.open()
-                log(f"Verbonden met {self.phone.path}")
+                log(f"Connected to {self.phone.path}")
                 self.show_state()
                 for ev in self.phone.events():
                     self.handle(ev)
@@ -138,9 +140,10 @@ class Daemon:
                 time.sleep(3)
                 continue
             except CX300Error as e:
-                log(f"Verbinding weg: {e}")
+                log(f"Connection lost: {e}")
             finally:
                 self.phone.close()
+            # Phone gone: treat as on hook so nothing stays live.
             self.phone.parser.reset()
             self.apply_audio()
             time.sleep(1)

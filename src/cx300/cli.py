@@ -1,11 +1,13 @@
 """Command line tool:  cx300 <command>
 
-  cx300 display "Regel 1" ["Regel 2"]   tekst op het scherm
-  cx300 clear                           scherm leeg
-  cx300 led groen|rood|roodgeel|geel|uit   rond lampje
-  cx300 monitor                         toon alle events (Ctrl+C om te stoppen)
-  cx300 list                            gevonden apparaten
-  cx300 install-udev                    print de udev-regel (toegang zonder sudo)
+  cx300 list                            connected phones
+  cx300 monitor                         print every event (Ctrl+C to stop)
+  cx300 display "Line 1" ["Line 2"]     text on the display
+  cx300 clear                           clear the display
+  cx300 led green|red|red_yellow|yellow|off   presence LED
+  cx300 install-udev                    print the udev rule (access without sudo)
+
+Add --keep to `display` or `led` to keep the heartbeat running so the text/LED stays visible.
 """
 from __future__ import annotations
 
@@ -22,28 +24,30 @@ def main(argv: list[str] | None = None) -> None:
     if not args or args[0] in ("-h", "--help", "help"):
         print(__doc__)
         return
-    cmd, rest = args[0], args[1:]
+    cmd = args[0]
+    keep = "--keep" in args
+    rest = [a for a in args[1:] if a != "--keep"]
     try:
         if cmd == "list":
-            print("\n".join(find_devices()) or "Geen CX300 gevonden.")
+            print("\n".join(find_devices()) or "No CX300 found.")
         elif cmd == "install-udev":
-            print("Voer uit:\n")
+            print("Run:\n")
             print(f"echo '{UDEV_RULE}' | sudo tee /etc/udev/rules.d/99-polycom-cx300.rules")
             print("sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw")
         elif cmd == "display":
             with CX300() as p:
                 p.display(rest[0] if rest else "", rest[1] if len(rest) > 1 else "")
-                _hold(p, rest)
+                _keep(keep)
         elif cmd == "clear":
             with CX300() as p:
                 p.clear()
         elif cmd == "led":
             with CX300() as p:
-                p.set_presence(rest[0] if rest else "groen")
-                _hold(p, rest)
+                p.set_presence(rest[0] if rest else "green")
+                _keep(keep)
         elif cmd == "monitor":
             with CX300() as p:
-                print(f"Luistert op {p.path} (Ctrl+C om te stoppen)")
+                print(f"Listening on {p.path} (Ctrl+C to stop)")
                 try:
                     for ev in p.events():
                         print(f"{time.strftime('%H:%M:%S')}  {ev.name:<10} offhook={ev.offhook} "
@@ -51,17 +55,17 @@ def main(argv: list[str] | None = None) -> None:
                 except KeyboardInterrupt:
                     pass
         else:
-            print(f"Onbekend commando {cmd!r}\n{__doc__}")
+            print(f"Unknown command {cmd!r}\n{__doc__}")
             sys.exit(2)
     except (CX300Error, ValueError) as e:
-        print(f"Fout: {e}")
+        print(f"Error: {e}")
         sys.exit(1)
 
 
-def _hold(p: CX300, rest: list[str]) -> None:
-    """With --blijf, keep the heartbeat running so text/LED stay visible."""
-    if "--blijf" in rest:
-        print("Blijft zichtbaar zolang dit draait (Ctrl+C om te stoppen)")
+def _keep(keep: bool) -> None:
+    """Keep the process (and its heartbeat) alive so the display/LED stays on."""
+    if keep:
+        print("Staying visible while this runs (Ctrl+C to stop)")
         try:
             while True:
                 time.sleep(1)

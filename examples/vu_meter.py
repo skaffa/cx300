@@ -1,4 +1,4 @@
-"""Geluidsbalkje op het CX300-scherm (PipeWire of PulseAudio via parec).
+"""Live microphone level bar on the CX300 display (PipeWire or PulseAudio, via parec).
 
     uv run --with ./ python examples/vu_meter.py
 """
@@ -15,7 +15,7 @@ cmd = ["parec", "--format=s16le", f"--rate={RATE}", "--channels=1"] + ([f"--devi
 rec = subprocess.Popen(cmd, stdout=subprocess.PIPE)
 
 with CX300() as phone:
-    phone.display("", "microfoon")
+    phone.display("", "microphone")
     last = None
     try:
         while True:

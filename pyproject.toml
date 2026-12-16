@@ -1,7 +1,7 @@
 [project]
 name = "cx300"
 version = "0.1.0"
-description = "Gebruik een Polycom CX300 (R2) USB-telefoon op Linux: hoorn, toetsen, scherm en lampjes"
+description = "Use a Polycom CX300 (R2) USB desk phone on Linux: handset, keys, display and LEDs"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

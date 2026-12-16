@@ -51,11 +51,11 @@ class CX300:
         from cx300 import CX300
 
         with CX300() as phone:
-            phone.display("Hallo", "wereld")
+            phone.display("Hello", "world")
 
             @phone.on("hook_up")
             def picked_up(ev):
-                print("hoorn op!")
+                print("handset lifted!")
 
             phone.run()          # blocks; or: for ev in phone.events(): ...
     """
@@ -80,12 +80,12 @@ class CX300:
             return self
         path = self.path or next(iter(find_devices()), None)
         if not path:
-            raise DeviceNotFound("Geen Polycom CX300 gevonden (USB aangesloten?)")
+            raise DeviceNotFound("No Polycom CX300 found (is it plugged in?)")
         try:
             self._fd = os.open(path, os.O_RDWR | os.O_NONBLOCK)
         except PermissionError as e:
-            raise CX300Error(f"Geen lees/schrijfrechten op {path}. "
-                             "Installeer de udev-regel (zie README).") from e
+            raise CX300Error(f"No read/write permission on {path}. "
+                             "Install the udev rule (see README).") from e
         self.path = path
         self.parser.reset()
         self._display_mode_set = False
@@ -118,7 +118,7 @@ class CX300:
     # ---------------- low level ----------------
     def _require(self) -> int:
         if self._fd is None:
-            raise CX300Error("Apparaat is niet geopend (gebruik open() of 'with').")
+            raise CX300Error("Device is not open (use open() or a 'with' block).")
         return self._fd
 
     def write(self, data: bytes) -> None:
@@ -171,11 +171,11 @@ class CX300:
         self.display(" ", " ")
 
     def set_presence(self, color: str) -> None:
-        """Round LED: green, red, red_yellow, yellow, off (or Dutch: groen, rood, ...)."""
+        """Round presence LED: green, red, red_yellow, yellow, off."""
         try:
             self.write(bytes([0x16, P.PRESENCE[color]]))
         except KeyError:
-            raise ValueError(f"Onbekende kleur {color!r}; kies uit {sorted(P.PRESENCE)}") from None
+            raise ValueError(f"Unknown color {color!r}; choose from {sorted(P.PRESENCE)}") from None
 
     def set_offhook_led(self, on: bool) -> None:
         """The standard 'off-hook / call active' indicator (also the speaker LED on some units)."""
@@ -203,7 +203,7 @@ class CX300:
         except OSError as e:
             raise DeviceDisconnected(str(e)) from e
         if not data:
-            raise DeviceDisconnected("Apparaat losgekoppeld")
+            raise DeviceDisconnected("Device disconnected")
         return self.parser.feed(data)
 
     def events(self, timeout: float | None = None) -> Iterator[Event]:
@@ -217,7 +217,7 @@ class CX300:
     def on(self, name: str) -> Callable:
         """Decorator: register a handler for an event name ("*" = every event)."""
         if name != "*" and name not in P.ALL_EVENTS:
-            raise ValueError(f"Onbekend event {name!r}; kies uit {P.ALL_EVENTS} of '*'")
+            raise ValueError(f"Unknown event {name!r}; choose from {P.ALL_EVENTS} or '*'")
 
         def deco(fn: Callable[[Event], None]) -> Callable[[Event], None]:
             self._handlers[name].append(fn)

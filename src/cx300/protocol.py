@@ -26,7 +26,7 @@ ROUTES = {bytes([0xD5, 0x5A]): "handset", bytes([0x3C, 0xB5]): "speaker",
           bytes([0x4E, 0x40]): "headset"}
 
 PRESENCE = {"green": 0x01, "red": 0x03, "red_yellow": 0x04, "yellow": 0x05, "off": 0x07}
-# Dutch aliases
+# Dutch aliases (kept for backwards compatibility)
 PRESENCE.update({"groen": 0x01, "rood": 0x03, "roodgeel": 0x04, "geel": 0x05, "uit": 0x07})
 
 ALL_EVENTS = (["hook_up", "hook_down", "mute_on", "mute_off", "hold", "redial",
