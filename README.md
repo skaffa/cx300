@@ -127,3 +127,23 @@ pattern, so you can't set each half freely. Only the low 4 bits count (0x13 = 0x
 | `fade_warm` | 0x0F | warm orange at the top, warm yellow at the bottom, brighter |
 
 The fades run top to bottom and look the same on both halves; none of them blink.
+
+### Other lights
+
+The same report (0x16) has a second byte with two more lights:
+
+```python
+phone.set_message_led(True)   # red handset light on the '1' key (voicemail)
+phone.set_mute_led(True)      # mute light on; False = off, None = the phone decides
+```
+
+`set_presence`, `set_message_led` and `set_mute_led` remember each other's state, so
+changing one does not turn the others off. From the command line:
+`cx300 led-message on|off` and `cx300 led-mute on|off|auto`.
+
+### What the display can't do
+
+Tested and found not to work: other text fields than the two lines, text attributes,
+other display modes (they only hide the text or blank the screen), and triggering the
+phone's own icons or start-up screen. Those icons (handset, speaker, headset) appear by
+themselves when the heartbeat runs and an audio device is active.

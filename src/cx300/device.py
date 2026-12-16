@@ -73,6 +73,8 @@ class CX300:
         self._hb_thread: threading.Thread | None = None
         self._handlers: dict[str, list[Callable[[Event], None]]] = defaultdict(list)
         self._display_mode_set = False
+        self._led_code = 0x00      # report 0x16 byte 1: presence colour
+        self._led_extra = 0x00     # report 0x16 byte 2: message LED bit + mute LED override
 
     # ---------------- connection ----------------
     def open(self) -> "CX300":
@@ -188,13 +190,28 @@ class CX300:
     def clear(self) -> None:
         self.display(" ", " ")
 
+    def _write_led(self) -> None:
+        self.write(bytes([0x16, self._led_code, self._led_extra]))
+
     def set_presence(self, color: "str | int") -> None:
         """Round presence LED: a name from protocol.PRESENCE, or a raw code 0x00-0x0F."""
         try:
             code = color if isinstance(color, int) else P.PRESENCE[color]
-            self.write(bytes([0x16, code & 0x0F, 0x00]))
         except KeyError:
             raise ValueError(f"Unknown color {color!r}; choose from {sorted(P.PRESENCE)}") from None
+        self._led_code = code & 0x0F
+        self._write_led()
+
+    def set_message_led(self, on: bool) -> None:
+        """Red handset light on the '1' key (message waiting / voicemail)."""
+        self._led_extra = (self._led_extra & ~0x02) | (0x02 if on else 0)
+        self._write_led()
+
+    def set_mute_led(self, on: "bool | None") -> None:
+        """Mute key light: True = force on, False = force off, None = let the phone decide."""
+        field = {True: 0x10, False: 0x30, None: 0x00}[on]
+        self._led_extra = (self._led_extra & ~0x30) | field
+        self._write_led()
 
     def set_offhook_led(self, on: bool) -> None:
         """The standard 'off-hook / call active' indicator (also the speaker LED on some units)."""
