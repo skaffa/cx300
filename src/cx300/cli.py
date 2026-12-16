@@ -63,21 +63,17 @@ def main(argv: list[str] | None = None) -> None:
                     p.set_mute(arg == "on")
                 _keep(keep)
         elif cmd == "info":
-            from pathlib import Path
-            from . import protocol as P
             with CX300() as p:
-                d = (Path("/sys/class/hidraw") / Path(p.path).name / "device").resolve()
-                while d != d.parent and not (d / "idVendor").exists():
-                    d = d.parent
-                def attr(n: str) -> str:
-                    f = d / n
-                    return f.read_text().strip() if f.exists() else "?"
-                b = attr("bcdDevice")
-                print(f"device    {p.path}  ({attr('product')}, serial {attr('serial')})")
-                print(f"firmware  {b[:2].lstrip('0') or '0'}.{b[2:]}  (bcdDevice {b})")
-                up = int(p.uptime())
+                i = p.info()
+                up = int(i["uptime"])
+                print(f"device    {i['path']}  ({i['product']}, serial {i['serial']})")
+                print(f"firmware  {i['firmware']}")
+                print(f"spec      vendor 0x{i['spec_vendor']:04X}, version {i['spec_version']}")
+                print(f"display   {i['display_rows']} rows, {i['display_columns']} columns, "
+                      f"fields {i['display_fields']}")
+                print(f"id        {i['id']}  (report 0x04)")
                 print(f"uptime    {up // 3600}h {up % 3600 // 60}m {up % 60}s")
-                print(f"language  {p.get_language()}")
+                print(f"language  {i['language']}")
                 print(f"state     active={p.active} device={p.route or 'none'} muted={p.muted}")
         elif cmd == "language":
             from . import protocol as P

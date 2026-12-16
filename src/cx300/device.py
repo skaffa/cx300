@@ -190,6 +190,36 @@ class CX300:
         r = self.get_feature(0x17)
         return P.language_code(r[0] | r[1] << 8)
 
+    def info(self) -> dict:
+        """Everything the phone tells about itself (all read-only)."""
+        from pathlib import Path
+        d = (Path("/sys/class/hidraw") / Path(self.path).name / "device").resolve()
+        while d != d.parent and not (d / "idVendor").exists():
+            d = d.parent
+
+        def attr(name: str) -> str | None:
+            f = d / name
+            return f.read_text().strip() if f.exists() else None
+
+        bcd = attr("bcdDevice") or "0000"
+        spec = self.get_feature(0x11)       # 5e 04 00 02
+        disp = self.get_feature(0x12)       # 02 30 ff 07
+        bits = disp[2] | (disp[3] & 0x03) << 8
+        return {
+            "path": self.path,
+            "product": attr("product"),
+            "serial": attr("serial"),
+            "firmware": f"{int(bcd[:2])}.{bcd[2:]}",
+            "spec_vendor": spec[0] | spec[1] << 8,      # 0x045E = Microsoft
+            "spec_version": f"{spec[3]}.{spec[2]:02d}",
+            "display_rows": disp[0],
+            "display_columns": disp[1],
+            "display_fields": [i + 1 for i in range(10) if bits >> i & 1],
+            "id": self.get_feature(0x04).hex(),          # report 0x04: constant, meaning unknown
+            "uptime": self.uptime(),
+            "language": self.get_language(),
+        }
+
     def uptime(self) -> float:
         """Seconds since the phone powered on (from its event log, report 0x03)."""
         return P.parse_log_page(self.get_feature(0x03))[0] / 1000

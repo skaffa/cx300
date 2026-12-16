@@ -205,10 +205,10 @@ Read with `phone.get_feature(report_id)` (reading is safe). What they hold, as f
 | Report | Size | Content |
 |---|---|---|
 | 0x03 | 63 | Event log: uptime in ms plus 6 log entries per read, paging backwards (`phone.uptime()`, `phone.read_log()`); event codes unknown |
-| 0x04 | 7 | Constant, unknown (not the serial number) |
+| 0x04 | 7 | Constant, unknown (not the serial number); `phone.info()["id"]` |
 | 0x0A | 46 | Read-only display description (length/type blocks), not decoded |
-| 0x11 | 4 | `5e 04 00 02`: Microsoft's USB vendor id (0x045E) and version 2.00 |
-| 0x12 | 4 | Display: 2 rows, 48 (columns?), all 10 text fields present |
+| 0x11 | 4 | `5e 04 00 02`: Microsoft's USB vendor id (0x045E) and version 2.00; in `phone.info()` |
+| 0x12 | 4 | Display: 2 rows, 48 (columns?), all 10 text fields present; in `phone.info()` |
 | 0x17 | 4 | Heartbeat: language + status; reads back the language really used |
 | 0x18 | 33 | `ff` then zeros, unknown |
 
