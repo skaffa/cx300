@@ -149,10 +149,36 @@ the text moves right at once).
 Hebrew letters render in every language, and a line that starts with Hebrew is laid out
 right-to-left by itself. With the language set to `he`, every line is right-aligned,
 also Latin text.
+
 `cx300 language --scan` tries ~190 languages on your phone and saves the result
 (`cx300 language --scan de-AT tt` for a few). Measured: 39 languages, 118 codes replaced:
 regional variants by the main language, Faroese by Danish, Basque by Spanish, Marathi by
 Hindi, Cyrillic Serbian/Belarusian/Tatar by Russian, everything else by English.
+
+<details><summary>All supported languages and replacements</summary>
+
+Supported (39): `ar` `bg` `ca` `cs` `da` `de` `el` `en` `es` `et` `fi` `fr` `he` `hi` `hr`
+`hu` `it` `ja` `kk` `ko` `lt` `lv` `nb` `nl` `pl` `pt-BR` `pt-PT` `ro` `ru` `sk` `sl`
+`sr-Latn` `sv` `th` `tr` `uk` `zh-CN` `zh-HK` `zh-TW`
+
+| Becomes | Codes |
+|---|---|
+| `ar` | ar-AE ar-EG ar-IQ ar-MA |
+| `da` | fo |
+| `de` | de-AT de-CH de-LI de-LU |
+| `es` | es-AR es-CL es-CO es-MX es-PE es-VE es-trad eu |
+| `fr` | fr-BE fr-CA fr-CH fr-LU fr-MC |
+| `hi` | mr |
+| `it` | it-CH |
+| `nb` | nn |
+| `nl` | nl-BE |
+| `ru` | az-Cyrl be sr-Cyrl tt uz-Cyrl |
+| `sv` | sv-FI |
+| `zh-CN` | zh-SG |
+| `zh-HK` | zh-MO |
+| `en` | the other 84, among them en-GB, en-AU, es-US, ro-MD, ru-MD, hr-BA, sr-Latn-RS, sr-Cyrl-RS, id, vi, ms |
+
+</details>
 
 ### What the display can't do
 
