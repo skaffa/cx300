@@ -7,7 +7,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-from cx300.protocol import HOLD_DEBOUNCE, ReportParser  # noqa: E402
+from cx300.protocol import HOLD_DEBOUNCE, ReportParser, parse_log_page  # noqa: E402
 
 IDLE_HOST = "01 00 00 02 00 3C B5 00"
 HANDSET_HOST = "01 01 00 02 40 D5 5A 00"
@@ -126,6 +126,29 @@ class RecordedLeftoversTests(unittest.TestCase):
         p.prime(b("01 00 00 02 00 4e 40 00"))
         evs, _ = run(p, ["01 00 00 03 00 4e 40 00", "01 00 00 02 00 4e 40 00"])
         self.assertEqual(evs, [["mic_open"], ["mic_closed"]])
+
+
+class LogPageTests(unittest.TestCase):
+    """Feature report 0x03 pages recorded with tools/log_dump.py."""
+
+    LOG = ("06 01 04 67 af 55 01 47 00 00 00 47 00 33 00 a6 a7 55 01 46 00 32 00 54 88 55 01 "
+           "45 00 33 00 54 88 55 01 44 00 33 00 72 ec 50 01 43 00 32 00 24 cd 50 01 "
+           "42 00 33 00 24 cd 50 01 00 00 00 00")
+    STATUS = ("07 01 04 33 88 55 01 44 00 00 00 03 11 03 aa 07 0d aa aa 79 6c 55 01 fc ff ff ff "
+              "92 42 55 01 03 50 00 00 00 00 00 00 a5 38 55 01 0c 00 00 00 01 70 00 00 "
+              "00 00 00 00 48 1f 00 00 b2 00 00 00")
+
+    def test_log_page(self):
+        uptime, newest, entries = parse_log_page(b(self.LOG))
+        self.assertEqual((uptime, newest), (22392679, 71))
+        self.assertEqual([(e.index, e.code) for e in entries[:3]],
+                         [(71, 0x33), (70, 0x32), (69, 0x33)])
+        # mic opened 10.0 s and closed 2.0 s before the read (3 s recording + 5 s idle)
+        self.assertEqual(uptime - entries[1].time_ms, 10003)
+        self.assertEqual(uptime - entries[0].time_ms, 1985)
+
+    def test_status_page_is_not_a_log(self):
+        self.assertIsNone(parse_log_page(b(self.STATUS)))
 
 
 class StartupTests(unittest.TestCase):

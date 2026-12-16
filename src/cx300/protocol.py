@@ -46,11 +46,54 @@ FEATURE_SIZES = {0x03: 63, 0x04: 7, 0x0A: 46, 0x11: 4, 0x12: 4, 0x17: 4, 0x18: 3
 
 def uptime_ms(report_03: bytes) -> int:
     """Milliseconds since the phone powered on, from feature report 0x03 (bytes 3-6).
-
-    Report 0x03 is an internal event log; only this counter is understood (it advances
-    exactly with the clock). The log entries change with every read and are not decoded.
-    """
+    Both page types of report 0x03 have it there."""
     return int.from_bytes(report_03[3:7], "little")
+
+
+# Feature report 0x03 serves two kinds of page (byte 0):
+#   0x06  event log page: the next 6 log entries, going back in time. Served when the
+#         report was not read for about a second; a new log entry restarts at the newest.
+#   0x07  status page (served for quick repeated reads): uptime, counters and clocks, mostly
+#         not decoded.
+# Both: [1:3] 01 04, [3:7] uptime in ms, [7:11] index of the newest log entry.
+LOG_PAGE, STATUS_PAGE = 0x06, 0x07
+
+# Log entry codes, measured. Opening the microphone logs 0x33 then 0x32 in the same
+# millisecond (interface reset, then streaming); closing logs 0x33. Playback and the
+# speakerphone are not logged.
+LOG_CODES = {
+    0x32: "microphone stream started",
+    0x33: "microphone stream stopped (or reset just before a start)",
+}
+
+
+@dataclass
+class LogEntry:
+    index: int       # running number since power-on, newest is highest
+    code: int        # see LOG_CODES
+    time_ms: int     # milliseconds since the phone powered on
+
+    @property
+    def text(self) -> str:
+        return LOG_CODES.get(self.code, "unknown")
+
+
+def parse_log_page(r: bytes) -> "tuple[int, int, list[LogEntry]] | None":
+    """An event log page of report 0x03 -> (uptime_ms, newest_index, entries), newest first.
+    None for a status page."""
+    if not r or r[0] != LOG_PAGE:
+        return None
+    entries = []
+    for i in range(6):
+        e = r[11 + 8 * i: 19 + 8 * i]
+        if len(e) < 8:
+            break
+        idx, code, t = (int.from_bytes(e[0:2], "little"), int.from_bytes(e[2:4], "little"),
+                        int.from_bytes(e[4:8], "little"))
+        if code == 0 and t == 0:
+            break
+        entries.append(LogEntry(idx, code, t))
+    return uptime_ms(r), int.from_bytes(r[7:11], "little"), entries
 
 
 def heartbeat(language: "str | int" = "en") -> bytes:

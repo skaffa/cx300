@@ -251,6 +251,27 @@ class CX300:
             "language": self.get_language(),
         }
 
+    def read_log(self, max_pages: int = 20) -> list[P.LogEntry]:
+        """The phone's internal event log, newest first (mainly microphone stream
+        start/stop with timestamps, see protocol.LOG_CODES). Slow: the phone serves one
+        log page of 6 entries per second, so about 1 s per 6 entries."""
+        entries: dict[int, P.LogEntry] = {}
+        last_first = None
+        for _ in range(max_pages * 3):
+            page = P.parse_log_page(self.get_feature(0x03))
+            if page is None:                    # status page: wait for the next log page
+                time.sleep(0.5)
+                continue
+            _, _, got = page
+            if not got or (last_first is not None and got[0].index >= last_first):
+                break                           # end of the log, or wrapped to the newest
+            last_first = got[0].index
+            entries.update((e.index, e) for e in got)
+            if got[-1].index == 0 or len(entries) >= max_pages * 6:
+                break
+            time.sleep(1.1)
+        return sorted(entries.values(), key=lambda e: -e.index)
+
     def uptime(self) -> float:
         """Seconds since the phone powered on (from feature report 0x03)."""
         return P.uptime_ms(self.get_feature(0x03)) / 1000

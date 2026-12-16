@@ -9,6 +9,7 @@
   cx300 mute on|off                     mute the phone (microphone + mute light)
   cx300 call on|off                     start/end a call: switches to the speakerphone
   cx300 info                            firmware, serial, uptime, language
+  cx300 log                             the phone's internal event log (slow: ~1 s per 6 entries)
   cx300 language [code|LCID]            show or set the language of the phone's own screens
   cx300 language --scan [codes...]      measure which languages the phone has
   cx300 install-udev                    print the udev rule (access without sudo)
@@ -76,6 +77,14 @@ def main(argv: list[str] | None = None) -> None:
                 print(f"uptime    {up // 3600}h {up % 3600 // 60}m {up % 60}s")
                 print(f"language  {i['language']}")
                 print(f"state     active={p.active} device={p.route or 'none'} muted={p.muted}")
+        elif cmd == "log":
+            with CX300() as p:
+                up = p.uptime()
+                print(f"phone on for {up / 3600:.1f} h; reading the log, ~1 s per 6 entries...")
+                for e in p.read_log():
+                    ago = up - e.time_ms / 1000
+                    print(f"#{e.index:4}  {e.time_ms / 1000:10.3f} s after power-on "
+                          f"({ago / 60:6.1f} min ago)  0x{e.code:02X}  {e.text}")
         elif cmd == "language":
             from . import protocol as P
             with CX300() as p:

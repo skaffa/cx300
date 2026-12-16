@@ -122,6 +122,9 @@ switch back to its own screen (seen with the four corners). Field 8 never shows.
 
 ### The phone's own screens
 
+After plugging in, the start-up screen stays until the computer writes to the display
+(the daemon writes "Ready").
+
 The phone draws some screens itself: the handset/speaker/headset icon when a device
 becomes active, the volume screen, "Sign in to Microsoft Lync" when no software is
 present and "Please upgrade Office Communicator" when the heartbeat's status bytes are
@@ -230,13 +233,33 @@ Read with `phone.get_feature(report_id)` (reading is safe). What they hold, as f
 
 | Report | Size | Content |
 |---|---|---|
-| 0x03 | 63 | Internal event log. Bytes 3-6: uptime in ms (`phone.uptime()`). The entries change with every read; nothing we do (keys, hook, LEDs, call, language, heartbeat loss) adds one. Not decoded |
+| 0x03 | 63 | Two kinds of page, see below. Bytes 3-6: uptime in ms (`phone.uptime()`) |
 | 0x04 | 7 | Constant, unknown (not the serial number); `phone.info()["id"]` |
 | 0x0A | 46 | Read-only display description (length/type blocks), not decoded |
 | 0x11 | 4 | `5e 04 00 02`: Microsoft's USB vendor id (0x045E) and version 2.00; in `phone.info()` |
 | 0x12 | 4 | Display: 2 rows, 48 (columns?), all 10 text fields present; in `phone.info()` |
 | 0x17 | 4 | Heartbeat: language + status; reads back the language really used |
 | 0x18 | 33 | `ff` then zeros, unknown |
+
+### The event log (report 0x03)
+
+```
+cx300 log
+#  71   22390.694 s after power-on (   0.1 min ago)  0x33  microphone stream stopped
+#  70   22382.676 s after power-on (   0.2 min ago)  0x32  microphone stream started
+```
+
+Report 0x03 returns an **event log page** (byte 0 = `06`) when it wasn't read for about a
+second, otherwise a **status page** (`07`). A log page holds the next 6 entries going back
+in time, each `index u16, code u16, time u32` (ms since power-on), after a header with the
+uptime and the newest index. A new entry makes the next page start at the newest again.
+
+Measured codes: opening the microphone (an app starts recording) logs `0x33` + `0x32` in
+the same millisecond, closing logs `0x33`. Playback, the speakerphone, keys, the hook, LEDs,
+language and losing the heartbeat log nothing. Start-up logs other codes (`0x34`, `0x35`,
+`0x36`, `0x48`), not decoded. The log starts again at every power-on. The status page also
+holds two more millisecond clocks and some counters (one goes up with each microphone
+open/close), not decoded either.
 
 0x03, 0x04 and 0x18 are writable, but writing them is untested and could change settings
 or firmware: the library never does.
