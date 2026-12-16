@@ -151,6 +151,23 @@ class LogPageTests(unittest.TestCase):
         self.assertIsNone(parse_log_page(b(self.STATUS)))
 
 
+class CharsetTests(unittest.TestCase):
+    """Spot checks of the measured character table (tools/charset_film.py)."""
+
+    def test_known(self):
+        from cx300 import charset
+        for ch in "aé€жΩא↖⇒┏▁●★☎ⓐ①":
+            self.assertEqual(charset.status(ch), "ok", ch)
+        for ch in "→✓┌▄█Ա😀":
+            self.assertEqual(charset.status(ch), "box", ch)
+        self.assertIsNone(charset.status("\u0800"))     # not tested
+
+    def test_helpers(self):
+        from cx300 import charset
+        self.assertEqual(charset.missing("a → b → ✓"), ["→", "✓"])
+        self.assertEqual(charset.replace_missing("✓ ok", "v"), "v ok")
+
+
 class StartupTests(unittest.TestCase):
     """Bug seen on a real phone: daemon started while the phone was not (yet) in host mode,
     the handset on the hook and its volume in bytes 5-6 -> "Handset" shown, mic live."""

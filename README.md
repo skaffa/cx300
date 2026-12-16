@@ -97,11 +97,29 @@ The full list is also available in code as `cx300.ALL_EVENTS`.
 Two lines, proportional font: about 34 digits or 36 lowercase letters per line.
 Text and LEDs only stay visible while the heartbeat runs. Missing characters show as a box.
 
-Characters, sampled per Unicode block (tools/charset_probe.py), in any language setting:
+Which characters the font has was measured by filming every character of the symbol and
+script blocks (tools/charset_film.py), plus samples of the rest. The result is in
+`cx300.charset`:
 
-| Works | Partly (some boxes) | Boxes |
-|---|---|---|
-| ASCII, Latin-1, Latin Extended-A, Greek, Cyrillic, Hebrew, Arabic, Devanagari, Thai, Hiragana, Katakana, Chinese, Hangul, fullwidth forms, CJK punctuation, `– — ‘ ’ “ ” • … ‰` | Latin Extended-B, IPA, Vietnamese, Cyrillic extras (Ukrainian works, Kazakh letters don't), superscripts, currency, letterlike (`℃ № ™`), fractions, arrows, math, box drawing, blocks (`▁▂▃▅▆▇`), shapes (`●`), misc symbols | Greek Extended, Armenian, Georgian, technical symbols, dingbats, Braille, emoji |
+```python
+from cx300 import charset
+charset.status("→")                  # "box": missing; "ok": drawn; None: not tested
+charset.missing("Vol → 5 ✓")         # ["→", "✓"]
+charset.replace_missing("✓ done", "v")
+```
+
+`cx300 display` warns about characters that will show as a box. Highlights:
+
+| Works | Missing (box) |
+|---|---|
+| ASCII, Latin-1, all of Latin Extended-A, Greek, Cyrillic (Russian, Ukrainian, Serbian, Macedonian), Hebrew, Arabic, Devanagari, Thai, Japanese, Chinese, Korean | most of Latin Extended-B, IPA and Vietnamese, Kazakh letters, Armenian, Georgian, Greek Extended |
+| `– — ‘ ’ “ ” „ • … ‰ ※ ‼ € ₣ ₤ ℃ ℉ № ™ Ω Å ⅓ ⅛ Ⅰ–Ⅻ ⅱ–ⅹ` | `₹ ₽ ₿ ⁵–⁹`, most currency |
+| arrows `↖ ↗ ↘ ↙ ⇒ ⇔ ⇧` only | `← ↑ → ↓ ↔` and the rest |
+| math `∀ ∂ ∃ ∇ ∈ ∏ ∑ √ ∞ ∠ ∧ ∨ ∪ ∫ ∴ ≈ ≠ ≡ ≤ ≥ ≪ ⊂ ⊃ ⊕ ⊥` | `∩`, most others |
+| `③–⑳ ⑸–⒇ ⒎–⒛ ⒜–⒳ ⓐ–ⓩ` | `Ⓐ–Ⓩ ⓪–⓾` |
+| heavy and mixed box drawing `━ ┃ ┏ ┓ ┗ ┛ ┣ ┫ ┳ ┻ ╋ ╭ ╮ ╯ ╰ ╱ ╲ ╳` | the light ones `─ │ ┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼` and double `═ ║ ╔ ╗` |
+| `▁ ▂ ▃ ▅ ▆ ▇ ▉ ▊ ▋ ▍ ▎ ▏ ▔ ▕ ▣–▩ ▪ ▫ △ ▶ ▷ ▽ ◀ ◁ ◆ ◇ ◈ ◊ ◎ ● ◐ ◑ ◢–◥ ◯` | `▀ ▄ █ ▌ ▐ ░ ▒ ▓ ■ □ ▲ ▼ ○` |
+| `★ ☆ ☉ ☎ ☏ ☜ ☞ ♡ ♤ ♧ ♨ ♩ ♬ ♭ ♯` | `☀ ☺ ♠ ♥ ♦ ♣ ♪ ⚠`, dingbats `✓ ✗ ❤`, Braille, emoji |
 
 Devanagari, Thai, Japanese and Korean use a thinner font; with the language set to `ja`
 Latin text becomes thin too. Characters outside the BMP (emoji) show as boxes, also when

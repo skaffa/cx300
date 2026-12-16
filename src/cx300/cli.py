@@ -43,8 +43,13 @@ def main(argv: list[str] | None = None) -> None:
             print(f"echo '{UDEV_RULE}' | sudo tee /etc/udev/rules.d/70-polycom-cx300.rules")
             print("sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw")
         elif cmd == "display":
+            from . import charset
+            top, bottom = (rest[0] if rest else ""), (rest[1] if len(rest) > 1 else "")
+            boxes = charset.missing(top + bottom)
+            if boxes:
+                print(f"Note: the phone shows these as a box: {' '.join(boxes)}", file=sys.stderr)
             with CX300() as p:
-                p.display(rest[0] if rest else "", rest[1] if len(rest) > 1 else "")
+                p.display(top, bottom)
                 _keep(keep)
         elif cmd == "clear":
             with CX300() as p:
