@@ -105,7 +105,8 @@ Characters, sampled per Unicode block (tools/charset_probe.py), in any language 
 
 Devanagari, Thai, Japanese and Korean use a thinner font; with the language set to `ja`
 Latin text becomes thin too. Characters outside the BMP (emoji) show as boxes, also when
-sent as UTF-16 surrogates.
+sent as UTF-16 surrogates. The Private Use Area from U+E000 draws Devanagari ligatures
+(the font's own glyphs for joined Hindi letters), not icons.
 
 ### Layouts
 
