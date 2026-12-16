@@ -162,6 +162,32 @@ class CX300:
         except OSError:
             return None
 
+    def get_feature(self, report_id: int, size: int | None = None) -> bytes:
+        """Read a feature report (read-only, safe). Returns the bytes after the report id."""
+        fd = self._require()
+        size = size or P.FEATURE_SIZES.get(report_id, 63)
+        buf = bytearray([report_id]) + bytearray(size)
+        req = (3 << 30) | (len(buf) << 16) | (ord("H") << 8) | 0x07   # HIDIOCGFEATURE
+        with self._lock:
+            try:
+                fcntl.ioctl(fd, req, buf, True)
+            except OSError as e:
+                raise DeviceDisconnected(str(e)) from e
+        return bytes(buf[1:])
+
+    def set_language(self, language: "str | int") -> None:
+        """Language of the phone's own screens: a code from protocol.LANGUAGES or an LCID.
+        Sent right away and with every heartbeat from now on."""
+        P.heartbeat(language)                      # validates
+        self.language = language
+        if self.heartbeat_enabled:
+            self.send_heartbeat()
+
+    def get_language(self) -> "str | int":
+        """The language the phone reports (from feature report 0x17)."""
+        r = self.get_feature(0x17)
+        return P.language_code(r[0] | r[1] << 8)
+
     def send_heartbeat(self) -> None:
         """Tell the phone software is present (keeps LEDs/display/speaker working)."""
         self.set_feature(P.heartbeat(self.language))

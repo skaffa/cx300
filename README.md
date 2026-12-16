@@ -115,8 +115,9 @@ The phone draws some screens itself: the handset/speaker/headset icon when a dev
 becomes active, the volume screen, "Sign in to Microsoft Lync" when no software is
 present and "Please upgrade Office Communicator" when the heartbeat's status bytes are
 wrong (e.g. `17 09 04 00 00`). They show for a few seconds, then your text comes back.
-Their language follows the heartbeat: `CX300(language="de")` gives a German volume
-screen. 40 languages tested, see `protocol.LANGUAGES` (`en`, `de`, `fr`, `es`, `nl`, `it`, `pl`,
+Their language follows the heartbeat: `CX300(language="de")` or
+`phone.set_language("de")` gives a German volume screen; `phone.get_language()` reads
+back what the phone reports. 40 languages tested, see `protocol.LANGUAGES` (`en`, `de`, `fr`, `es`, `nl`, `it`, `pl`,
 `ja`, `zh-CN` and more; any LCID number also works). Not supported: Indonesian,
 Vietnamese, Malay. The upgrade
 message stays English.

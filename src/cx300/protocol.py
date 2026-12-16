@@ -52,6 +52,17 @@ LANGUAGES = {
 # Not supported (screen stays English): Indonesian 0x0421, Vietnamese 0x042A, Malay 0x043E.
 
 
+def language_code(lcid: int) -> "str | int":
+    """'nl' for 0x0413; the number itself if it is not in LANGUAGES."""
+    return next((k for k, v in LANGUAGES.items() if v == lcid), lcid)
+
+
+# Feature reports and their sizes (without the report id), from the report descriptor.
+# 0x0A, 0x11 and 0x12 are read-only; 0x03, 0x04 and 0x18 are writable but unknown:
+# don't write them (possibly configuration or firmware update).
+FEATURE_SIZES = {0x03: 63, 0x04: 7, 0x0A: 46, 0x11: 4, 0x12: 4, 0x17: 4, 0x18: 33}
+
+
 def heartbeat(language: "str | int" = "en") -> bytes:
     try:
         lcid = language if isinstance(language, int) else LANGUAGES[language]
