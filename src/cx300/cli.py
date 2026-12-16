@@ -81,20 +81,19 @@ def main(argv: list[str] | None = None) -> None:
                 if not rest:
                     print(p.get_language())
                 elif rest[0] == "--scan":
-                    langs = {**P.LANGUAGES, **P.SCAN_LCIDS}
-                    native, mapped = [], []
-                    for code, lcid in langs.items():
-                        p.set_feature(P.heartbeat(lcid))
-                        time.sleep(0.3)
-                        r = p.get_feature(0x17)
-                        got = r[0] | r[1] << 8
-                        (native if got == lcid else mapped).append((code, lcid, got))
-                    p.set_feature(P.HEARTBEAT)
-                    print(f"Supported ({len(native)}):")
-                    print("  " + " ".join(c for c, _, _ in native))
-                    print(f"Mapped to another language ({len(mapped)}):")
-                    for c, l, g in mapped:
-                        print(f"  {c:8} 0x{l:04X} -> {P.language_code(g)}")
+                    import json
+                    from . import languages as L
+                    print(f"Trying {len(L.LCIDS)} languages, about a minute...")
+                    result = p.scan_languages()
+                    supported = sorted(c for c, u in result.items() if u == c)
+                    mapped = {c: u for c, u in result.items() if u != c}
+                    print(f"Supported ({len(supported)}): {' '.join(supported)}")
+                    print(f"Replaced ({len(mapped)}):")
+                    for c, u in sorted(mapped.items(), key=lambda x: (str(x[1]), x[0])):
+                        print(f"  {c:10} -> {u}")
+                    with open("cx300_languages.json", "w") as f:
+                        json.dump(result, f, indent=1)
+                    print("Saved to cx300_languages.json")
                 else:
                     lang = int(rest[0], 0) if rest[0][:1].isdigit() else rest[0]
                     print(f"phone uses: {p.set_language(lang)}")

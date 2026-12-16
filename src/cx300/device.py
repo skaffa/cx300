@@ -11,6 +11,7 @@ from collections import defaultdict
 from typing import Callable, Iterator
 
 from . import protocol as P
+from . import languages as L
 from .protocol import Event
 
 
@@ -64,7 +65,7 @@ class CX300:
                  heartbeat_interval: float = P.HEARTBEAT_INTERVAL, write_pause: float = 0.0,
                  language: "str | int" = "en"):
         self.path = path
-        self.language = language       # language of the phone's own screens, see P.LANGUAGES
+        self.language = language       # language of the phone's own screens, see languages.py
         self.heartbeat_enabled = heartbeat
         self.heartbeat_interval = heartbeat_interval
         self.write_pause = write_pause
@@ -75,6 +76,7 @@ class CX300:
         self._hb_thread: threading.Thread | None = None
         self._handlers: dict[str, list[Callable[[Event], None]]] = defaultdict(list)
         self._layout: int | None = None
+        self._fields: dict[int, str] = {}   # text currently on the display, per field
         self._led_code = 0x00      # report 0x16 byte 1: presence colour
         self._led_extra = 0x00     # report 0x16 byte 2: message LED bit (mute is sent once, see set_mute)
 
@@ -176,19 +178,36 @@ class CX300:
         return bytes(buf[1:])
 
     def set_language(self, language: "str | int") -> "str | int":
-        """Language of the phone's own screens: a code from protocol.LANGUAGES or an LCID.
+        """Language of the phone's own screens: a code ('nl', 'de-CH', ...) or an LCID.
+
         Sent right away and with every heartbeat from now on. Returns the language the
-        phone actually uses: unsupported ones become "en", variants their main language."""
+        phone really uses (unsupported -> 'en', variants -> main language, see
+        languages.get_languages('mappings')). The text on the display is written again,
+        because a new script direction or font only shows after a redraw.
+        """
         P.heartbeat(language)                      # validates
         self.language = language
         self.send_heartbeat()
         time.sleep(0.3)
+        self._redraw()
         return self.get_language()
 
     def get_language(self) -> "str | int":
         """The language the phone really uses (read from feature report 0x17)."""
         r = self.get_feature(0x17)
-        return P.language_code(r[0] | r[1] << 8)
+        return L.code(r[0] | r[1] << 8)
+
+    def scan_languages(self, codes: "list[str] | None" = None) -> dict[str, "str | int"]:
+        """Try languages on the phone and return {code: what the phone uses}.
+        Default: every code in languages.LCIDS (~190 heartbeats, takes about a minute)."""
+        result = {}
+        for c in codes or list(L.LCIDS):
+            self.set_feature(P.heartbeat(c))
+            time.sleep(0.3)
+            r = self.get_feature(0x17)
+            result[c] = L.code(r[0] | r[1] << 8)
+        self.send_heartbeat()                      # back to self.language
+        return result
 
     def info(self) -> dict:
         """Everything the phone tells about itself (all read-only)."""
@@ -221,21 +240,8 @@ class CX300:
         }
 
     def uptime(self) -> float:
-        """Seconds since the phone powered on (from its event log, report 0x03)."""
-        return P.parse_log_page(self.get_feature(0x03))[0] / 1000
-
-    def read_log(self) -> list[P.LogEntry]:
-        """The phone's internal event log, newest first. Event codes are undocumented."""
-        seen: dict[int, P.LogEntry] = {}
-        for _ in range(64):
-            _, newest, entries = P.parse_log_page(self.get_feature(0x03))
-            new = [e for e in entries if e.index not in seen]
-            if not new:
-                break
-            seen.update((e.index, e) for e in new)
-            if min(e.index for e in entries) == 0:
-                break
-        return sorted(seen.values(), key=lambda e: -e.index)
+        """Seconds since the phone powered on (from feature report 0x03)."""
+        return P.uptime_ms(self.get_feature(0x03)) / 1000
 
     def send_heartbeat(self) -> None:
         """Tell the phone software is present (keeps LEDs/display/speaker working)."""
@@ -257,7 +263,8 @@ class CX300:
         """Change one line (0 = top, 1 = bottom) without touching the other."""
         if self._layout != 2:
             self.write(bytes([0x13, 0x15]))
-            self._layout = 2
+            self._layout, self._fields = 2, {}
+        self._fields[5 if row == 0 else 10] = text
         for packet in P.text_packets(row, text):
             self.write(packet)
 
@@ -273,8 +280,18 @@ class CX300:
             raise ValueError(f"Unknown layout {layout}; choose from {sorted(P.LAYOUTS)}")
         if self._layout != layout:
             self.write(bytes([0x13, 0x05 | (layout << 3)]))
-            self._layout = layout
+            self._layout, self._fields = layout, {}
         for field, text in fields.items():
+            self._fields[field] = text
+            for packet in P.field_packets(field, text or " "):
+                self.write(packet)
+
+    def _redraw(self) -> None:
+        """Write the current text again (makes the phone apply a new language's layout)."""
+        if self._layout is None or not self._fields:
+            return
+        self.write(bytes([0x13, 0x05 | (self._layout << 3)]))
+        for field, text in self._fields.items():
             for packet in P.field_packets(field, text or " "):
                 self.write(packet)
 

@@ -120,12 +120,22 @@ The phone draws some screens itself: the handset/speaker/headset icon when a dev
 becomes active, the volume screen, "Sign in to Microsoft Lync" when no software is
 present and "Please upgrade Office Communicator" when the heartbeat's status bytes are
 wrong (e.g. `17 09 04 00 00`). They show for a few seconds, then your text comes back.
-Their language follows the heartbeat: `CX300(language="de")` or
-`phone.set_language("de")` gives a German volume screen; `phone.get_language()` reads
-back what the phone reports. 40 languages tested, see `protocol.LANGUAGES` (`en`, `de`, `fr`, `es`, `nl`, `it`, `pl`,
-`ja`, `zh-CN` and more; any LCID number also works). Not supported: Indonesian,
-Vietnamese, Malay. The upgrade
-message stays English.
+Their language follows the heartbeat:
+
+```python
+phone.set_language("de")          # returns what the phone really uses: "de"
+phone.set_language("de-CH")       # -> "de"   (variants become the main language)
+phone.set_language("vi")          # -> "en"   (unsupported languages become English)
+phone.get_language()              # read back from the phone
+cx300.get_languages()             # the 39 languages the phone has
+cx300.get_languages("mappings")   # {"de-CH": "de", "eu": "es", "vi": "en", ...}
+cx300.get_languages("all")        # every code you can pass
+```
+
+Or `CX300(language="nl")`, `language = "nl"` in the daemon config, `cx300 language nl`.
+A new script direction (Hebrew, Arabic) or font (Japanese makes Latin text thin) only
+shows after the display is redrawn; `set_language` rewrites the current text for that.
+`cx300 language --scan` tries ~190 languages on your phone and saves the result.
 
 ### What the display can't do
 
@@ -204,7 +214,7 @@ Read with `phone.get_feature(report_id)` (reading is safe). What they hold, as f
 
 | Report | Size | Content |
 |---|---|---|
-| 0x03 | 63 | Event log: uptime in ms plus 6 log entries per read, paging backwards (`phone.uptime()`, `phone.read_log()`); event codes unknown |
+| 0x03 | 63 | Internal event log. Bytes 3-6: uptime in ms (`phone.uptime()`). The entries change with every read; nothing we do (keys, hook, LEDs, call, language, heartbeat loss) adds one. Not decoded |
 | 0x04 | 7 | Constant, unknown (not the serial number); `phone.info()["id"]` |
 | 0x0A | 46 | Read-only display description (length/type blocks), not decoded |
 | 0x11 | 4 | `5e 04 00 02`: Microsoft's USB vendor id (0x045E) and version 2.00; in `phone.info()` |

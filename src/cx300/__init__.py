@@ -2,7 +2,8 @@
 from .device import CX300, CX300Error, DeviceDisconnected, DeviceNotFound, find_devices
 from .protocol import ALL_EVENTS, Event
 from . import audio
+from .languages import get_languages
 
 __all__ = ["CX300", "CX300Error", "DeviceDisconnected", "DeviceNotFound",
-           "find_devices", "Event", "ALL_EVENTS", "audio"]
+           "find_devices", "Event", "ALL_EVENTS", "audio", "get_languages"]
 __version__ = "0.1.0"

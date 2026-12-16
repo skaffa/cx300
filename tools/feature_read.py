@@ -18,6 +18,7 @@ from pathlib import Path
 
 from cx300 import CX300
 from cx300 import protocol as P
+from cx300 import languages as L
 
 LOG: list[str] = []
 
@@ -109,7 +110,7 @@ def main() -> None:
             log("\n## 4b. De telefoon meldt de taal die hij echt gebruikt: extra talen automatisch")
             for code, lcid in EXTRA.items():
                 got = readback(phone, lcid)
-                verdict = "ondersteund" if got == lcid else f"-> 0x{got:04X} ({P.language_code(got)})"
+                verdict = "ondersteund" if got == lcid else f"-> 0x{got:04X} ({L.code(got)})"
                 log(f"  {code:8} 0x{lcid:04X}  {verdict}")
         else:
             log("  De telefoon geeft gewoon terug wat we schrijven: automatisch testen kan niet.")

@@ -36,86 +36,27 @@ VENDOR_ID = 0x095D
 # the phone show its built-in "Please upgrade Office Communicator" screen.
 HEARTBEAT = bytes([0x17, 0x09, 0x04, 0x01, 0x02])
 
-# Language of the phone's own screens (e.g. the volume screen). All tested on a CX300 R2
-# by checking the volume screen; close pairs (ca/es, zh-HK/zh-TW, pt-PT/pt-BR, fr-CA/fr)
-# were not compared side by side.
-LANGUAGES = {
-    "en": 0x0409, "de": 0x0407, "fr": 0x040C, "es": 0x0C0A, "nl": 0x0413,
-    "ar": 0x0401, "bg": 0x0402, "ca": 0x0403, "cs": 0x0405, "da": 0x0406, "el": 0x0408,
-    "fi": 0x040B, "he": 0x040D, "hu": 0x040E, "it": 0x0410, "ja": 0x0411, "ko": 0x0412,
-    "nb": 0x0414, "pl": 0x0415, "pt-BR": 0x0416, "ro": 0x0418, "ru": 0x0419, "hr": 0x041A,
-    "sk": 0x041B, "sv": 0x041D, "th": 0x041E, "tr": 0x041F, "uk": 0x0422, "sl": 0x0424,
-    "et": 0x0425, "lv": 0x0426, "lt": 0x0427, "hi": 0x0439, "kk": 0x043F,
-    "zh-CN": 0x0804, "zh-TW": 0x0404, "zh-HK": 0x0C04, "pt-PT": 0x0816,
-    "sr-Latn": 0x081A, "fr-CA": 0x0C0C,
-}
-# Not supported (screen stays English): Indonesian 0x0421, Vietnamese 0x042A, Malay 0x043E.
-# The phone reports the language it really uses in feature report 0x17: unsupported ones
-# read back as English, close relatives as their main language (de-CH -> de, nn -> nb).
-
-# Extra Windows LCIDs, only used by `cx300 language --scan`.
-SCAN_LCIDS = {
-    "id": 0x0421, "vi": 0x042A, "ms": 0x043E, "es-trad": 0x040A, "en-GB": 0x0809,
-    "af": 0x0436, "sq": 0x041C, "am": 0x045E, "hy": 0x042B, "az": 0x042C, "eu": 0x042D,
-    "be": 0x0423, "bn": 0x0445, "bs": 0x141A, "sr-Cyrl": 0x0C1A, "nn": 0x0814, "is": 0x040F,
-    "ga": 0x083C, "cy": 0x0452, "mk": 0x042F, "ka": 0x0437, "sw": 0x0441, "uz": 0x0443,
-    "mn": 0x0450, "km": 0x0453, "lo": 0x0454, "ne": 0x0461, "si": 0x045B, "fa": 0x0429,
-    "ur": 0x0420, "ta": 0x0449, "te": 0x044A, "mr": 0x044E, "gu": 0x0447, "kn": 0x044B,
-    "ml": 0x044C, "pa": 0x0446, "fil": 0x0464, "zu": 0x0435, "xh": 0x0434, "lb": 0x046E,
-    "mt": 0x043A, "fy": 0x0462, "gl": 0x0456, "nl-BE": 0x0813, "de-CH": 0x0807,
-    "de-AT": 0x0C07, "fr-BE": 0x080C, "fr-CH": 0x100C, "es-MX": 0x080A, "en-AU": 0x0C09,
-    "it-CH": 0x0810, "zh-SG": 0x1004, "zh-MO": 0x1404, "ky": 0x0440, "tt": 0x0444,
-}
-
-
-def language_code(lcid: int) -> "str | int":
-    """'nl' for 0x0413; the number itself if it is not in LANGUAGES."""
-    return next((k for k, v in LANGUAGES.items() if v == lcid), lcid)
-
-
 # Feature reports and their sizes (without the report id), from the report descriptor.
 # 0x0A, 0x11 and 0x12 are read-only; 0x03, 0x04 and 0x18 are writable but unknown:
 # don't write them (possibly configuration or firmware update).
 FEATURE_SIZES = {0x03: 63, 0x04: 7, 0x0A: 46, 0x11: 4, 0x12: 4, 0x17: 4, 0x18: 33}
 
 
-@dataclass
-class LogEntry:
-    index: int       # running number, newest is highest
-    code: int        # event type (meaning unknown)
-    time_ms: int     # milliseconds since the phone powered on
+def uptime_ms(report_03: bytes) -> int:
+    """Milliseconds since the phone powered on, from feature report 0x03 (bytes 3-6).
 
-
-def parse_log_page(r: bytes) -> tuple[int, int, list[LogEntry]]:
-    """Feature report 0x03 (without report id): the phone's internal event log.
-
-    Layout (measured): [0] entries per page (6), [1:3] 01 04, [3:7] uptime in ms,
-    [7:11] newest index, then 6 entries of (index u16, code u16, time_ms u32).
-    Every read returns the next 6 older entries.
-    Returns (uptime_ms, newest_index, entries).
+    Report 0x03 is an internal event log; only this counter is understood (it advances
+    exactly with the clock). The log entries change with every read and are not decoded.
     """
-    uptime = int.from_bytes(r[3:7], "little")
-    newest = int.from_bytes(r[7:11], "little")
-    entries = []
-    for i in range(r[0]):
-        e = r[11 + 8 * i: 19 + 8 * i]
-        if len(e) < 8:
-            break
-        idx, code, t = (int.from_bytes(e[0:2], "little"), int.from_bytes(e[2:4], "little"),
-                        int.from_bytes(e[4:8], "little"))
-        if code == 0 and t == 0:
-            break
-        entries.append(LogEntry(idx, code, t))
-    return uptime, newest, entries
+    return int.from_bytes(report_03[3:7], "little")
 
 
 def heartbeat(language: "str | int" = "en") -> bytes:
-    try:
-        lcid = language if isinstance(language, int) else LANGUAGES[language]
-    except KeyError:
-        raise ValueError(f"Unknown language {language!r}; use a code from LANGUAGES "
-                         f"({', '.join(LANGUAGES)}) or an LCID number") from None
+    """Heartbeat report with a language code ('nl') or LCID, see languages.py."""
+    from .languages import lcid as _lcid
+    lcid = _lcid(language)
     return bytes([0x17, lcid & 0xFF, lcid >> 8, 0x01, 0x02])
+
 
 HEARTBEAT_INTERVAL = 15.0
 
