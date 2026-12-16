@@ -37,7 +37,7 @@ VENDOR_ID = 0x095D
 HEARTBEAT = bytes([0x17, 0x09, 0x04, 0x01, 0x02])
 
 # Language of the phone's own screens (e.g. the volume screen). Tested on a CX300 R2.
-LANGUAGES = {"en": 0x0409, "de": 0x0407, "fr": 0x040C, "es": 0x0C0A}
+LANGUAGES = {"en": 0x0409, "de": 0x0407, "fr": 0x040C, "es": 0x0C0A, "nl": 0x0413}
 
 
 def heartbeat(language: "str | int" = "en") -> bytes:

@@ -24,7 +24,7 @@ DEFAULT_CONFIG = """\
 [device]
 heartbeat = true          # keeps Speaker/Headset, display and LEDs working
 heartbeat_interval = 15
-language = "en"           # phone's own screens (volume etc.): en, de, fr, es
+language = "en"           # phone's own screens (volume etc.): en, de, fr, es, nl
 
 [audio]
 control = true            # live while handset/speaker/headset is active, muted when idle
