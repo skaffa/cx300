@@ -40,5 +40,5 @@ systemctl --user enable --now cx300d.service
 echo
 echo "Done."
 echo "  Config:  ~/.config/cx300/config.toml  (then: systemctl --user restart cx300d)"
-echo "  Logs:    journalctl --user -u cx300d -f"
+echo "  Logs:    tail -f ~/.local/state/cx300/cx300d.log"
 echo "  Test:    $BIN/cx300 monitor"

@@ -35,7 +35,8 @@ cx300d                             # daemon: handset mutes/unmutes audio, keys r
 ```
 
 Daemon config: `~/.config/cx300/config.toml` (created on first start).
-Logs: `journalctl --user -u cx300d -f`
+Logs: `tail -f ~/.local/state/cx300/cx300d.log` (also in `journalctl --user -u cx300d`
+where your system lets users read their journal)
 
 ## Library
 

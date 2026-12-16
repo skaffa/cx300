@@ -52,8 +52,22 @@ headset = "pactl set-sink-volume @DEFAULT_SINK@ -5%"
 DEBUG = "--debug" in sys.argv
 
 
+# Also log to a file: on some systems (e.g. Debian/Parrot without persistent journal)
+# a normal user can't read `journalctl --user`.
+LOG_FILE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "cx300" / "cx300d.log"
+
+
 def log(msg: str) -> None:
-    print(time.strftime("%H:%M:%S"), msg, flush=True)
+    line = f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}"
+    print(line, flush=True)
+    try:
+        LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        if LOG_FILE.exists() and LOG_FILE.stat().st_size > 1_000_000:
+            LOG_FILE.replace(LOG_FILE.with_suffix(".log.1"))
+        with LOG_FILE.open("a") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
 
 
 def config_path() -> Path:
