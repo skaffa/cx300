@@ -173,6 +173,10 @@ phone.set_mute(True)          # mute the phone itself; False = unmute
 and lights the mute key, exactly like pressing it. It is sent once, so the mute key
 still toggles it afterwards.
 
+`set_presence` and `set_message_led` remember each other's state, so changing one does
+not turn the other off. From the command line: `cx300 led-message on|off` and
+`cx300 mute on|off`.
+
 ### Speakerphone
 
 ```python
@@ -183,10 +187,6 @@ phone.set_call(False)   # hang up
 Lifting the handset during the call moves the audio to the handset. While no call is
 active, audio played to the phone also comes out of the speaker, at ringer volume: to
 ring, just play a ringtone to the CX300. From the command line: `cx300 call on|off`.
-
-`set_presence` and `set_message_led` remember each other's state, so changing one does
-not turn the other off. From the command line: `cx300 led-message on|off` and
-`cx300 mute on|off`.
 
 ### What the display can't do
 
