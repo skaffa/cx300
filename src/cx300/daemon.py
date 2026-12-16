@@ -32,8 +32,8 @@ auto_load = true          # add the CX300 to PulseAudio if it wasn't picked up
 mute_sink_on_hook = true
 
 [display]
-idle = ["Ready", ""]      # text while the handset is on the hook (empty = leave as is)
-active = ["Off hook", ""] # text while the handset is lifted
+idle = ["Ready", ""]      # text while no audio device is active (empty = leave as is)
+active = ["{device}", ""] # text while handset/speaker/headset is active; {device} = which one
 
 [keys]
 # Event names: hook_up hook_down active_on active_off mute_on mute_off hold redial
@@ -124,7 +124,9 @@ class Daemon:
         lines = self.disp.get("active" if self.phone.active else "idle")
         if lines and any(lines) and self.phone.is_open:
             try:
-                self.phone.display(*(list(lines) + ["", ""])[:2])
+                dev = (self.phone.route or "").capitalize()
+                lines = [str(l).replace("{device}", dev) for l in lines]
+                self.phone.display(*(lines + ["", ""])[:2])
             except CX300Error:
                 pass
 
