@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -116,9 +117,17 @@ class Daemon:
         idle = not self.phone.active
         mic_off = idle or self.phone.muted
         speaker_off = idle if self.audio.get("mute_sink_on_hook", True) else None
+        self._names = (src, sink)
         audio.set_mute(src, sink, mic_off, speaker_off)
         log(f"  audio: mic {'OFF' if mic_off else 'ON'}, speaker {'OFF' if idle else 'ON'}"
             f"  (device: {self.phone.route or 'none'})")
+
+    def restore_audio(self) -> None:
+        """On exit: unmute the CX300 again, so stopping the daemon never leaves it silent."""
+        src, sink = getattr(self, "_names", (None, None))
+        if self.audio.get("control", True) and (src or sink):
+            audio.set_mute(src, sink, False, False)
+            log("  audio restored: mic and speaker unmuted")
 
     def show_state(self) -> None:
         lines = self.disp.get("active" if self.phone.active else "idle")
@@ -163,10 +172,15 @@ class Daemon:
 
 
 def main() -> None:
+    # systemctl stop sends SIGTERM: turn it into a normal exit so cleanup runs.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    d = Daemon(load_config())
     try:
-        Daemon(load_config()).run()
-    except KeyboardInterrupt:
+        d.run()
+    except (KeyboardInterrupt, SystemExit):
         pass
+    finally:
+        d.restore_audio()
 
 
 if __name__ == "__main__":
