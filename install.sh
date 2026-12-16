@@ -36,7 +36,8 @@ UNIT
 
 echo "4/4 starting..."
 systemctl --user daemon-reload
-systemctl --user enable --now cx300d.service
+systemctl --user enable cx300d.service
+systemctl --user restart cx300d.service   # restart, so an update takes effect
 echo
 echo "Done."
 echo "  Config:  ~/.config/cx300/config.toml  (then: systemctl --user restart cx300d)"
