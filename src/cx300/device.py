@@ -61,8 +61,10 @@ class CX300:
     """
 
     def __init__(self, path: str | None = None, heartbeat: bool = True,
-                 heartbeat_interval: float = P.HEARTBEAT_INTERVAL, write_pause: float = 0.0):
+                 heartbeat_interval: float = P.HEARTBEAT_INTERVAL, write_pause: float = 0.0,
+                 language: "str | int" = "en"):
         self.path = path
+        self.language = language       # language of the phone's own screens, see P.LANGUAGES
         self.heartbeat_enabled = heartbeat
         self.heartbeat_interval = heartbeat_interval
         self.write_pause = write_pause
@@ -72,7 +74,7 @@ class CX300:
         self._stop = threading.Event()
         self._hb_thread: threading.Thread | None = None
         self._handlers: dict[str, list[Callable[[Event], None]]] = defaultdict(list)
-        self._display_mode_set = False
+        self._layout: int | None = None
         self._led_code = 0x00      # report 0x16 byte 1: presence colour
         self._led_extra = 0x00     # report 0x16 byte 2: message LED bit (mute is sent once, see set_mute)
 
@@ -91,7 +93,7 @@ class CX300:
                              f"the next replug: sudo chmod a+rw {path}") from e
         self.path = path
         self.parser.reset()
-        self._display_mode_set = False
+        self._layout = None
         self._stop.clear()
         if self.heartbeat_enabled:
             self.send_heartbeat()
@@ -162,7 +164,7 @@ class CX300:
 
     def send_heartbeat(self) -> None:
         """Tell the phone software is present (keeps LEDs/display/speaker working)."""
-        self.set_feature(P.HEARTBEAT)
+        self.set_feature(P.heartbeat(self.language))
 
     def _heartbeat_loop(self) -> None:
         while not self._stop.wait(self.heartbeat_interval):
@@ -174,18 +176,32 @@ class CX300:
     # ---------------- display & LEDs ----------------
     def display(self, top: str = "", bottom: str = "") -> None:
         """Show two lines of text."""
-        self.write(bytes([0x13, 0x15]))
-        self._display_mode_set = True
-        self.set_line(0, top)
-        self.set_line(1, bottom)
+        self.show({5: top, 10: bottom}, layout=2)
 
     def set_line(self, row: int, text: str) -> None:
         """Change one line (0 = top, 1 = bottom) without touching the other."""
-        if not self._display_mode_set:
+        if self._layout != 2:
             self.write(bytes([0x13, 0x15]))
-            self._display_mode_set = True
+            self._layout = 2
         for packet in P.text_packets(row, text):
             self.write(packet)
+
+    def show(self, fields: dict[int, str], layout: int = 2) -> None:
+        """Fill text fields in a layout, e.g. top-left text plus a clock on the right:
+
+            phone.show({5: "Discord", 9: "12:34", 10: "In call"}, layout=7)
+
+        See protocol.LAYOUTS for which fields each layout shows. Only write the fields of
+        the chosen layout: writing others can make the phone redraw its own screen.
+        """
+        if layout not in P.LAYOUTS:
+            raise ValueError(f"Unknown layout {layout}; choose from {sorted(P.LAYOUTS)}")
+        if self._layout != layout:
+            self.write(bytes([0x13, 0x05 | (layout << 3)]))
+            self._layout = layout
+        for field, text in fields.items():
+            for packet in P.field_packets(field, text or " "):
+                self.write(packet)
 
     def clear(self) -> None:
         self.display(" ", " ")
@@ -216,8 +232,14 @@ class CX300:
         """
         self._write_led(once=0x10 if on else 0x30)
 
-    def set_offhook_led(self, on: bool) -> None:
-        """The standard 'off-hook / call active' indicator (also the speaker LED on some units)."""
+    def set_call(self, on: bool) -> None:
+        """Tell the phone a call is active (HID "Off-Hook" LED, report 0x02).
+
+        Tested: with no device in use this switches the phone to the speakerphone, like
+        answering a call; lifting the handset then moves the audio to the handset.
+        Off ends it. While idle, audio played to the phone comes out of the speaker anyway
+        (at ringer volume), so this is how to answer on the speaker, not how to ring.
+        """
         self.write(bytes([0x02, 0x01 if on else 0x00]))
 
     # ---------------- events ----------------

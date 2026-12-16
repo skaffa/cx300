@@ -24,6 +24,7 @@ DEFAULT_CONFIG = """\
 [device]
 heartbeat = true          # keeps Speaker/Headset, display and LEDs working
 heartbeat_interval = 15
+language = "en"           # phone's own screens (volume etc.): en, de, fr, es
 
 [audio]
 control = true            # live while handset/speaker/headset is active, muted when idle
@@ -99,7 +100,8 @@ class Daemon:
         self.disp = cfg.get("display", {})
         d = cfg.get("device", {})
         self.phone = CX300(heartbeat=d.get("heartbeat", True),
-                           heartbeat_interval=float(d.get("heartbeat_interval", 15)))
+                           heartbeat_interval=float(d.get("heartbeat_interval", 15)),
+                           language=d.get("language", "en"))
 
     def apply_audio(self) -> None:
         """Mic is live only when off hook and not muted; speaker only when off hook."""

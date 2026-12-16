@@ -87,6 +87,38 @@ Two lines, proportional font: about 34 digits or 36 lowercase letters per line.
 Latin-1 accents and `€` render. Of the special characters only `▁▂▃▅▆▇` and `●` render;
 `█ ▄ ▓ ░` and arrows show as a box. Text and LEDs only stay visible while the heartbeat runs.
 
+### Layouts
+
+Besides the two lines there are more layouts, each with its own text fields:
+
+```python
+phone.show({5: "Discord", 9: "12:34", 10: "In call"}, layout=7)   # clock top right
+phone.show({1: "TL", 2: "BL", 3: "TR", 4: "BR"}, layout=1)         # four corners
+```
+
+| Layout | Fields shown |
+|---|---|
+| 1 | 1 top left, 2 bottom left, 3 top right, 4 bottom right |
+| 2 | 5 top, 10 bottom (the normal two lines, `display()`) |
+| 3 | 5 and 6 side by side on top, 10 bottom |
+| 4 | 5 and 6 side by side on top, 7 bottom |
+| 5 | 6 top left, 9 top right, 10 bottom |
+| 6 | 5 top |
+| 7 | 5 top left, 9 top right, 10 bottom |
+
+Only write the fields of the layout you use: writing other fields can make the phone
+switch back to its own screen (seen with the four corners). Field 8 never shows.
+
+### The phone's own screens
+
+The phone draws some screens itself: the handset/speaker/headset icon when a device
+becomes active, the volume screen, "Sign in to Microsoft Lync" when no software is
+present and "Please upgrade Office Communicator" when the heartbeat's status bytes are
+wrong (e.g. `17 09 04 00 00`). They show for a few seconds, then your text comes back.
+Their language follows the heartbeat: `CX300(language="de")` gives a German volume
+screen. Tested: `en`, `de`, `fr`, `es` (any LCID number also works). The upgrade
+message stays English.
+
 ## Good to know
 
 - **Tests:** `python -m unittest discover -s tests` replays reports recorded on a real phone.
@@ -141,14 +173,23 @@ phone.set_mute(True)          # mute the phone itself; False = unmute
 and lights the mute key, exactly like pressing it. It is sent once, so the mute key
 still toggles it afterwards.
 
+### Speakerphone
+
+```python
+phone.set_call(True)    # like answering: the phone switches to the speakerphone
+phone.set_call(False)   # hang up
+```
+
+Lifting the handset during the call moves the audio to the handset. While no call is
+active, audio played to the phone also comes out of the speaker, at ringer volume: to
+ring, just play a ringtone to the CX300. From the command line: `cx300 call on|off`.
+
 `set_presence` and `set_message_led` remember each other's state, so changing one does
 not turn the other off. From the command line: `cx300 led-message on|off` and
 `cx300 mute on|off`.
 
 ### What the display can't do
 
-Tested and found not to work: other text fields than the two lines, text attributes,
-other display modes (modes 0-7 of report 0x13 look the same; with 8-15 newly written
-text does not show, while text already on screen stays), and triggering the
-phone's own icons or start-up screen. Those icons (handset, speaker, headset) appear by
-themselves when the heartbeat runs and an audio device is active.
+Tested and found not to work: text attributes (the 2 attribute bits of report 0x14),
+drawing your own icons or pictures (there is no report for it), and layouts 8-15 (newly
+written text does not show).

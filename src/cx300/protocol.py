@@ -11,15 +11,18 @@ Field layout follows the device's HID report descriptor:
                         0x20 = Delete key
     [2] keypad          0x01 = '0', 0x02..0x0A = '1'..'9', 0x0B = '*', 0x0C = '#'
     [3] bits            0x02 = host present (set while the heartbeat is acknowledged)
-    [4] active device   0x40 = handset, 0x50 = speakerphone, 0x60 = headset, 0x00 = none
-    [5:7] route id      D5 5A = handset, 3C B5 = speaker, 4E 40 = headset (last used device)
+    [4] active device   0x40 = handset, 0x50 = speakerphone, 0x60 = headset, 0x00 = none,
+                        0x01 = audio playing while idle (it comes out of the speaker, like a ringer)
+    [5:7] volume        volume of the current/last device (FF FF = ringer). Each device keeps its
+                        own volume, so these bytes also hint at the device (see legacy mode).
     [7] mute state      0x01 = muted
 
 Two modes:
   * Host mode (byte 3 has 0x02, i.e. the heartbeat is running): the phone keeps call state
     itself. Bit 0x01 of byte 1 says whether any device is active and byte 4 says which one.
-  * Without heartbeat the phone forgets state right after each event; only the route id in
-    bytes 5-6 is reliable, so "handset active" == route id D5 5A.
+  * Without heartbeat the phone forgets state right after each event. The only hint left is
+    bytes 5-6, so "handset active" == D5 5A. That is the handset's volume at the default
+    level: it breaks if the handset volume is changed. Use the heartbeat (the default).
 """
 from __future__ import annotations
 
@@ -28,7 +31,19 @@ from dataclasses import dataclass, field
 
 VENDOR_ID = 0x095D
 
-HEARTBEAT = bytes([0x17, 0x09, 0x04, 0x01, 0x02])   # feature report: "host present", LCID English
+# Heartbeat feature report: 0x17, language (LCID, little endian), 2 status bytes.
+# Status 01 02 = "host present". Some other values (00 00, 01 00, 01 01, 02 00, 00 02) make
+# the phone show its built-in "Please upgrade Office Communicator" screen.
+HEARTBEAT = bytes([0x17, 0x09, 0x04, 0x01, 0x02])
+
+# Language of the phone's own screens (e.g. the volume screen). Tested on a CX300 R2.
+LANGUAGES = {"en": 0x0409, "de": 0x0407, "fr": 0x040C, "es": 0x0C0A}
+
+
+def heartbeat(language: "str | int" = "en") -> bytes:
+    lcid = language if isinstance(language, int) else LANGUAGES[language]
+    return bytes([0x17, lcid & 0xFF, lcid >> 8, 0x01, 0x02])
+
 HEARTBEAT_INTERVAL = 15.0
 
 DISPLAY_CHARS = 34   # roughly what fits on one line (proportional font: digits ~34, lowercase ~36)
@@ -172,6 +187,26 @@ class ReportParser:
             self._hold_at = None
             return [self._ev("hold", self._hold_raw)]
         return []
+
+
+# Display layouts (report 0x13 bits 3-6) and where each text field (report 0x14) shows.
+# Measured on a CX300 R2; fields not listed for a layout are not shown. Field 8 never shows.
+LAYOUTS = {
+    1: {1: "top left", 2: "bottom left", 3: "top right", 4: "bottom right"},
+    2: {5: "top", 10: "bottom"},                              # the normal two lines
+    3: {5: "top, first", 6: "top, after 5", 10: "bottom"},
+    4: {5: "top, first", 6: "top, after 5", 7: "bottom"},
+    5: {6: "top left", 9: "top right", 10: "bottom"},
+    6: {5: "top"},
+    7: {5: "top left", 9: "top right", 10: "bottom"},
+}
+
+
+def field_packets(field: int, text: str) -> list[bytes]:
+    """Output reports that write `text` to one text field (1-10)."""
+    packets = text_packets(0, text)
+    packets[0] = bytes([0x14, field & 0x0F, 0x80])
+    return packets
 
 
 def text_packets(row: int, text: str) -> list[bytes]:
