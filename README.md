@@ -95,8 +95,17 @@ The full list is also available in code as `cx300.ALL_EVENTS`.
 ## Display
 
 Two lines, proportional font: about 34 digits or 36 lowercase letters per line.
-Latin-1 accents and `€` render. Of the special characters only `▁▂▃▅▆▇` and `●` render;
-`█ ▄ ▓ ░` and arrows show as a box. Text and LEDs only stay visible while the heartbeat runs.
+Text and LEDs only stay visible while the heartbeat runs. Missing characters show as a box.
+
+Characters, sampled per Unicode block (tools/charset_probe.py), in any language setting:
+
+| Works | Partly (some boxes) | Boxes |
+|---|---|---|
+| ASCII, Latin-1, Latin Extended-A, Greek, Cyrillic, Hebrew, Arabic, Devanagari, Thai, Hiragana, Katakana, Chinese, Hangul, fullwidth forms, CJK punctuation, `– — ‘ ’ “ ” • … ‰` | Latin Extended-B, IPA, Vietnamese, Cyrillic extras (Ukrainian works, Kazakh letters don't), superscripts, currency, letterlike (`℃ № ™`), fractions, arrows, math, box drawing, blocks (`▁▂▃▅▆▇`), shapes (`●`), misc symbols | Greek Extended, Armenian, Georgian, technical symbols, dingbats, Braille, emoji |
+
+Devanagari, Thai, Japanese and Korean use a thinner font; with the language set to `ja`
+Latin text becomes thin too. Characters outside the BMP (emoji) show as boxes, also when
+sent as UTF-16 surrogates.
 
 ### Layouts
 

@@ -318,8 +318,8 @@ def field_packets(field: int, text: str) -> list[bytes]:
 def text_packets(row: int, text: str) -> list[bytes]:
     """Output reports that write `text` to row 0 (top) or 1 (bottom) in two-line mode.
 
-    Font notes (measured): Latin-1 accents and € render; of the block characters only
-    ▁▂▃▅▆▇ and ● render, others (█ ▄ ▓ ░ arrows) show as a box.
+    Characters outside the BMP become '?': the phone can't draw them (tested with UTF-16
+    surrogates). See the README for which Unicode blocks the font covers.
     """
     packets = [bytes([0x14, 0x05 if row == 0 else 0x0A, 0x80])]
     chars = text or " "
