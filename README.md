@@ -120,10 +120,11 @@ pattern, so you can't set each half freely. Only the low 4 bits count (0x13 = 0x
 | `orange` | 0x05 | orange / orange |
 | `green_orange` | 0x08 | green / orange |
 | `red_green` | 0x0C | red / green |
-| `mix_red_orange` | 0x0A | red-to-orange gradient |
-| `mix_green_yellow` | 0x0B | green/yellow gradient |
-| `mix_green` | 0x0D | gradient with green |
-| `mix_yellow_orange` | 0x0E | yellow/orange gradient |
-| `mix_bright` | 0x0F | brighter yellow/orange gradient |
+| `fade_red_orange` | 0x0A | red at the top, orange at the bottom (unconfirmed) |
+| `fade_0b` | 0x0B | a fade, probably green/yellow (unconfirmed) |
+| `fade_green_yellow` | 0x0D | green at the top, yellow at the bottom |
+| `fade_orange_yellow` | 0x0E | orange at the top, yellow at the bottom |
+| `fade_warm` | 0x0F | warm orange at the top, warm yellow at the bottom, brighter |
 
-The gradient names describe what one tester saw; they are subtle.
+The fades run top to bottom and look the same on both halves; none of them blink.
+The 0x0A to 0x0F fades were called `mix_*` before; those names still work.
