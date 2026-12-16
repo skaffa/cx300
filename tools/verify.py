@@ -118,7 +118,7 @@ def step_scenario(raw: Raw, title: str, actions: list[str], seconds: float = 4.0
     log(f"\n## {title}")
     for i, act in enumerate(actions, 1):
         raw.drain()
-        input(f"  {i}. {act}  -> press Enter, then do it within {seconds:.0f} s ")
+        input(f"\n  STEP {i}: {act.upper()}\n  Press Enter first, then do that. You have {seconds:.0f} seconds. ")
         reps = raw.record(seconds)
         log(f"  {i}. {act}")
         for r in reps:
