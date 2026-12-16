@@ -127,6 +127,12 @@ back what the phone reports. 40 languages tested, see `protocol.LANGUAGES` (`en`
 Vietnamese, Malay. The upgrade
 message stays English.
 
+### What the display can't do
+
+Tested and found not to work: text attributes (the 2 attribute bits of report 0x14),
+drawing your own icons or pictures (there is no report for it), and layouts 8-15 (newly
+written text does not show).
+
 ## Good to know
 
 - **Tests:** `python -m unittest discover -s tests` replays reports recorded on a real phone.
@@ -213,8 +219,3 @@ Read with `phone.get_feature(report_id)` (reading is safe). What they hold, as f
 0x03, 0x04 and 0x18 are writable, but writing them is untested and could change settings
 or firmware: the library never does.
 
-### What the display can't do
-
-Tested and found not to work: text attributes (the 2 attribute bits of report 0x14),
-drawing your own icons or pictures (there is no report for it), and layouts 8-15 (newly
-written text does not show).
