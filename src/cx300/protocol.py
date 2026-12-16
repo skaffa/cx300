@@ -16,6 +16,8 @@ Field layout follows the device's HID report descriptor:
     [5:7] volume        volume of the current/last device (FF FF = ringer). Each device keeps its
                         own volume, so these bytes also hint at the device (see legacy mode).
     [7] mute state      0x01 = muted
+    [1] bit 0x08        long press: set while a keypad key is held (HID "Speed Dial")
+    [3] bit 0x01        microphone stream open: an app is recording from the phone
 
 Two modes:
   * Host mode (byte 3 has 0x02, i.e. the heartbeat is running): the phone keeps call state
@@ -65,6 +67,8 @@ DISPLAY_CHARS = 34   # roughly what fits on one line (proportional font: digits 
 KEYPAD = {0x01: "0", 0x02: "1", 0x03: "2", 0x04: "3", 0x05: "4", 0x06: "5",
           0x07: "6", 0x08: "7", 0x09: "8", 0x0A: "9", 0x0B: "star", 0x0C: "hash"}
 BIT_ACTIVE, BIT_HOLD, BIT_REDIAL, BIT_MUTE, BIT_DELETE = 0x01, 0x02, 0x04, 0x10, 0x20
+BIT_LONG = 0x08        # byte 1: keypad key held down (HID "Speed Dial"), set ~1 s after the press
+BIT_MIC_OPEN = 0x01    # byte 3: the computer has the phone's microphone open (recording)
 DEVICES = {0x40: "handset", 0x50: "speaker", 0x60: "headset"}
 ROUTE_IDS = {bytes([0xD5, 0x5A]): "handset", bytes([0x3C, 0xB5]): "speaker",
              bytes([0x4E, 0x40]): "headset"}
@@ -87,8 +91,10 @@ PRESENCE = {
 }
 
 ALL_EVENTS = (["hook_up", "hook_down", "active_on", "active_off", "mute_on", "mute_off",
-               "hold", "redial", "delete", "speaker", "headset"]
-              + [f"key_{k}" for k in KEYPAD.values()])
+               "hold", "redial", "delete", "speaker", "headset", "volume",
+               "mic_open", "mic_closed"]
+              + [f"key_{k}" for k in KEYPAD.values()]
+              + [f"key_{k}_long" for k in KEYPAD.values()])
 
 
 @dataclass
@@ -100,11 +106,25 @@ class Event:
     muted: bool                     # phone mute LED on
     route: str | None               # active device: "handset" / "speaker" / "headset" / None
     raw: bytes = field(repr=False, default=b"")
+    volume: float = 0.0             # volume of the current device, 0.0-1.0
+    mic_open: bool = False          # an app on the computer is recording from the phone
 
     @property
     def key(self) -> str | None:
-        """For keypad events: '0'..'9', 'star' or 'hash'."""
-        return self.name[4:] if self.name.startswith("key_") else None
+        """For keypad events ('key_5', 'key_5_long'): '0'..'9', 'star' or 'hash'."""
+        if not self.name.startswith("key_"):
+            return None
+        return self.name[4:].removesuffix("_long")
+
+    @property
+    def long(self) -> bool:
+        """True for a long press (key held ~1 s or more)."""
+        return self.name.endswith("_long")
+
+
+def _volume(r: bytes) -> float:
+    """Bytes 5-6: volume of the current device, little endian 0-65535 (FF FF = ringer/max)."""
+    return int.from_bytes(r[5:7], "little") / 0xFFFF
 
 
 class ReportParser:
@@ -118,6 +138,8 @@ class ReportParser:
         self.route: str | None = None
         self.muted = False
         self.host_mode = False
+        self.volume = 0.0
+        self.mic_open = False
         self._prev: bytes | None = None
         self._hold_at: float | None = None
         self._hold_raw = b""
@@ -152,10 +174,12 @@ class ReportParser:
         """Set the current state from a report without emitting events (e.g. at startup)."""
         if len(r) >= 8 and r[0] == 0x01:
             self.active, self.route, self.muted = self._decode(r)
+            self.volume, self.mic_open = _volume(r), bool(r[3] & BIT_MIC_OPEN)
             self._prev = bytes(r)
 
     def _ev(self, name: str, raw: bytes) -> Event:
-        return Event(name, self.offhook, self.active, self.muted, self.route, raw)
+        return Event(name, self.offhook, self.active, self.muted, self.route, raw,
+                     self.volume, self.mic_open)
 
     def feed(self, r: bytes, now: float | None = None) -> list[Event]:
         if len(r) < 8 or r[0] != 0x01:
@@ -187,9 +211,22 @@ class ReportParser:
             self.muted = muted
             out.append(self._ev("mute_on" if muted else "mute_off", r))
 
+        volume = _volume(r)
+        if volume != self.volume:
+            self.volume = volume
+            if not hook_moved:              # a device switch also swaps in its own volume
+                out.append(self._ev("volume", r))
+
+        mic_open = bool(r[3] & BIT_MIC_OPEN)
+        if mic_open != self.mic_open:
+            self.mic_open = mic_open
+            out.append(self._ev("mic_open" if mic_open else "mic_closed", r))
+
         if prev is not None:
             if r[2] and r[2] != prev[2] and r[2] in KEYPAD:
                 out.append(self._ev("key_" + KEYPAD[r[2]], r))
+            if r[1] & BIT_LONG and not prev[1] & BIT_LONG and r[2] in KEYPAD:
+                out.append(self._ev("key_" + KEYPAD[r[2]] + "_long", r))
             for bit, name in ((BIT_REDIAL, "redial"), (BIT_DELETE, "delete")):
                 if r[1] & bit and not prev[1] & bit:
                     out.append(self._ev(name, r))

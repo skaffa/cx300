@@ -363,6 +363,16 @@ class CX300:
     def route(self) -> str | None:
         return self.parser.route
 
+    @property
+    def volume(self) -> float:
+        """Volume of the current device, 0.0-1.0 (the phone sets it with its own keys)."""
+        return self.parser.volume
+
+    @property
+    def mic_open(self) -> bool:
+        """An app on the computer is recording from the phone's microphone."""
+        return self.parser.mic_open
+
     def read_events(self, timeout: float | None = None) -> list[Event]:
         """Wait up to `timeout` seconds (None = forever) and return new events."""
         fd = self._require()

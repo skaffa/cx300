@@ -79,11 +79,16 @@ Use `"*"` with `phone.on()` to receive every event.
 | `key_1` … `key_9`, `key_0` | Number keys | `.key` is `"0"`–`"9"` |
 | `key_star` | `*` key | `.key` is `"star"` |
 | `key_hash` | `#` key | `.key` is `"hash"` |
+| `key_1_long` … `key_hash_long` | A keypad key held down (about a second) | Fires after the normal `key_…` event of the same press; `.long` is `True` |
+| `volume` | Volume rocker pressed | `.volume` is 0.0–1.0. The phone changes its own volume; this only reports it. Not sent when switching devices (each device keeps its own volume) |
+| `mic_open` | An app on the computer starts recording from the phone (Discord, a recorder, ...) | `.mic_open` becomes `True` |
+| `mic_closed` | No app records any more | `.mic_open` becomes `False` |
 
-Every event also carries the current state: `.active`, `.offhook`, `.route` and `.muted`.
+Every event also carries the current state: `.active`, `.offhook`, `.route`, `.muted`,
+`.volume` and `.mic_open` (also available as properties of the phone).
 On `open()` the library reads the phone's current state, so starting with the handset already
-lifted works. Key events fire on press, not on release. Not available as events: the
-**volume rocker** (the phone changes its own volume) and the **round presence light** (an LED).
+lifted works. Key events fire on press, not on release. Pressing two keys at once only
+reports one of them.
 
 The full list is also available in code as `cx300.ALL_EVENTS`.
 

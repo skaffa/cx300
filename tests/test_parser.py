@@ -90,6 +90,44 @@ class HostModeTests(unittest.TestCase):
         self.assertEqual(p.route, "handset")
 
 
+class RecordedLeftoversTests(unittest.TestCase):
+    """Reports recorded with tools/leftovers.py."""
+
+    def test_long_press(self):
+        p = ReportParser(host_expected=True)
+        p.prime(b("01 00 00 02 00 4e 40 00"))
+        evs, _ = run(p, ["01 00 02 02 00 4e 40 00", "01 08 02 02 00 4e 40 00",
+                         "01 00 00 02 00 4e 40 00"])
+        self.assertEqual(evs, [["key_1"], ["key_1_long"], []])
+
+    def test_long_event_key(self):
+        p = ReportParser(host_expected=True)
+        p.prime(b("01 00 00 02 00 4e 40 00"))
+        p.feed(b("01 00 0c 02 00 4e 40 00"))
+        ev = p.feed(b("01 08 0c 02 00 4e 40 00"))[0]
+        self.assertEqual((ev.key, ev.long), ("hash", True))
+
+    def test_volume_steps(self):
+        p = ReportParser(host_expected=True)
+        p.prime(b("01 00 00 02 00 d5 5a 01"))
+        evs, _ = run(p, ["01 00 00 02 00 4e 80 01", "01 00 00 02 00 3c b5 01",
+                         "01 00 00 02 00 ff ff 01"])
+        self.assertEqual(evs, [["volume"], ["volume"], ["volume"]])
+        self.assertEqual(p.volume, 1.0)
+
+    def test_device_switch_is_not_a_volume_event(self):
+        p = ReportParser(host_expected=True)
+        p.prime(b("01 00 00 02 00 d5 5a 00"))
+        evs, _ = run(p, ["01 01 00 02 40 4e 40 00"])
+        self.assertEqual(evs, [["active_on", "hook_up"]])
+
+    def test_mic_open(self):
+        p = ReportParser(host_expected=True)
+        p.prime(b("01 00 00 02 00 4e 40 00"))
+        evs, _ = run(p, ["01 00 00 03 00 4e 40 00", "01 00 00 02 00 4e 40 00"])
+        self.assertEqual(evs, [["mic_open"], ["mic_closed"]])
+
+
 class StartupTests(unittest.TestCase):
     """Bug seen on a real phone: daemon started while the phone was not (yet) in host mode,
     the handset on the hook and its volume in bytes 5-6 -> "Handset" shown, mic live."""
