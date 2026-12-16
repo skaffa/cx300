@@ -16,6 +16,7 @@ import time
 
 from .device import CX300, CX300Error, find_devices
 
+# Must sort before 73-seat-late.rules, otherwise TAG+="uaccess" has no effect.
 UDEV_RULE = 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="095d", MODE="0660", TAG+="uaccess"'
 
 
@@ -32,7 +33,7 @@ def main(argv: list[str] | None = None) -> None:
             print("\n".join(find_devices()) or "No CX300 found.")
         elif cmd == "install-udev":
             print("Run:\n")
-            print(f"echo '{UDEV_RULE}' | sudo tee /etc/udev/rules.d/99-polycom-cx300.rules")
+            print(f"echo '{UDEV_RULE}' | sudo tee /etc/udev/rules.d/70-polycom-cx300.rules")
             print("sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw")
         elif cmd == "display":
             with CX300() as p:

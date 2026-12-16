@@ -13,7 +13,8 @@ BIN="$("$UV" tool dir --bin)"
 
 echo "2/4 udev rule (asks for your password)..."
 echo 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="095d", MODE="0660", TAG+="uaccess"' \
-  | sudo tee /etc/udev/rules.d/99-polycom-cx300.rules >/dev/null
+  | sudo tee /etc/udev/rules.d/70-polycom-cx300.rules >/dev/null
+sudo rm -f /etc/udev/rules.d/99-polycom-cx300.rules   # old name: too late for uaccess
 sudo udevadm control --reload-rules
 sudo udevadm trigger --subsystem-match=hidraw
 
