@@ -16,7 +16,7 @@ Field layout follows the device's HID report descriptor:
     [5:7] volume        volume of the current/last device (FF FF = ringer). Each device keeps its
                         own volume, so these bytes also hint at the device (see legacy mode).
     [7] mute state      0x01 = muted
-    [1] bit 0x08        long press: set while a keypad key is held (HID "Speed Dial")
+    [1] bit 0x08        long press: set once a keypad key is held 1.5 s (HID "Speed Dial")
     [3] bit 0x01        microphone stream open: an app is recording from the phone
 
 Two modes:
@@ -67,7 +67,7 @@ DISPLAY_CHARS = 34   # roughly what fits on one line (proportional font: digits 
 KEYPAD = {0x01: "0", 0x02: "1", 0x03: "2", 0x04: "3", 0x05: "4", 0x06: "5",
           0x07: "6", 0x08: "7", 0x09: "8", 0x0A: "9", 0x0B: "star", 0x0C: "hash"}
 BIT_ACTIVE, BIT_HOLD, BIT_REDIAL, BIT_MUTE, BIT_DELETE = 0x01, 0x02, 0x04, 0x10, 0x20
-BIT_LONG = 0x08        # byte 1: keypad key held down (HID "Speed Dial"), set ~1 s after the press
+BIT_LONG = 0x08        # byte 1: keypad key held down (HID "Speed Dial"), set 1.5 s after the press
 BIT_MIC_OPEN = 0x01    # byte 3: the computer has the phone's microphone open (recording)
 DEVICES = {0x40: "handset", 0x50: "speaker", 0x60: "headset"}
 ROUTE_IDS = {bytes([0xD5, 0x5A]): "handset", bytes([0x3C, 0xB5]): "speaker",

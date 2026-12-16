@@ -307,7 +307,11 @@ class CX300:
                 self.write(packet)
 
     def clear(self) -> None:
-        self.display(" ", " ")
+        """Wipe the display. Uses the "clear" bit of report 0x13: the text stays gone, also
+        after the phone shows its own screens (0x13 00 only hides it until the next redraw)."""
+        layout = self._layout or 2
+        self.write(bytes([0x13, 0x07 | (layout << 3)]))
+        self._layout, self._fields = None, {}      # next show()/display() sets the layout again
 
     def _write_led(self, once: int = 0) -> None:
         self.write(bytes([0x16, self._led_code, self._led_extra | once]))

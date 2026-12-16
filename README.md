@@ -79,16 +79,16 @@ Use `"*"` with `phone.on()` to receive every event.
 | `key_1` … `key_9`, `key_0` | Number keys | `.key` is `"0"`–`"9"` |
 | `key_star` | `*` key | `.key` is `"star"` |
 | `key_hash` | `#` key | `.key` is `"hash"` |
-| `key_1_long` … `key_hash_long` | A keypad key held down (about a second) | Fires after the normal `key_…` event of the same press; `.long` is `True` |
+| `key_1_long` … `key_hash_long` | A keypad key held down for 1.5 s | Fires after the normal `key_…` event of the same press; `.long` is `True` |
 | `volume` | Volume rocker pressed | `.volume` is 0.0–1.0. The phone changes its own volume; this only reports it. Not sent when switching devices (each device keeps its own volume) |
 | `mic_open` | An app on the computer starts recording from the phone (Discord, a recorder, ...) | `.mic_open` becomes `True` |
-| `mic_closed` | No app records any more | `.mic_open` becomes `False` |
+| `mic_closed` | No app records any more | `.mic_open` becomes `False`. Comes when the sound server closes the device: with PulseAudio about 5 s after the app stops |
 
 Every event also carries the current state: `.active`, `.offhook`, `.route`, `.muted`,
 `.volume` and `.mic_open` (also available as properties of the phone).
 On `open()` the library reads the phone's current state, so starting with the handset already
 lifted works. Key events fire on press, not on release. Pressing two keys at once only
-reports one of them.
+reports one of them; Speaker and Headset pressed together do nothing at all.
 
 The full list is also available in code as `cx300.ALL_EVENTS`.
 
@@ -153,7 +153,9 @@ Hindi, Cyrillic Serbian/Belarusian/Tatar by Russian, everything else by English.
 
 ### What the display can't do
 
-Tested and found not to work: text attributes (the 2 attribute bits of report 0x14),
+Tested and found not to do anything useful: bits 0, 2 and 3 of the second byte of report
+0x16 (each briefly shows the phone's own screens: "Sign in", then the speaker icon),
+text attributes (the 2 attribute bits of report 0x14),
 drawing your own icons or pictures (there is no report for it), and layouts 8-15 (newly
 written text does not show).
 
