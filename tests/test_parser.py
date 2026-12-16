@@ -1,0 +1,122 @@
+"""Parser tests using reports recorded on a real CX300 R2 (see tools/verify.py).
+
+Run:  python -m unittest discover -s tests      (or: uv run python -m unittest discover -s tests)
+"""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+from cx300.protocol import HOLD_DEBOUNCE, ReportParser  # noqa: E402
+
+IDLE_HOST = "01 00 00 02 00 3C B5 00"
+HANDSET_HOST = "01 01 00 02 40 D5 5A 00"
+
+
+def b(h: str) -> bytes:
+    return bytes.fromhex(h)
+
+
+def run(parser: ReportParser, reports, start=0.0, step=0.05):
+    """Feed reports with fake timestamps; return list of event-name lists per report."""
+    out = []
+    t = start
+    for r in reports:
+        out.append([e.name for e in parser.feed(b(r), now=t)])
+        t += step
+    return out, t
+
+
+class HostModeTests(unittest.TestCase):
+    """Heartbeat running: byte 3 has 0x02."""
+
+    def parser(self, initial: str) -> ReportParser:
+        p = ReportParser()
+        p.prime(b(initial))
+        return p
+
+    def test_pickup_and_hangup(self):
+        p = self.parser(IDLE_HOST)
+        evs, t = run(p, ["01 03 00 02 40 D5 5A 00", HANDSET_HOST, IDLE_HOST])
+        self.assertEqual(evs[0], ["active_on", "hook_up"])
+        self.assertEqual(evs[1], [])
+        self.assertEqual(evs[2], ["hook_down", "active_off"])
+        self.assertEqual(p.poll(now=t + 1), [], "hook flash must not produce a Hold event")
+
+    def test_speaker_while_holding_handset_keeps_audio_active(self):
+        p = self.parser(HANDSET_HOST)
+        evs, _ = run(p, ["01 01 00 02 50 3C B5 00", HANDSET_HOST, IDLE_HOST])
+        self.assertEqual(evs[0], ["hook_down", "speaker"])   # handset no longer the device...
+        self.assertNotIn("active_off", evs[0])                # ...but audio stays live
+        self.assertEqual(evs[1], ["hook_up"])
+        self.assertEqual(evs[2], ["hook_down", "active_off"])
+
+    def test_speaker_with_handset_down(self):
+        p = self.parser(IDLE_HOST)
+        evs, _ = run(p, ["01 01 00 02 50 3C B5 00", IDLE_HOST])
+        self.assertEqual(evs[0], ["active_on", "speaker"])
+        self.assertEqual(evs[1], ["active_off"])
+        self.assertFalse(p.active)
+
+    def test_hangup_with_hook_flash_and_headset_fallback(self):
+        p = self.parser(HANDSET_HOST)
+        evs, t = run(p, ["01 03 00 02 40 D5 5A 00", HANDSET_HOST,
+                         "01 00 00 02 00 4E 40 00", "01 01 00 02 60 4E 40 00"])
+        self.assertEqual(evs[2], ["hook_down", "active_off"])
+        self.assertEqual(evs[3], ["active_on", "headset"])
+        self.assertEqual(p.poll(now=t + 1), [], "hook flash must not produce a Hold event")
+
+    def test_real_hold_press(self):
+        p = self.parser(HANDSET_HOST)
+        run(p, ["01 03 00 02 40 D5 5A 00", HANDSET_HOST])
+        self.assertEqual(p.poll(now=0.1), [])
+        self.assertEqual([e.name for e in p.poll(now=HOLD_DEBOUNCE + 0.01)], ["hold"])
+
+    def test_mute_off_hook(self):
+        p = self.parser(IDLE_HOST)
+        evs, _ = run(p, [HANDSET_HOST, "01 11 00 02 40 D5 5A 00",
+                         "01 11 00 02 40 D5 5A 01", "01 01 00 02 40 D5 5A 01",
+                         "01 11 00 02 40 D5 5A 00"])
+        self.assertEqual(evs[0], ["active_on", "hook_up"])
+        self.assertEqual(evs[1], [])
+        self.assertEqual(evs[2], ["mute_on"])
+        self.assertEqual(evs[3], [])
+        self.assertEqual(evs[4], ["mute_off"])
+
+    def test_startup_state_from_prime(self):
+        p = self.parser("01 01 00 02 40 D5 5A 00")
+        self.assertTrue(p.active)
+        self.assertTrue(p.offhook)
+        self.assertEqual(p.route, "handset")
+
+
+class LegacyModeTests(unittest.TestCase):
+    """No heartbeat: byte 3 is 0x00, state only from the route id in bytes 5-6."""
+
+    def test_hook_from_route_id(self):
+        p = ReportParser()
+        p.prime(b("01 00 00 00 00 3C B5 00"))
+        evs, _ = run(p, ["01 01 00 00 40 D5 5A 00", "01 00 00 00 00 D5 5A 00",
+                         "01 00 00 00 00 3C B5 00"])
+        self.assertEqual(evs[0], ["active_on", "hook_up"])
+        self.assertEqual(evs[1], [])
+        self.assertEqual(evs[2], ["hook_down", "active_off"])
+
+    def test_keys(self):
+        p = ReportParser()
+        p.prime(b("01 00 00 00 00 3C B5 00"))
+        codes = {"02": "key_1", "0A": "key_9", "01": "key_0", "0B": "key_star", "0C": "key_hash"}
+        for code, name in codes.items():
+            evs, _ = run(p, [f"01 00 {code} 00 00 3C B5 00", "01 00 00 00 00 3C B5 00"])
+            self.assertEqual(evs, [[name], []])
+
+    def test_redial_delete(self):
+        p = ReportParser()
+        p.prime(b("01 00 00 00 00 3C B5 00"))
+        evs, _ = run(p, ["01 04 00 00 00 3C B5 00", "01 00 00 00 00 3C B5 00",
+                         "01 20 00 00 00 3C B5 00", "01 00 00 00 00 3C B5 00"])
+        self.assertEqual(evs, [["redial"], [], ["delete"], []])
+
+
+if __name__ == "__main__":
+    unittest.main()

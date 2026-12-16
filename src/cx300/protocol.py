@@ -1,16 +1,29 @@
 """Low-level protocol constants and report parsing for the Polycom CX300 (R2).
 
-Input report (ID 0x01, 8 bytes), measured on a real device:
+Input report (ID 0x01, 8 bytes), measured on a real CX300 R2 (USB 095d:9201, bcdDevice 0120).
+Field layout follows the device's HID report descriptor:
+
     [0] 0x01            report id
-    [1] button bits     0x01 = mode event (see [4]), 0x02 = hold, 0x04 = redial,
-                        0x10 = mute pressed, 0x20 = delete
+    [1] bits            0x01 = active (Telephony "Hook Switch": an audio device is in use)
+                        0x02 = Hold/Flash key   (also pulses briefly when the hook moves)
+                        0x04 = Redial key
+                        0x10 = Mute key (toggle)
+                        0x20 = Delete key
     [2] keypad          0x01 = '0', 0x02..0x0A = '1'..'9', 0x0B = '*', 0x0C = '#'
-    [4] mode event      0x40 = handset, 0x50 = speaker, 0x60 = headset (with bit 0x01 in [1])
-    [5:7] audio route   D5 5A = handset (off-hook), 3C B5 = speaker, 4E 40 = headset
+    [3] bits            0x02 = host present (set while the heartbeat is acknowledged)
+    [4] active device   0x40 = handset, 0x50 = speakerphone, 0x60 = headset, 0x00 = none
+    [5:7] route id      D5 5A = handset, 3C B5 = speaker, 4E 40 = headset (last used device)
     [7] mute state      0x01 = muted
+
+Two modes:
+  * Host mode (byte 3 has 0x02, i.e. the heartbeat is running): the phone keeps call state
+    itself. Bit 0x01 of byte 1 says whether any device is active and byte 4 says which one.
+  * Without heartbeat the phone forgets state right after each event; only the route id in
+    bytes 5-6 is reliable, so "handset active" == route id D5 5A.
 """
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 
 VENDOR_ID = 0x095D
@@ -18,28 +31,36 @@ VENDOR_ID = 0x095D
 HEARTBEAT = bytes([0x17, 0x09, 0x04, 0x01, 0x02])   # feature report: "host present", LCID English
 HEARTBEAT_INTERVAL = 15.0
 
+DISPLAY_CHARS = 34   # roughly what fits on one line (proportional font: digits ~34, lowercase ~36)
+
 KEYPAD = {0x01: "0", 0x02: "1", 0x03: "2", 0x04: "3", 0x05: "4", 0x06: "5",
           0x07: "6", 0x08: "7", 0x09: "8", 0x0A: "9", 0x0B: "star", 0x0C: "hash"}
-BUTTON_BITS = {0x02: "hold", 0x04: "redial", 0x20: "delete"}
-MODE_EVENTS = {0x50: "speaker", 0x60: "headset"}
-ROUTES = {bytes([0xD5, 0x5A]): "handset", bytes([0x3C, 0xB5]): "speaker",
-          bytes([0x4E, 0x40]): "headset"}
+BIT_ACTIVE, BIT_HOLD, BIT_REDIAL, BIT_MUTE, BIT_DELETE = 0x01, 0x02, 0x04, 0x10, 0x20
+DEVICES = {0x40: "handset", 0x50: "speaker", 0x60: "headset"}
+ROUTE_IDS = {bytes([0xD5, 0x5A]): "handset", bytes([0x3C, 0xB5]): "speaker",
+             bytes([0x4E, 0x40]): "headset"}
 
-PRESENCE = {"green": 0x01, "red": 0x03, "red_yellow": 0x04, "yellow": 0x05, "off": 0x07}
+# Hold/Flash also pulses when the hook moves (a "hook flash"). A Hold press is only reported
+# if no hook/device change happens within this window.
+HOLD_DEBOUNCE = 0.4
+
+PRESENCE = {"green": 0x01, "red": 0x03, "red_yellow": 0x04, "yellow": 0x05, "off": 0x00}
 # Dutch aliases (kept for backwards compatibility)
-PRESENCE.update({"groen": 0x01, "rood": 0x03, "roodgeel": 0x04, "geel": 0x05, "uit": 0x07})
+PRESENCE.update({"groen": 0x01, "rood": 0x03, "roodgeel": 0x04, "geel": 0x05, "uit": 0x00})
 
-ALL_EVENTS = (["hook_up", "hook_down", "mute_on", "mute_off", "hold", "redial",
-               "delete", "speaker", "headset"] + [f"key_{k}" for k in KEYPAD.values()])
+ALL_EVENTS = (["hook_up", "hook_down", "active_on", "active_off", "mute_on", "mute_off",
+               "hold", "redial", "delete", "speaker", "headset"]
+              + [f"key_{k}" for k in KEYPAD.values()])
 
 
 @dataclass
 class Event:
     """One thing that happened on the phone."""
     name: str                       # e.g. "hook_up", "key_5", "mute_on", "redial"
-    offhook: bool                   # handset lifted at this moment
-    muted: bool                     # phone mute LED on at this moment
-    route: str | None               # "handset" / "speaker" / "headset" / None
+    offhook: bool                   # handset is the active audio device
+    active: bool                    # any audio device (handset/speaker/headset) is active
+    muted: bool                     # phone mute LED on
+    route: str | None               # active device: "handset" / "speaker" / "headset" / None
     raw: bytes = field(repr=False, default=b"")
 
     @property
@@ -52,45 +73,104 @@ class ReportParser:
     """Turns raw input reports into Events, keeping track of state."""
 
     def __init__(self) -> None:
-        self.offhook = False
-        self.muted = False
+        self.active = False
         self.route: str | None = None
+        self.muted = False
+        self.host_mode = False
         self._prev: bytes | None = None
+        self._hold_at: float | None = None
+        self._hold_raw = b""
 
     def reset(self) -> None:
         self.__init__()
 
-    def feed(self, r: bytes) -> list[Event]:
+    @property
+    def offhook(self) -> bool:
+        return self.route == "handset"
+
+    @property
+    def pending(self) -> float | None:
+        """Seconds until a delayed event (Hold) is due, or None."""
+        if self._hold_at is None:
+            return None
+        return max(0.0, self._hold_at + HOLD_DEBOUNCE - time.monotonic())
+
+    def _decode(self, r: bytes) -> tuple[bool, str | None, bool]:
+        self.host_mode = bool(r[3] & 0x02)
+        if self.host_mode:
+            active = bool(r[1] & BIT_ACTIVE)
+            route = DEVICES.get(r[4]) if active else None
+            if active and route is None:          # active but device byte empty: keep last
+                route = self.route
+        else:
+            route = "handset" if bytes(r[5:7]) == bytes([0xD5, 0x5A]) else None
+            active = route is not None
+        return active, route, r[7] == 0x01
+
+    def prime(self, r: bytes) -> None:
+        """Set the current state from a report without emitting events (e.g. at startup)."""
+        if len(r) >= 8 and r[0] == 0x01:
+            self.active, self.route, self.muted = self._decode(r)
+            self._prev = bytes(r)
+
+    def _ev(self, name: str, raw: bytes) -> Event:
+        return Event(name, self.offhook, self.active, self.muted, self.route, raw)
+
+    def feed(self, r: bytes, now: float | None = None) -> list[Event]:
         if len(r) < 8 or r[0] != 0x01:
             return []
+        now = time.monotonic() if now is None else now
+        r = bytes(r)
         prev, self._prev = self._prev, r
-        names: list[str] = []
-        self.route = ROUTES.get(bytes(r[5:7]), self.route)
+        active, route, muted = self._decode(r)
+        out: list[Event] = []
 
-        now_off = bytes(r[5:7]) == bytes([0xD5, 0x5A])
-        if now_off != self.offhook:
-            self.offhook = now_off
-            names.append("hook_up" if now_off else "hook_down")
+        hook_moved = (route != self.route) or (active != self.active)
+        if hook_moved:
+            self._hold_at = None            # a hook/device change cancels a pending Hold
+        was_off, was_active, old_route = self.offhook, self.active, self.route
+        self.active, self.route = active, route
 
-        now_muted = r[7] == 0x01
-        if now_muted != self.muted:
-            self.muted = now_muted
-            names.append("mute_on" if now_muted else "mute_off")
+        if not was_active and active:
+            out.append(self._ev("active_on", r))
+        if not was_off and self.offhook:
+            out.append(self._ev("hook_up", r))
+        if was_off and not self.offhook:
+            out.append(self._ev("hook_down", r))
+        if route != old_route and route in ("speaker", "headset"):
+            out.append(self._ev(route, r))
+        if was_active and not active:
+            out.append(self._ev("active_off", r))
+
+        if muted != self.muted:
+            self.muted = muted
+            out.append(self._ev("mute_on" if muted else "mute_off", r))
 
         if prev is not None:
             if r[2] and r[2] != prev[2] and r[2] in KEYPAD:
-                names.append("key_" + KEYPAD[r[2]])
-            for bit, name in BUTTON_BITS.items():
+                out.append(self._ev("key_" + KEYPAD[r[2]], r))
+            for bit, name in ((BIT_REDIAL, "redial"), (BIT_DELETE, "delete")):
                 if r[1] & bit and not prev[1] & bit:
-                    names.append(name)
-            if r[1] & 0x01 and r[4] in MODE_EVENTS and r[4] != prev[4]:
-                names.append(MODE_EVENTS[r[4]])
+                    out.append(self._ev(name, r))
+            if r[1] & BIT_HOLD and not prev[1] & BIT_HOLD and not hook_moved:
+                self._hold_at, self._hold_raw = now, r
+        return out
 
-        return [Event(n, self.offhook, self.muted, self.route, bytes(r)) for n in names]
+    def poll(self, now: float | None = None) -> list[Event]:
+        """Emit delayed events that are due (call regularly, e.g. after each read)."""
+        now = time.monotonic() if now is None else now
+        if self._hold_at is not None and now - self._hold_at >= HOLD_DEBOUNCE:
+            self._hold_at = None
+            return [self._ev("hold", self._hold_raw)]
+        return []
 
 
 def text_packets(row: int, text: str) -> list[bytes]:
-    """Output reports that write `text` to row 0 (top) or 1 (bottom) in two-line mode."""
+    """Output reports that write `text` to row 0 (top) or 1 (bottom) in two-line mode.
+
+    Font notes (measured): Latin-1 accents and € render; of the block characters only
+    ▁▂▃▅▆▇ and ● render, others (█ ▄ ▓ ░ arrows) show as a box.
+    """
     packets = [bytes([0x14, 0x05 if row == 0 else 0x0A, 0x80])]
     chars = text or " "
     chunks = [chars[i:i + 8] for i in range(0, len(chars), 8)]

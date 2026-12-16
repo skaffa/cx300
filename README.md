@@ -59,35 +59,39 @@ Use `"*"` with `phone.on()` to receive every event.
 
 | Event | Trigger | Notes |
 |---|---|---|
-| `hook_up` | Handset lifted from the cradle | `.offhook` becomes `True`, `.route` is `handset` |
-| `hook_down` | Handset placed back on the cradle | `.offhook` becomes `False` |
+| `active_on` | Any audio device becomes active: handset lifted, speakerphone or headset turned on | `.active` becomes `True`. Use this for "audio live" |
+| `active_off` | No audio device active any more (handset down, speaker/headset off) | `.active` becomes `False` |
+| `hook_up` | The handset becomes the active device (normally: handset lifted) | `.offhook` becomes `True`, `.route` is `handset` |
+| `hook_down` | The handset stops being the active device | Also fires when you switch to speaker while still holding the handset; audio stays live then (no `active_off`) |
+| `speaker` | Speakerphone becomes the active device | Needs the heartbeat (on by default); `.route` becomes `speaker` |
+| `headset` | Headset becomes the active device | `.route` becomes `headset` |
 | `mute_on` | Mute key pressed, mute LED turns orange | The phone mutes itself; `.muted` becomes `True` |
 | `mute_off` | Mute key pressed again, LED off | `.muted` becomes `False` |
-| `hold` | Hold key (handset with pause bars, top middle) | |
+| `hold` | Hold key (handset with pause bars, top middle) | Reported ~0.4 s after the press; ignored when the hook moves at the same time (the phone also sends a "hook flash" then) |
 | `redial` | Redial key (keypad with arrow, top left) | |
 | `delete` | Delete key (arrow with ×, top right) | |
-| `speaker` | Speaker key (loudspeaker icon) | With the heartbeat on, the phone toggles its LED and switches to speakerphone; `.route` becomes `speaker` |
-| `headset` | Headset key (headset icon) | Same as `speaker`, for a headset on the headset jack; `.route` becomes `headset` |
 | `key_1` … `key_9`, `key_0` | Number keys | `.key` is `"0"`–`"9"` |
 | `key_star` | `*` key | `.key` is `"star"` |
 | `key_hash` | `#` key | `.key` is `"hash"` |
 
-Key events fire on press, not on release. Not available as events: the **volume rocker**
-(the phone changes its own volume) and the **round presence light** (an LED, not a button).
+Every event also carries the current state: `.active`, `.offhook`, `.route` and `.muted`.
+On `open()` the library reads the phone's current state, so starting with the handset already
+lifted works. Key events fire on press, not on release. Not available as events: the
+**volume rocker** (the phone changes its own volume) and the **round presence light** (an LED).
 
 The full list is also available in code as `cx300.ALL_EVENTS`.
 
-Audio (PulseAudio and PipeWire, via `pactl`):
+## Display
 
-```python
-from cx300 import audio
-
-src, sink = audio.ensure()             # finds the CX300, adds it if the sound server didn't
-audio.set_mute(src, sink, mic_off=True, speaker_off=False)
-```
+Two lines, proportional font: about 34 digits or 36 lowercase letters per line.
+Latin-1 accents and `€` render. Of the special characters only `▁▂▃▅▆▇` and `●` render;
+`█ ▄ ▓ ░` and arrows show as a box. Text and LEDs only stay visible while the heartbeat runs.
 
 ## Good to know
 
+- **Tests:** `python -m unittest discover -s tests` replays reports recorded on a real phone.
+  `tools/verify.py` (or `curl -sL https://raw.githubusercontent.com/skaffa/cx300/main/test.sh | bash`)
+  runs an interactive hardware check.
 - **Heartbeat:** the phone expects a "software present" message every ~15 s. Without it,
   text and LEDs disappear and Speaker/Headset only blink. `CX300()` sends it automatically.
 - **Volume and Redial LED** are handled by the phone itself; the volume rocker sends no events.

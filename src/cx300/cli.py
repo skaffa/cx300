@@ -50,8 +50,8 @@ def main(argv: list[str] | None = None) -> None:
                 print(f"Listening on {p.path} (Ctrl+C to stop)")
                 try:
                     for ev in p.events():
-                        print(f"{time.strftime('%H:%M:%S')}  {ev.name:<10} offhook={ev.offhook} "
-                              f"muted={ev.muted} route={ev.route}  raw={ev.raw.hex(' ')}")
+                        print(f"{time.strftime('%H:%M:%S')}  {ev.name:<10} active={ev.active} "
+                              f"route={ev.route} muted={ev.muted}  raw={ev.raw.hex(' ')}")
                 except KeyboardInterrupt:
                     pass
         else:

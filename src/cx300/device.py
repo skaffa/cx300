@@ -84,8 +84,9 @@ class CX300:
         try:
             self._fd = os.open(path, os.O_RDWR | os.O_NONBLOCK)
         except PermissionError as e:
-            raise CX300Error(f"No read/write permission on {path}. "
-                             "Install the udev rule (see README).") from e
+            raise CX300Error(f"No read/write permission on {path}. Install the udev rule: "
+                             "run `cx300 install-udev` (or `bash install.sh`). Quick fix until "
+                             f"the next replug: sudo chmod a+rw {path}") from e
         self.path = path
         self.parser.reset()
         self._display_mode_set = False
@@ -94,6 +95,10 @@ class CX300:
             self.send_heartbeat()
             self._hb_thread = threading.Thread(target=self._heartbeat_loop, daemon=True)
             self._hb_thread.start()
+            time.sleep(0.05)
+        state = self.get_input_report()
+        if state:
+            self.parser.prime(state)
         return self
 
     def close(self) -> None:
@@ -140,6 +145,19 @@ class CX300:
             except OSError as e:
                 raise DeviceDisconnected(str(e)) from e
 
+    def get_input_report(self) -> bytes | None:
+        """Ask the phone for its current input report (HIDIOCGINPUT, Linux >= 5.11)."""
+        fd = self._require()
+        buf = bytearray(8)
+        buf[0] = 0x01
+        req = (3 << 30) | (len(buf) << 16) | (ord("H") << 8) | 0x0A
+        try:
+            with self._lock:
+                fcntl.ioctl(fd, req, buf, True)
+            return bytes(buf)
+        except OSError:
+            return None
+
     def send_heartbeat(self) -> None:
         """Tell the phone software is present (keeps LEDs/display/speaker working)."""
         self.set_feature(P.HEARTBEAT)
@@ -173,7 +191,7 @@ class CX300:
     def set_presence(self, color: str) -> None:
         """Round presence LED: green, red, red_yellow, yellow, off."""
         try:
-            self.write(bytes([0x16, P.PRESENCE[color]]))
+            self.write(bytes([0x16, P.PRESENCE[color], 0x00]))
         except KeyError:
             raise ValueError(f"Unknown color {color!r}; choose from {sorted(P.PRESENCE)}") from None
 
@@ -190,27 +208,43 @@ class CX300:
     def muted(self) -> bool:
         return self.parser.muted
 
+    @property
+    def active(self) -> bool:
+        """Any audio device (handset, speakerphone or headset) is in use."""
+        return self.parser.active
+
+    @property
+    def route(self) -> str | None:
+        return self.parser.route
+
     def read_events(self, timeout: float | None = None) -> list[Event]:
         """Wait up to `timeout` seconds (None = forever) and return new events."""
         fd = self._require()
-        ready, _, _ = select.select([fd], [], [], timeout)
-        if not ready:
-            return []
-        try:
-            data = os.read(fd, 64)
-        except BlockingIOError:
-            return []
-        except OSError as e:
-            raise DeviceDisconnected(str(e)) from e
-        if not data:
-            raise DeviceDisconnected("Device disconnected")
-        return self.parser.feed(data)
+        pending = self.parser.pending
+        wait = timeout if pending is None else (pending if timeout is None else min(timeout, pending))
+        ready, _, _ = select.select([fd], [], [], wait)
+        events: list[Event] = []
+        if ready:
+            try:
+                data = os.read(fd, 64)
+            except BlockingIOError:
+                data = None
+            except OSError as e:
+                raise DeviceDisconnected(str(e)) from e
+            if data == b"":
+                raise DeviceDisconnected("Device disconnected")
+            if data:
+                events += self.parser.feed(data)
+        return events + self.parser.poll()
 
     def events(self, timeout: float | None = None) -> Iterator[Event]:
         """Yield events forever (or until timeout passes without any)."""
+        last = time.monotonic()
         while not self._stop.is_set():
             evs = self.read_events(timeout)
-            if not evs and timeout is not None:
+            if evs:
+                last = time.monotonic()
+            elif timeout is not None and time.monotonic() - last >= timeout:
                 return
             yield from evs
 

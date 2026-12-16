@@ -25,7 +25,7 @@ heartbeat = true          # keeps Speaker/Headset, display and LEDs working
 heartbeat_interval = 15
 
 [audio]
-control = true            # handset on hook = muted, off hook = live
+control = true            # live while handset/speaker/headset is active, muted when idle
 source = "auto"           # "auto" = find the CX300 yourself, or a fixed pactl name
 sink = "auto"
 auto_load = true          # add the CX300 to PulseAudio if it wasn't picked up
@@ -36,8 +36,9 @@ idle = ["Ready", ""]      # text while the handset is on the hook (empty = leave
 active = ["Off hook", ""] # text while the handset is lifted
 
 [keys]
-# Event names: hook_up hook_down mute_on mute_off hold redial delete
-#              speaker headset key_0..key_9 key_star key_hash
+# Event names: hook_up hook_down active_on active_off mute_on mute_off hold redial
+#              delete speaker headset key_0..key_9 key_star key_hash
+# Shell syntax (|, &&, ;, >, $VAR) is allowed; such commands run via `sh -c`.
 hold    = "playerctl play-pause"
 redial  = "playerctl previous"
 delete  = "playerctl next"
@@ -67,17 +68,24 @@ def load_config() -> dict:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(DEFAULT_CONFIG)
         log(f"Created default config: {path}")
-    with open(path, "rb") as f:
-        return tomllib.load(f)
+    try:
+        with open(path, "rb") as f:
+            return tomllib.load(f)
+    except tomllib.TOMLDecodeError as e:
+        log(f"Config error in {path}: {e}")
+        log("Fix the file (or delete it to get the default back) and restart cx300d.")
+        sys.exit(1)
 
 
 def run_cmd(cmd) -> None:
     if not cmd:
         return
+    # Strings with shell syntax (pipes, &&, ;, redirects, $VARS) run through `sh -c`.
+    use_shell = isinstance(cmd, str) and any(c in cmd for c in "|&;<>$`")
     try:
-        subprocess.Popen(cmd if isinstance(cmd, list) else shlex.split(cmd),
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         start_new_session=True)
+        subprocess.Popen(cmd if use_shell or isinstance(cmd, list) else shlex.split(cmd),
+                         shell=use_shell, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
     except Exception as e:  # noqa: BLE001
         log(f"  command failed: {cmd!r}: {e}")
 
@@ -104,14 +112,16 @@ class Daemon:
         if not src and not sink:
             log("  CX300 not found in the sound server")
             return
-        on_hook = not self.phone.offhook
-        mic_off = on_hook or self.phone.muted
-        speaker_off = on_hook if self.audio.get("mute_sink_on_hook", True) else None
+        # Live while any device is active: handset, speakerphone or headset.
+        idle = not self.phone.active
+        mic_off = idle or self.phone.muted
+        speaker_off = idle if self.audio.get("mute_sink_on_hook", True) else None
         audio.set_mute(src, sink, mic_off, speaker_off)
-        log(f"  audio: mic {'OFF' if mic_off else 'ON'}, speaker {'OFF' if on_hook else 'ON'}")
+        log(f"  audio: mic {'OFF' if mic_off else 'ON'}, speaker {'OFF' if idle else 'ON'}"
+            f"  (device: {self.phone.route or 'none'})")
 
     def show_state(self) -> None:
-        lines = self.disp.get("active" if self.phone.offhook else "idle")
+        lines = self.disp.get("active" if self.phone.active else "idle")
         if lines and any(lines) and self.phone.is_open:
             try:
                 self.phone.display(*(list(lines) + ["", ""])[:2])
@@ -120,9 +130,9 @@ class Daemon:
 
     def handle(self, ev) -> None:
         log(f"[{ev.name}]" + (f"  raw={ev.raw.hex(' ')}" if DEBUG else ""))
-        if ev.name in ("hook_up", "hook_down", "mute_on", "mute_off"):
+        if ev.name in ("active_on", "active_off", "mute_on", "mute_off"):
             self.apply_audio()
-        if ev.name in ("hook_up", "hook_down"):
+        if ev.name in ("active_on", "active_off"):
             self.show_state()
         run_cmd(self.keys.get(ev.name))
 
@@ -132,7 +142,8 @@ class Daemon:
         while True:
             try:
                 self.phone.open()
-                log(f"Connected to {self.phone.path}")
+                log(f"Connected to {self.phone.path}  (device: {self.phone.route or 'none'})")
+                self.apply_audio()
                 self.show_state()
                 for ev in self.phone.events():
                     self.handle(ev)
