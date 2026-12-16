@@ -255,8 +255,9 @@ in time, each `index u16, code u16, time u32` (ms since power-on), after a heade
 uptime and the newest index. A new entry makes the next page start at the newest again.
 
 Measured codes: opening the microphone (an app starts recording) logs `0x33` + `0x32` in
-the same millisecond, closing logs `0x33`. Playback, the speakerphone, keys, the hook, LEDs,
-language and losing the heartbeat log nothing. Start-up logs other codes (`0x34`, `0x35`,
+the same millisecond, closing logs `0x33`. Keys, the hook, LEDs, the speakerphone, language
+and losing the heartbeat log nothing; playing audio logged nothing either, but the sound
+server may have kept the output open. Start-up logs other codes (`0x34`, `0x35`,
 `0x36`, `0x48`), not decoded. The log starts again at every power-on. The status page also
 holds two more millisecond clocks and some counters (one goes up with each microphone
 open/close), not decoded either.
