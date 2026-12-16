@@ -156,6 +156,46 @@ def status(ch: str) -> str | None:
     return None
 
 
+def drawable() -> list[str]:
+    """Every character measured as drawable, in code point order (no spaces, controls,
+    combining marks or private use)."""
+    import unicodedata
+    out = []
+    for a, b in OK_RANGES:
+        for cp in range(a, b + 1):
+            ch = chr(cp)
+            cat = unicodedata.category(ch)
+            if cat[0] in "MCZ" or 0xE000 <= cp <= 0xF8FF:
+                continue
+            out.append(ch)
+    return out
+
+
+def pages(chars: list[str], budget: float = 30.0) -> list[tuple[str, str]]:
+    """Split characters over display pages (two lines), roughly by width."""
+    import unicodedata
+
+    def cost(ch: str) -> float:
+        w = unicodedata.east_asian_width(ch)
+        if w in "WF":
+            return 3.5
+        if w == "A" and unicodedata.category(ch)[0] == "S":
+            return 3.0
+        return 1.8
+
+    lines, cur, used = [], [], 0.0
+    for ch in chars:
+        c = cost(ch)
+        if cur and used + c > budget:
+            lines.append(" ".join(cur)); cur, used = [], 0.0
+        cur.append(ch); used += c
+    if cur:
+        lines.append(" ".join(cur))
+    if len(lines) % 2:
+        lines.append("")
+    return [(lines[i], lines[i + 1]) for i in range(0, len(lines), 2)]
+
+
 def missing(text: str) -> list[str]:
     """Characters of `text` that are known to show as a box (each listed once)."""
     return list(dict.fromkeys(c for c in text if status(c) == "box"))

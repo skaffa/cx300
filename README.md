@@ -108,7 +108,8 @@ charset.missing("Vol → 5 ✓")         # ["→", "✓"]
 charset.replace_missing("✓ done", "v")
 ```
 
-`cx300 display` warns about characters that will show as a box. Highlights:
+`cx300 display` warns about characters that will show as a box, and `cx300 charset`
+shows every character the display can draw, page by page. Highlights:
 
 | Works | Missing (box) |
 |---|---|
