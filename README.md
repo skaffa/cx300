@@ -148,10 +148,6 @@ written text does not show).
   display and LED commands are based on earlier community reverse engineering
   (a GitHub gist by probonopd).
 
-## License
-
-MIT
-
 ## Presence LED
 
 The round LED has a left and a right half. You send one code and the firmware picks the
@@ -219,3 +215,6 @@ Read with `phone.get_feature(report_id)` (reading is safe). What they hold, as f
 0x03, 0x04 and 0x18 are writable, but writing them is untested and could change settings
 or firmware: the library never does.
 
+## License
+
+MIT
