@@ -32,6 +32,7 @@ source = "auto"           # "auto" = find the CX300 yourself, or a fixed pactl n
 sink = "auto"
 auto_load = true          # add the CX300 to PulseAudio if it wasn't picked up
 mute_sink_on_hook = true
+keep_system_default = true  # never let the CX300 be the system's default speaker/mic
 
 [display]
 idle = ["Ready", ""]      # text while no audio device is active (empty = leave as is)
@@ -129,6 +130,9 @@ class Daemon:
         if not src and not sink:
             log("  CX300 not found in the sound server")
             return
+        if self.audio.get("keep_system_default", True):
+            for msg in audio.keep_off_default():
+                log(f"  {msg}  (the phone is muted when idle; system audio stays elsewhere)")
         # Live while any device is active: handset, speakerphone or headset.
         idle = not self.phone.active
         mic_off = idle or self.phone.muted

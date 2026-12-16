@@ -224,10 +224,17 @@ written text does not show).
   runs an interactive hardware check.
 - **Heartbeat:** the phone expects a "software present" message every ~15 s. Without it,
   text and LEDs disappear and Speaker/Headset only blink. `CX300()` sends it automatically.
-- **Volume and Redial LED** are handled by the phone itself; the volume rocker sends no events.
+- **Volume and Redial LED** are handled by the phone itself; the volume rocker only reports
+  the new volume (`volume` event).
 - **Permissions:** without the udev rule you need `sudo`. `cx300 install-udev` prints the rule.
 - **PulseAudio not picking up the phone:** some setups don't hot-plug USB audio. `audio.ensure()`
-  (and the daemon) then load it with `module-alsa-sink` / `module-alsa-source`.
+  (and the daemon) then load it with `module-alsa-sink` / `module-alsa-source`, without
+  making it the system default.
+- **System audio stays separate:** the daemon mutes the phone while it's idle, so the phone
+  must not be the system's default speaker or microphone, or all sound would go quiet. With
+  `keep_system_default = true` (the default) the daemon moves the default to another device
+  if the phone is the default. Pick the phone explicitly in the app you call with (Discord:
+  Voice & Video settings).
 - **Protocol:** see `src/cx300/protocol.py`. Key codes were measured on a real CX300 R2;
   display and LED commands are based on earlier community reverse engineering
   (a GitHub gist by probonopd).

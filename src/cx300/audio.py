@@ -11,15 +11,43 @@ def _out(cmd: list[str]) -> str:
         return ""
 
 
-def find(kind: str) -> str | None:
-    """kind = 'sources' or 'sinks'. Returns the pactl name of the CX300, or None."""
+def _is_cx300(name: str) -> bool:
+    return any(k in name.lower() for k in ("cx300", "polycom"))
+
+
+def _names(kind: str) -> list[str]:
+    """kind = 'sources' or 'sinks': pactl names, without monitor sources."""
+    out = []
     for line in _out(["pactl", "list", "short", kind]).splitlines():
         parts = line.split("\t")
-        if len(parts) < 2 or parts[1].endswith(".monitor"):
-            continue
-        if any(k in parts[1].lower() for k in ("cx300", "polycom")):
-            return parts[1]
-    return None
+        if len(parts) >= 2 and not parts[1].endswith(".monitor"):
+            out.append(parts[1])
+    return out
+
+
+def default(kind: str) -> str:
+    """kind = 'sink' or 'source': the system default, as pactl names it."""
+    return _out(["pactl", f"get-default-{kind}"]).strip()
+
+
+def keep_off_default() -> list[str]:
+    """Make sure the CX300 is not the system's default speaker or microphone, so the
+    daemon muting the phone never silences the rest of the system. If it is the default,
+    switch the default to the first other device. Returns what was changed."""
+    changed = []
+    for kind in ("sink", "source"):
+        cur = default(kind)
+        if cur and _is_cx300(cur):
+            alt = next((n for n in _names(kind + "s") if not _is_cx300(n)), None)
+            if alt:
+                _out(["pactl", f"set-default-{kind}", alt])
+                changed.append(f"default {kind}: {cur} -> {alt}")
+    return changed
+
+
+def find(kind: str) -> str | None:
+    """kind = 'sources' or 'sinks'. Returns the pactl name of the CX300, or None."""
+    return next((n for n in _names(kind) if _is_cx300(n)), None)
 
 
 def ensure(auto_load: bool = True) -> tuple[str | None, str | None]:
@@ -27,13 +55,19 @@ def ensure(auto_load: bool = True) -> tuple[str | None, str | None]:
     (needed on PulseAudio setups that don't hot-plug USB audio)."""
     src, sink = find("sources"), find("sinks")
     if auto_load and not sink:
+        before = default("sink")
         _out(["pactl", "load-module", "module-alsa-sink",
               "device=plughw:CARD=CX300", "sink_name=cx300_uit"])
         sink = find("sinks")
+        if before and default("sink") != before:       # don't take over the system default
+            _out(["pactl", "set-default-sink", before])
     if auto_load and not src:
+        before = default("source")
         _out(["pactl", "load-module", "module-alsa-source",
               "device=plughw:CARD=CX300", "source_name=cx300_in"])
         src = find("sources")
+        if before and default("source") != before:
+            _out(["pactl", "set-default-source", before])
     return src, sink
 
 
