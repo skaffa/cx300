@@ -181,6 +181,8 @@ class CX300:
         with self._lock:
             try:
                 fcntl.ioctl(fd, req, buf, True)
+            except BrokenPipeError as e:     # EPIPE: the phone refused this request (USB stall)
+                raise CX300Error(f"Phone refused feature report 0x{report_id:02X}: {e}") from e
             except OSError as e:
                 raise DeviceDisconnected(str(e)) from e
         return bytes(buf[1:])

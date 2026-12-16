@@ -17,29 +17,46 @@ import sys
 import time
 from pathlib import Path
 
-from cx300 import CX300, audio
+from cx300 import CX300, CX300Error, audio
 
-LOG: list[str] = []
+OUT: Path = Path("log_dump.txt")
 
 
 def log(s: str = "") -> None:
     print(s)
-    LOG.append(s)
+    with OUT.open("a") as f:                # written line by line: survives a crash
+        f.write(s + "\n")
 
 
 def pages(phone: CX300, n: int, label: str) -> None:
     log(f"### {label}")
+    errors = 0
     for i in range(n):
-        r = phone.get_feature(0x03)
-        log(f"{i:02d} {r.hex(' ')}")
+        t = time.monotonic()
+        try:
+            r = phone.get_feature(0x03)
+            log(f"{i:02d} {r.hex(' ')}")
+            errors = 0
+        except CX300Error as e:
+            log(f"{i:02d} FOUT na {time.monotonic() - t:.2f} s: {e}")
+            errors += 1
+            if errors >= 3:
+                log("   (3 fouten achter elkaar, door naar de volgende stap)")
+                return
+            time.sleep(0.5)
 
 
 def main() -> None:
+    global OUT
     only_read = "--only-read" in sys.argv
-    out = "log_dump_replug.txt" if only_read else "log_dump.txt"
+    OUT = Path("log_dump_replug.txt" if only_read else "log_dump.txt")
+    OUT.write_text("")
     with CX300() as phone:
         time.sleep(1)
-        log(f"# uptime {phone.uptime():.1f} s")
+        try:
+            log(f"# uptime {phone.uptime():.1f} s")
+        except CX300Error as e:
+            log(f"# uptime: {e}")
         pages(phone, 30, "A. 30 pagina's achter elkaar")
         if not only_read:
             src, sink = audio.ensure(True)
@@ -64,8 +81,7 @@ def main() -> None:
             phone.set_call(False)
             time.sleep(2)
             pages(phone, 12, "B3. na luidspreker aan en uit")
-    Path(out).write_text("\n".join(LOG) + "\n")
-    print(f"\nOpgeslagen in {out}")
+    print(f"\nOpgeslagen in {OUT}")
 
 
 if __name__ == "__main__":
