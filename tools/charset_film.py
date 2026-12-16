@@ -7,7 +7,9 @@ bottom line = 12 characters, all separated by spaces. The page list is saved to
 charset_film.json, so a frame can be matched to its characters.
 
 Run with the daemon stopped:  uv run --with . python tools/charset_film.py
+Only part of it (e.g. when the recording app stops after 2 minutes):  ... charset_film.py --from 76
 """
+import sys
 import json
 import time
 from pathlib import Path
@@ -49,12 +51,14 @@ def write(phone: CX300, top: str, bottom: str) -> None:
 
 
 def main() -> None:
+    first = int(sys.argv[sys.argv.index("--from") + 1]) if "--from" in sys.argv else 1
     pg = pages()
     Path("charset_film.json").write_text(json.dumps(
         {"page_seconds": PAGE_SECONDS, "top": TOP, "bottom": BOTTOM,
          "pages": [[f"U+{cp:04X}" for cp in p] for p in pg]}, indent=0))
-    total = 5 + len(pg) * PAGE_SECONDS
-    print(f"{len(pg)} pagina's, de film duurt ongeveer {total / 60:.1f} minuten.")
+    todo = list(enumerate(pg, 1))[first - 1:]
+    total = 5 + len(todo) * PAGE_SECONDS
+    print(f"Pagina {first} t/m {len(pg)}: de film duurt ongeveer {total / 60:.1f} minuten.")
     print("Zet je telefoon stil (tegen iets aan), liggend, met het scherm van de CX300 zo groot")
     print("mogelijk in beeld en scherpgesteld. Start het filmen.")
     with CX300() as phone:
@@ -69,11 +73,11 @@ def main() -> None:
         phone.clear()
         time.sleep(2)                       # blank: sync point for the video
         start = time.monotonic()
-        for n, p in enumerate(pg, 1):
+        for k, (n, p) in enumerate(todo, 1):
             chars = [chr(cp) for cp in p]
             write(phone, f"{n:03d} " + " ".join(chars[:TOP]), " ".join(chars[TOP:]))
             print(f"\r  pagina {n}/{len(pg)}", end="", flush=True)
-            time.sleep(max(0.0, start + n * PAGE_SECONDS - time.monotonic()))
+            time.sleep(max(0.0, start + k * PAGE_SECONDS - time.monotonic()))
         phone.display("EINDE", "")
         time.sleep(2)
     print("\nKlaar. Stop het filmen en stuur de video (en charset_film.json).")
