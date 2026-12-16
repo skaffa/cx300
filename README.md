@@ -80,7 +80,7 @@ Use `"*"` with `phone.on()` to receive every event.
 | `key_star` | `*` key | `.key` is `"star"` |
 | `key_hash` | `#` key | `.key` is `"hash"` |
 | `key_1_long` … `key_hash_long` | A keypad key held down for 1.5 s | Fires after the normal `key_…` event of the same press; `.long` is `True` |
-| `volume` | Volume rocker pressed | `.volume` is 0.0–1.0. The phone changes its own volume; this only reports it. Not sent when switching devices (each device keeps its own volume) |
+| `volume` | Volume rocker pressed | `.volume` is 0.0–1.0. The first press only shows the volume screen, so no event; the next presses change it. The phone changes its own volume, this only reports it. Not sent when switching devices (each device keeps its own volume) |
 | `mic_open` | An app on the computer starts recording from the phone (Discord, a recorder, ...) | `.mic_open` becomes `True` |
 | `mic_closed` | No app records any more | `.mic_open` becomes `False`. Comes when the sound server closes the device: with PulseAudio about 5 s after the app stops |
 
