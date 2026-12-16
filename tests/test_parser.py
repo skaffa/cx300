@@ -156,7 +156,7 @@ class CharsetTests(unittest.TestCase):
 
     def test_known(self):
         from cx300 import charset
-        for ch in "aé€жΩא↖⇒┏▁●★☎ⓐ①":
+        for ch in "aé€жΩא↖⇒┏▁●★☎ⓐ③":
             self.assertEqual(charset.status(ch), "ok", ch)
         for ch in "→✓┌▄█Ա😀":
             self.assertEqual(charset.status(ch), "box", ch)
