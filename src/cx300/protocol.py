@@ -58,12 +58,21 @@ def uptime_ms(report_03: bytes) -> int:
 # Both: [1:3] 01 04, [3:7] uptime in ms, [7:11] index of the newest log entry.
 LOG_PAGE, STATUS_PAGE = 0x06, 0x07
 
-# Log entry codes, measured. Opening the microphone logs 0x33 then 0x32 in the same
-# millisecond (interface reset, then streaming); closing logs 0x33. Playback and the
-# speakerphone are not logged.
+# Log entry codes, measured. The phone logs every change of its two USB audio streams:
+# opening logs "stopped" then "started" in the same millisecond (reset, then streaming),
+# closing logs "stopped". Plugging in logs a burst of these while the computer sets up the
+# audio interfaces. Codes marked (?) were only seen a few times; their meaning is a guess.
 LOG_CODES = {
     0x32: "microphone stream started",
-    0x33: "microphone stream stopped (or reset just before a start)",
+    0x33: "microphone stream stopped",
+    0x34: "playback stream started",
+    0x35: "playback stream stopped",
+    0x38: "(?) follows the last playback stop by 0.06-0.16 s",
+    0x2B: "(?) start-up, 0.3 s",
+    0x46: "(?) start-up, 0.3 s",
+    0x3D: "(?) start-up, 0.3 s and 6.8 s",
+    0x48: "(?) start-up, on a 0.5 s tick, first ~18 s",
+    0x36: "(?) start-up, ends the 0x48 series (18-21 s)",
 }
 
 

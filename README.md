@@ -254,13 +254,22 @@ second, otherwise a **status page** (`07`). A log page holds the next 6 entries 
 in time, each `index u16, code u16, time u32` (ms since power-on), after a header with the
 uptime and the newest index. A new entry makes the next page start at the newest again.
 
-Measured codes: opening the microphone (an app starts recording) logs `0x33` + `0x32` in
-the same millisecond, closing logs `0x33`. Keys, the hook, LEDs, the speakerphone, language
-and losing the heartbeat log nothing; playing audio logged nothing either, but the sound
-server may have kept the output open. Start-up logs other codes (`0x34`, `0x35`,
-`0x36`, `0x48`), not decoded. The log starts again at every power-on. The status page also
-holds two more millisecond clocks and some counters (one goes up with each microphone
-open/close), not decoded either.
+Measured codes: the log records every start and stop of the two USB audio streams, so it
+is a history of when apps used the phone's microphone and speaker.
+
+| Code | Meaning |
+|---|---|
+| `0x32` / `0x33` | microphone stream started / stopped |
+| `0x34` / `0x35` | playback stream started / stopped |
+
+Opening a stream logs "stopped" + "started" in the same millisecond (a reset, then
+streaming); closing logs "stopped". With PulseAudio a stream closes about 5 s after the last
+app stops. Plugging in logs a burst of them in the first 0.3 s while the computer sets up the
+audio interfaces. Not decoded: `0x38` (follows the last playback stop by 0.06-0.16 s),
+`0x2B`, `0x46`, `0x3D` (start-up), and `0x48` on a 0.5 s tick during the first ~18 s,
+ended by `0x36`. Keys, the hook, LEDs, the speakerphone, language, the heartbeat and losing
+it log nothing. The log starts again at every power-on. The status page also holds two more
+millisecond clocks and some counters, not decoded.
 
 0x03, 0x04 and 0x18 are writable, but writing them is untested and could change settings
 or firmware: the library never does.
