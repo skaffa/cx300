@@ -110,7 +110,10 @@ class Event:
 class ReportParser:
     """Turns raw input reports into Events, keeping track of state."""
 
-    def __init__(self) -> None:
+    def __init__(self, host_expected: bool = False) -> None:
+        # True when we send the heartbeat: then a report without the host bit (the phone
+        # hasn't switched yet) is never decoded with the legacy volume-byte guess.
+        self.host_expected = host_expected
         self.active = False
         self.route: str | None = None
         self.muted = False
@@ -120,7 +123,7 @@ class ReportParser:
         self._hold_raw = b""
 
     def reset(self) -> None:
-        self.__init__()
+        self.__init__(self.host_expected)
 
     @property
     def offhook(self) -> bool:
@@ -135,7 +138,7 @@ class ReportParser:
 
     def _decode(self, r: bytes) -> tuple[bool, str | None, bool]:
         self.host_mode = bool(r[3] & 0x02)
-        if self.host_mode:
+        if self.host_mode or self.host_expected:
             active = bool(r[1] & BIT_ACTIVE)
             route = DEVICES.get(r[4]) if active else None
             if active and route is None:          # active but device byte empty: keep last

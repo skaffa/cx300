@@ -155,7 +155,9 @@ class Daemon:
         while True:
             try:
                 self.phone.open()
-                log(f"Connected to {self.phone.path}  (device: {self.phone.route or 'none'})")
+                raw = getattr(self.phone, "startup_report", None)
+                log(f"Connected to {self.phone.path}  (device: {self.phone.route or 'none'}, "
+                    f"start report: {raw.hex(' ') if raw else 'none'})")
                 self.apply_audio()
                 self.show_state()
                 for ev in self.phone.events():

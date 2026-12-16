@@ -90,6 +90,31 @@ class HostModeTests(unittest.TestCase):
         self.assertEqual(p.route, "handset")
 
 
+class StartupTests(unittest.TestCase):
+    """Bug seen on a real phone: daemon started while the phone was not (yet) in host mode,
+    the handset on the hook and its volume in bytes 5-6 -> "Handset" shown, mic live."""
+
+    NOT_YET_HOST = "01 00 00 00 00 D5 5A 00"
+
+    def test_heartbeat_never_uses_volume_guess(self):
+        p = ReportParser(host_expected=True)
+        p.prime(b(self.NOT_YET_HOST))
+        self.assertFalse(p.active)
+        self.assertIsNone(p.route)
+
+    def test_then_host_mode_report_still_works(self):
+        p = ReportParser(host_expected=True)
+        p.prime(b(self.NOT_YET_HOST))
+        evs, _ = run(p, [HANDSET_HOST, IDLE_HOST])
+        self.assertEqual(evs[0], ["active_on", "hook_up"])
+        self.assertEqual(evs[1], ["hook_down", "active_off"])
+
+    def test_reset_keeps_host_expected(self):
+        p = ReportParser(host_expected=True)
+        p.reset()
+        self.assertTrue(p.host_expected)
+
+
 class LegacyModeTests(unittest.TestCase):
     """No heartbeat: byte 3 is 0x00, state only from the route id in bytes 5-6."""
 

@@ -69,7 +69,7 @@ class CX300:
         self.heartbeat_enabled = heartbeat
         self.heartbeat_interval = heartbeat_interval
         self.write_pause = write_pause
-        self.parser = P.ReportParser()
+        self.parser = P.ReportParser(host_expected=heartbeat)
         self._fd: int | None = None
         self._lock = threading.Lock()
         self._hb_lock = threading.Lock()    # held while the heartbeat must not interfere
@@ -102,8 +102,15 @@ class CX300:
             self.send_heartbeat()
             self._hb_thread = threading.Thread(target=self._heartbeat_loop, daemon=True)
             self._hb_thread.start()
-            time.sleep(0.05)
         state = self.get_input_report()
+        if self.heartbeat_enabled:
+            # Give the phone up to a second to switch to host mode, so the starting state
+            # comes from the real device byte (see protocol.ReportParser.host_expected).
+            deadline = time.monotonic() + 1.0
+            while state and not state[3] & 0x02 and time.monotonic() < deadline:
+                time.sleep(0.05)
+                state = self.get_input_report()
+        self.startup_report = state
         if state:
             self.parser.prime(state)
         return self
