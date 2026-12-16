@@ -4,7 +4,7 @@
   cx300 monitor                         print every event (Ctrl+C to stop)
   cx300 display "Line 1" ["Line 2"]     text on the display
   cx300 clear                           clear the display
-  cx300 led green|red|red_yellow|yellow|off   presence LED
+  cx300 led <color>|<0x00-0x0F>   presence LED (see README for colors)
   cx300 install-udev                    print the udev rule (access without sudo)
 
 Add --keep to `display` or `led` to keep the heartbeat running so the text/LED stays visible.
@@ -44,7 +44,8 @@ def main(argv: list[str] | None = None) -> None:
                 p.clear()
         elif cmd == "led":
             with CX300() as p:
-                p.set_presence(rest[0] if rest else "green")
+                c = rest[0] if rest else "green"
+                p.set_presence(int(c, 0) if c[:1].isdigit() else c)
                 _keep(keep)
         elif cmd == "monitor":
             with CX300() as p:

@@ -44,7 +44,17 @@ ROUTE_IDS = {bytes([0xD5, 0x5A]): "handset", bytes([0x3C, 0xB5]): "speaker",
 # if no hook/device change happens within this window.
 HOLD_DEBOUNCE = 0.4
 
-PRESENCE = {"green": 0x01, "red": 0x03, "red_yellow": 0x04, "yellow": 0x05, "off": 0x00}
+# Round LED codes (only the low 4 bits matter; 0x10-0x1F repeat 0x00-0x0F).
+# Two-colour names are left/right. The firmware picks the pattern, not the host.
+PRESENCE = {
+    "off": 0x00, "green": 0x01, "red": 0x03, "orange": 0x05,
+    "orange_red": 0x04, "green_orange": 0x08, "red_green": 0x0C,
+    # mixed / gradient looks, names describe what was observed
+    "mix_red_orange": 0x0A, "mix_green_yellow": 0x0B, "mix_green": 0x0D,
+    "mix_yellow_orange": 0x0E, "mix_bright": 0x0F,
+    # old names
+    "yellow": 0x05, "red_yellow": 0x04,
+}
 # Dutch aliases (kept for backwards compatibility)
 PRESENCE.update({"groen": 0x01, "rood": 0x03, "roodgeel": 0x04, "geel": 0x05, "uit": 0x00})
 

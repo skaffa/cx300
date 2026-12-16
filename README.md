@@ -24,7 +24,7 @@ Requires [uv](https://docs.astral.sh/uv/). To use only the library in your own p
 cx300 list                         # connected phones
 cx300 monitor                      # print every key / hook / mute event
 cx300 display "Hello" "world"      # text on the display (add --keep to keep it visible)
-cx300 led green                    # presence LED: green red red_yellow yellow off
+cx300 led green_orange             # presence LED, see "Presence LED" below; raw codes like 0x0B work too
 cx300 install-udev                 # print the udev rule for access without sudo
 cx300d                             # daemon: handset mutes/unmutes audio, keys run commands
 ```
@@ -105,3 +105,25 @@ Latin-1 accents and `€` render. Of the special characters only `▁▂▃▅�
 ## License
 
 MIT
+
+## Presence LED
+
+The round LED has a left and a right half. You send one code and the firmware picks the
+pattern, so you can't set each half freely. Only the low 4 bits count (0x13 = 0x03).
+
+| Name | Code | Left / right |
+|---|---|---|
+| `off` | 0x00 | off (0x07 and 0x09 look off too) |
+| `green` | 0x01 | green / green (0x02 is the same) |
+| `red` | 0x03 | red / red (0x06 is the same) |
+| `orange_red` | 0x04 | orange / red |
+| `orange` | 0x05 | orange / orange |
+| `green_orange` | 0x08 | green / orange |
+| `red_green` | 0x0C | red / green |
+| `mix_red_orange` | 0x0A | red-to-orange gradient |
+| `mix_green_yellow` | 0x0B | green/yellow gradient |
+| `mix_green` | 0x0D | gradient with green |
+| `mix_yellow_orange` | 0x0E | yellow/orange gradient |
+| `mix_bright` | 0x0F | brighter yellow/orange gradient |
+
+The gradient names describe what one tester saw; they are subtle.

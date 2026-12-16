@@ -188,10 +188,11 @@ class CX300:
     def clear(self) -> None:
         self.display(" ", " ")
 
-    def set_presence(self, color: str) -> None:
-        """Round presence LED: green, red, red_yellow, yellow, off."""
+    def set_presence(self, color: "str | int") -> None:
+        """Round presence LED: a name from protocol.PRESENCE, or a raw code 0x00-0x0F."""
         try:
-            self.write(bytes([0x16, P.PRESENCE[color], 0x00]))
+            code = color if isinstance(color, int) else P.PRESENCE[color]
+            self.write(bytes([0x16, code & 0x0F, 0x00]))
         except KeyError:
             raise ValueError(f"Unknown color {color!r}; choose from {sorted(P.PRESENCE)}") from None
 
