@@ -127,4 +127,3 @@ pattern, so you can't set each half freely. Only the low 4 bits count (0x13 = 0x
 | `fade_warm` | 0x0F | warm orange at the top, warm yellow at the bottom, brighter |
 
 The fades run top to bottom and look the same on both halves; none of them blink.
-The 0x0A to 0x0F fades were called `mix_*` before; those names still work.
