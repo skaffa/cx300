@@ -82,7 +82,8 @@ def main() -> None:
     log: list[str] = []
     print("Bij elke stap staan er tekens op het scherm (verdeeld over 2 regels).")
     print("Antwoord met:  a = alles goed   d = deels (er zitten vakjes/vreemde tekens tussen)")
-    print("               n = alleen vakjes   l = leeg   (typ gerust iets erachter)   q = stoppen\n")
+    print("               n = alleen vakjes   l = leeg   (typ gerust iets erachter)   q = stoppen")
+    print("Lange regels lopen soms van het scherm af: dat telt niet als fout.\n")
     with CX300() as phone:
         phone.display(" ", " ")                    # two-line layout
         time.sleep(1)
