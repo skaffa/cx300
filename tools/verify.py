@@ -23,6 +23,11 @@ from cx300 import CX300, find_devices  # noqa: E402
 from cx300 import protocol as P  # noqa: E402
 
 OUT = []
+NL = "--nl" in sys.argv or os.environ.get("LANG", "").startswith("nl")
+
+
+def t(en: str, nl: str) -> str:
+    return nl if NL else en
 
 
 def log(line: str = "") -> None:
@@ -118,7 +123,9 @@ def step_scenario(raw: Raw, title: str, actions: list[str], seconds: float = 4.0
     log(f"\n## {title}")
     for i, act in enumerate(actions, 1):
         raw.drain()
-        input(f"\n  STEP {i}: {act.upper()}\n  Press Enter first, then do that. You have {seconds:.0f} seconds. ")
+        input("\n  " + t(f"STEP {i}: {act}", f"STAP {i}: {act}") + "\n  "
+              + t(f"Press Enter, THEN do this (you have {seconds:.0f} s). ",
+                  f"Druk op Enter, en doe het DAARNA (je hebt {seconds:.0f} sec). "))
         reps = raw.record(seconds)
         log(f"  {i}. {act}")
         for r in reps:
@@ -160,49 +167,53 @@ def main() -> None:
         log(f"  feature {rid:02X}: {hx(v) if isinstance(v, bytes) else v}")
 
     try:
-        input("\nPut the handset ON the hook, mute OFF, Speaker/Headset LEDs off. Enter to start... ")
+        input(t("\nPut the handset ON the hook. Mute light OFF. Speaker/Headset lights OFF. Press Enter to start... ",
+                 "\nLeg de hoorn OP de haak. Mute-lampje UIT. Speaker/Headset-lampjes UIT. Druk op Enter om te beginnen... "))
 
         # ---------- 2. current state query (startup problem) ----------
         log("\n## 2. Can we read the current state? (startup with handset lifted)")
         v = raw.get_input()
         log(f"  on hook   GET_INPUT: {hx(v) if isinstance(v, bytes) else v}")
-        input("  Now LIFT the handset and keep it in your hand. Enter... ")
+        input(t("  PICK UP the handset and keep holding it. Then press Enter... ",
+                 "  PAK DE HOORN OP en houd hem vast. Druk dan op Enter... "))
         raw.drain()
         v = raw.get_input()
         log(f"  off hook  GET_INPUT: {hx(v) if isinstance(v, bytes) else v}")
-        input("  Put the handset back ON the hook. Enter... ")
+        input(t("  PUT THE HANDSET BACK on the hook. Then press Enter... ",
+                 "  LEG DE HOORN TERUG op de haak. Druk dan op Enter... "))
         raw.drain()
         v = raw.get_input()
         log(f"  on hook   GET_INPUT: {hx(v) if isinstance(v, bytes) else v}")
 
         # ---------- 3. speaker/headset while off hook ----------
-        step_scenario(raw, "3. Speaker while the handset is lifted", [
-            "LIFT the handset",
-            "press SPEAKER (handset stays in your hand)",
-            "press SPEAKER again",
-            "put the handset back ON the hook",
+        step_scenario(raw, t("3. Speaker while holding the handset", "3. Speaker terwijl je de hoorn vasthoudt"), [
+            t("PICK UP the handset", "PAK DE HOORN OP"),
+            t("Keep holding it. Press the SPEAKER button (loudspeaker icon)", "Houd hem vast. Druk op de SPEAKER-knop (luidsprekertje)"),
+            t("Press the SPEAKER button again", "Druk nog een keer op de SPEAKER-knop"),
+            t("PUT THE HANDSET BACK on the hook", "LEG DE HOORN TERUG op de haak"),
         ])
-        ask("Where did sound/the LED go at each step (e.g. 'speaker LED on at 2, off at 3')?")
+        ask(t("Which steps turned the speaker light ON or OFF? (e.g. 'on at 2, off at 3')",
+              "Bij welke stap ging het speaker-lampje AAN of UIT? (bv. 'aan bij 2, uit bij 3')"))
 
-        step_scenario(raw, "4. Headset while the handset is lifted", [
-            "LIFT the handset",
-            "press HEADSET",
-            "press HEADSET again",
-            "put the handset back ON the hook",
-        ])
-
-        step_scenario(raw, "5. Speaker only (handset stays on the hook)", [
-            "press SPEAKER (turn speakerphone on)",
-            "press SPEAKER again (off)",
-            "press SPEAKER, then LIFT the handset",
-            "put the handset back ON the hook",
+        step_scenario(raw, t("4. Headset while holding the handset", "4. Headset terwijl je de hoorn vasthoudt"), [
+            t("PICK UP the handset", "PAK DE HOORN OP"),
+            t("Keep holding it. Press the HEADSET button (headphones icon)", "Houd hem vast. Druk op de HEADSET-knop (koptelefoontje)"),
+            t("Press the HEADSET button again", "Druk nog een keer op de HEADSET-knop"),
+            t("PUT THE HANDSET BACK on the hook", "LEG DE HOORN TERUG op de haak"),
         ])
 
-        step_scenario(raw, "6. Mute while on the hook and off the hook", [
-            "press MUTE (handset on the hook)",
-            "press MUTE again",
-            "LIFT the handset and press MUTE",
-            "press MUTE again and put the handset back",
+        step_scenario(raw, t("5. Speaker with the handset on the hook", "5. Speaker met de hoorn op de haak"), [
+            t("Leave the handset down. Press the SPEAKER button", "Laat de hoorn liggen. Druk op de SPEAKER-knop"),
+            t("Press the SPEAKER button again", "Druk nog een keer op de SPEAKER-knop"),
+            t("Press the SPEAKER button, and right after that PICK UP the handset", "Druk op de SPEAKER-knop, en PAK DAARNA DE HOORN OP"),
+            t("PUT THE HANDSET BACK on the hook", "LEG DE HOORN TERUG op de haak"),
+        ])
+
+        step_scenario(raw, t("6. Mute", "6. Mute"), [
+            t("Leave the handset down. Press MUTE (microphone with a line through it)", "Laat de hoorn liggen. Druk op MUTE (doorgestreepte microfoon)"),
+            t("Press MUTE again", "Druk nog een keer op MUTE"),
+            t("PICK UP the handset, then press MUTE", "PAK DE HOORN OP, en druk dan op MUTE"),
+            t("Press MUTE again, then PUT THE HANDSET BACK", "Druk nog een keer op MUTE, en LEG DAN DE HOORN TERUG"),
         ])
 
         # ---------- 7. display ----------
@@ -212,30 +223,30 @@ def main() -> None:
             raw.write(pkt)
         for pkt in P.text_packets(1, "abcdefghijklmnopqrstuvwxyz0123456789"):
             raw.write(pkt)
-        ask("Top line: what is the LAST digit you can see (counting 1234567890 repeats)?")
-        ask("Bottom line: what is the LAST character you can see?")
+        ask(t("Look at the TOP line of the display. What is the LAST digit you see?", "Kijk naar de BOVENSTE regel van het scherm. Wat is het LAATSTE cijfer dat je ziet?"))
+        ask(t("Look at the BOTTOM line. What is the LAST character you see?", "Kijk naar de ONDERSTE regel. Wat is het LAATSTE teken dat je ziet?"))
         for text in ["é ë ç ñ ü ß €", "█ ▓ ▒ ░ ▌", "▁▂▃▄▅▆▇█", "← → ↑ ↓ ● ○ ■"]:
             for pkt in P.text_packets(0, text):
                 raw.write(pkt)
             for pkt in P.text_packets(1, " "):
                 raw.write(pkt)
-            ask(f"Shown '{text}': which ones look right? (all / none / list)")
+            ask(t(f"The display should show: {text}  -  Does it look the same? (yes / no / which ones are wrong)", f"Op het scherm hoort te staan: {text}  -  Ziet het er hetzelfde uit? (ja / nee / welke fout)"))
 
         # ---------- 8. off-hook LED ----------
         log("\n## 8. Off-hook / speaker LED command (02 01)")
         raw.write(bytes([0x02, 0x01]))
         time.sleep(0.5)
-        ask("After sending 02 01: did any LED or the display change? Which?")
+        ask(t("Look at ALL lights and the display. Did anything change? What?", "Kijk naar ALLE lampjes en het scherm. Is er iets veranderd? Wat?"))
         raw.write(bytes([0x02, 0x00]))
         time.sleep(0.5)
-        ask("After sending 02 00: did it go back?")
+        ask(t("And now? Did it change back?", "En nu? Is het weer terug zoals het was?"))
 
         # ---------- 9. presence colors ----------
         log("\n## 9. Presence LED colors")
         for name in ["green", "red", "red_yellow", "yellow", "off"]:
             raw.write(bytes([0x16, P.PRESENCE[name]]))
             time.sleep(0.4)
-            ask(f"Sent '{name}': what color is the round LED?")
+            ask(t(f"What color is the ROUND light (bottom left) now?", f"Welke kleur heeft het RONDE lampje (linksonder) nu?"))
 
         raw.close()
 
@@ -255,7 +266,8 @@ def main() -> None:
 
         # ---------- 11. library: parser on recorded data (automatic) ----------
         log("\n## 11. Library: unplug / replug")
-        input("  UNPLUG the USB cable, wait 3 s, plug it back in, wait for the display. Enter... ")
+        input(t("  PULL OUT the USB cable. Wait 3 seconds. PLUG IT BACK IN. Wait until the display lights up. Then press Enter... ",
+                 "  TREK DE USB-KABEL ERUIT. Wacht 3 seconden. STEEK HEM TERUG. Wacht tot het scherm aangaat. Druk dan op Enter... "))
         t0 = time.time()
         while not find_devices() and time.time() - t0 < 15:
             time.sleep(0.5)
@@ -264,7 +276,7 @@ def main() -> None:
             with CX300() as ph:
                 ph.display("verify", "done")
                 log("  open + display after replug: OK")
-                ask("Does the display say 'verify / done'?")
+                ask(t("Does the display say 'verify / done'? (yes/no)", "Staat er 'verify / done' op het scherm? (ja/nee)"))
         except Exception as e:  # noqa: BLE001
             log(f"  open after replug failed: {e}")
 
@@ -273,7 +285,7 @@ def main() -> None:
     finally:
         with open("cx300_verify.txt", "w") as f:
             f.write("\n".join(OUT) + "\n")
-        print("\nSaved to cx300_verify.txt - paste its contents to Claude.")
+        print(t("\nSaved to cx300_verify.txt - paste its contents to Claude.", "\nOpgeslagen in cx300_verify.txt - plak de inhoud naar Claude."))
 
 
 if __name__ == "__main__":
