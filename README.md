@@ -120,8 +120,8 @@ pattern, so you can't set each half freely. Only the low 4 bits count (0x13 = 0x
 | `orange` | 0x05 | orange / orange |
 | `green_orange` | 0x08 | green / orange |
 | `red_green` | 0x0C | red / green |
-| `fade_red_orange` | 0x0A | red at the top, orange at the bottom (unconfirmed) |
-| `fade_0b` | 0x0B | a fade, probably green/yellow (unconfirmed) |
+| `fade_red_orange` | 0x0A | red at the top, orange at the bottom |
+| `fade_lime_yellow` | 0x0B | green/lime at the top, lemon yellow at the bottom |
 | `fade_green_yellow` | 0x0D | green at the top, yellow at the bottom |
 | `fade_orange_yellow` | 0x0E | orange at the top, yellow at the bottom |
 | `fade_warm` | 0x0F | warm orange at the top, warm yellow at the bottom, brighter |

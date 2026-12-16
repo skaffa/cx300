@@ -50,13 +50,13 @@ PRESENCE = {
     "off": 0x00, "green": 0x01, "red": 0x03, "orange": 0x05,
     "orange_red": 0x04, "green_orange": 0x08, "red_green": 0x0C,
     # top-to-bottom fades (both halves the same)
-    "fade_red_orange": 0x0A,       # unconfirmed
-    "fade_0b": 0x0B,               # unconfirmed (green/yellow?)
+    "fade_red_orange": 0x0A,       # top red, bottom orange
+    "fade_lime_yellow": 0x0B,      # top green/lime, bottom lemon yellow
     "fade_green_yellow": 0x0D,     # top green, bottom yellow
     "fade_orange_yellow": 0x0E,    # top orange, bottom yellow
     "fade_warm": 0x0F,             # top warm orange, bottom warm yellow (brighter)
     # old names
-    "yellow": 0x05, "red_yellow": 0x04,
+    "yellow": 0x05, "red_yellow": 0x04, "fade_0b": 0x0B,
     "mix_red_orange": 0x0A, "mix_green_yellow": 0x0B, "mix_green": 0x0D,
     "mix_yellow_orange": 0x0E, "mix_bright": 0x0F,
 }
