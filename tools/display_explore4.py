@@ -95,6 +95,18 @@ def make_tone() -> str:
     return path
 
 
+def sh(*cmd: str) -> str:
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=5).stdout.strip()
+    except Exception as e:  # noqa: BLE001
+        return f"error: {e}"
+
+
+def system_audio() -> str:
+    return (f"standaarduitgang={sh('pactl', 'get-default-sink') or '?'}, "
+            f"{sh('pactl', 'get-sink-mute', '@DEFAULT_SINK@') or 'Mute: ?'}")
+
+
 def reset_screen(phone: CX300, hb: Keepalive) -> None:
     hb.set(P.HEARTBEAT)
     time.sleep(1)
@@ -112,6 +124,14 @@ def main() -> None:
     audio.set_mute(src, sink, False, False)
     log(f"## 0. Geluid: CX300-uitgang {sink or 'NIET GEVONDEN'} en -ingang {src or 'NIET GEVONDEN'} unmuted")
     tone = make_tone()
+
+    log(f"\n## 0b. Systeemgeluid: {system_audio()}")
+    if "yes" in sh("pactl", "get-sink-mute", "@DEFAULT_SINK@"):
+        sh("pactl", "set-sink-mute", "@DEFAULT_SINK@", "0")
+        log(f"  stond op mute, nu: {system_audio()}")
+    subprocess.run(["paplay", tone], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if ask("Hoorde je net een piep van 3 seconden uit je NORMALE speakers/koptelefoon? (j/n)").lower().startswith("n"):
+        log("  Geen geluid op de standaarduitgang: test D is dan niet betrouwbaar.")
 
     with CX300(heartbeat=False) as phone:
         hb = Keepalive(phone)
@@ -163,6 +183,7 @@ def main() -> None:
 
             # ---------- D ----------
             log("\n## D. Report 0x02 + testtoon naar de CX300")
+            log(f"  {system_audio()}; CX300-uitgang: {sh('pactl', 'get-sink-mute', sink) if sink else '-'}")
             if not sink:
                 log("  overgeslagen: CX300-uitgang niet gevonden")
             else:
