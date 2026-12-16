@@ -36,12 +36,28 @@ VENDOR_ID = 0x095D
 # the phone show its built-in "Please upgrade Office Communicator" screen.
 HEARTBEAT = bytes([0x17, 0x09, 0x04, 0x01, 0x02])
 
-# Language of the phone's own screens (e.g. the volume screen). Tested on a CX300 R2.
-LANGUAGES = {"en": 0x0409, "de": 0x0407, "fr": 0x040C, "es": 0x0C0A, "nl": 0x0413}
+# Language of the phone's own screens (e.g. the volume screen). All tested on a CX300 R2
+# by checking the volume screen; close pairs (ca/es, zh-HK/zh-TW, pt-PT/pt-BR, fr-CA/fr)
+# were not compared side by side.
+LANGUAGES = {
+    "en": 0x0409, "de": 0x0407, "fr": 0x040C, "es": 0x0C0A, "nl": 0x0413,
+    "ar": 0x0401, "bg": 0x0402, "ca": 0x0403, "cs": 0x0405, "da": 0x0406, "el": 0x0408,
+    "fi": 0x040B, "he": 0x040D, "hu": 0x040E, "it": 0x0410, "ja": 0x0411, "ko": 0x0412,
+    "nb": 0x0414, "pl": 0x0415, "pt-BR": 0x0416, "ro": 0x0418, "ru": 0x0419, "hr": 0x041A,
+    "sk": 0x041B, "sv": 0x041D, "th": 0x041E, "tr": 0x041F, "uk": 0x0422, "sl": 0x0424,
+    "et": 0x0425, "lv": 0x0426, "lt": 0x0427, "hi": 0x0439, "kk": 0x043F,
+    "zh-CN": 0x0804, "zh-TW": 0x0404, "zh-HK": 0x0C04, "pt-PT": 0x0816,
+    "sr-Latn": 0x081A, "fr-CA": 0x0C0C,
+}
+# Not supported (screen stays English): Indonesian 0x0421, Vietnamese 0x042A, Malay 0x043E.
 
 
 def heartbeat(language: "str | int" = "en") -> bytes:
-    lcid = language if isinstance(language, int) else LANGUAGES[language]
+    try:
+        lcid = language if isinstance(language, int) else LANGUAGES[language]
+    except KeyError:
+        raise ValueError(f"Unknown language {language!r}; use a code from LANGUAGES "
+                         f"({', '.join(LANGUAGES)}) or an LCID number") from None
     return bytes([0x17, lcid & 0xFF, lcid >> 8, 0x01, 0x02])
 
 HEARTBEAT_INTERVAL = 15.0

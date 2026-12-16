@@ -116,8 +116,9 @@ becomes active, the volume screen, "Sign in to Microsoft Lync" when no software 
 present and "Please upgrade Office Communicator" when the heartbeat's status bytes are
 wrong (e.g. `17 09 04 00 00`). They show for a few seconds, then your text comes back.
 Their language follows the heartbeat: `CX300(language="de")` gives a German volume
-screen. Tested: `en`, `de`, `fr`, `es`, `nl` (any LCID number also works). According to the
-manuals the phone supports the 38 languages of the Office Communicator 2007 R2 language packs. The upgrade
+screen. 40 languages tested, see `protocol.LANGUAGES` (`en`, `de`, `fr`, `es`, `nl`, `it`, `pl`,
+`ja`, `zh-CN` and more; any LCID number also works). Not supported: Indonesian,
+Vietnamese, Malay. The upgrade
 message stays English.
 
 ## Good to know
