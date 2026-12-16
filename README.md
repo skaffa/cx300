@@ -25,6 +25,11 @@ cx300 list                         # connected phones
 cx300 monitor                      # print every key / hook / mute event
 cx300 display "Hello" "world"      # text on the display (add --keep to keep it visible)
 cx300 led green_orange             # presence LED, see "Presence LED" below; raw codes like 0x0B work too
+cx300 led-message on               # red light on the '1' key
+cx300 mute on                      # mute the phone itself
+cx300 call on                      # start a call on the speakerphone
+cx300 info                         # firmware, serial, uptime, language
+cx300 language nl                  # language of the phone's own screens (--scan: test them all)
 cx300 install-udev                 # print the udev rule for access without sudo
 cx300d                             # daemon: handset mutes/unmutes audio, keys run commands
 ```
@@ -190,6 +195,23 @@ phone.set_call(False)   # hang up
 Lifting the handset during the call moves the audio to the handset. While no call is
 active, audio played to the phone also comes out of the speaker, at ringer volume: to
 ring, just play a ringtone to the CX300. From the command line: `cx300 call on|off`.
+
+## Feature reports
+
+Read with `phone.get_feature(report_id)` (reading is safe). What they hold, as far as known:
+
+| Report | Size | Content |
+|---|---|---|
+| 0x03 | 63 | Event log: uptime in ms plus 6 log entries per read, paging backwards (`phone.uptime()`, `phone.read_log()`); event codes unknown |
+| 0x04 | 7 | Constant, unknown (not the serial number) |
+| 0x0A | 46 | Read-only display description (length/type blocks), not decoded |
+| 0x11 | 4 | `5e 04 00 02`: Microsoft's USB vendor id (0x045E) and version 2.00 |
+| 0x12 | 4 | Display: 2 rows, 48 (columns?), all 10 text fields present |
+| 0x17 | 4 | Heartbeat: language + status; reads back the language really used |
+| 0x18 | 33 | `ff` then zeros, unknown |
+
+0x03, 0x04 and 0x18 are writable, but writing them is untested and could change settings
+or firmware: the library never does.
 
 ### What the display can't do
 

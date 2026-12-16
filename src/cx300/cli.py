@@ -8,6 +8,8 @@
   cx300 led-message on|off              red light on the '1' key
   cx300 mute on|off                     mute the phone (microphone + mute light)
   cx300 call on|off                     start/end a call: switches to the speakerphone
+  cx300 info                            firmware, serial, uptime, language
+  cx300 language [code|LCID|--scan]     show or set the language of the phone's own screens
   cx300 install-udev                    print the udev rule (access without sudo)
 
 Add --keep to `display` or the `led` commands to keep the heartbeat running so the text/LED stays visible.
@@ -60,6 +62,47 @@ def main(argv: list[str] | None = None) -> None:
                 else:
                     p.set_mute(arg == "on")
                 _keep(keep)
+        elif cmd == "info":
+            from pathlib import Path
+            from . import protocol as P
+            with CX300() as p:
+                d = (Path("/sys/class/hidraw") / Path(p.path).name / "device").resolve()
+                while d != d.parent and not (d / "idVendor").exists():
+                    d = d.parent
+                def attr(n: str) -> str:
+                    f = d / n
+                    return f.read_text().strip() if f.exists() else "?"
+                b = attr("bcdDevice")
+                print(f"device    {p.path}  ({attr('product')}, serial {attr('serial')})")
+                print(f"firmware  {b[:2].lstrip('0') or '0'}.{b[2:]}  (bcdDevice {b})")
+                up = int(p.uptime())
+                print(f"uptime    {up // 3600}h {up % 3600 // 60}m {up % 60}s")
+                print(f"language  {p.get_language()}")
+                print(f"state     active={p.active} device={p.route or 'none'} muted={p.muted}")
+        elif cmd == "language":
+            from . import protocol as P
+            with CX300() as p:
+                if not rest:
+                    print(p.get_language())
+                elif rest[0] == "--scan":
+                    langs = {**P.LANGUAGES, **P.SCAN_LCIDS}
+                    native, mapped = [], []
+                    for code, lcid in langs.items():
+                        p.set_feature(P.heartbeat(lcid))
+                        time.sleep(0.3)
+                        r = p.get_feature(0x17)
+                        got = r[0] | r[1] << 8
+                        (native if got == lcid else mapped).append((code, lcid, got))
+                    p.set_feature(P.HEARTBEAT)
+                    print(f"Supported ({len(native)}):")
+                    print("  " + " ".join(c for c, _, _ in native))
+                    print(f"Mapped to another language ({len(mapped)}):")
+                    for c, l, g in mapped:
+                        print(f"  {c:8} 0x{l:04X} -> {P.language_code(g)}")
+                else:
+                    lang = int(rest[0], 0) if rest[0][:1].isdigit() else rest[0]
+                    print(f"phone uses: {p.set_language(lang)}")
+                    _keep(keep)
         elif cmd == "monitor":
             with CX300() as p:
                 print(f"Listening on {p.path} (Ctrl+C to stop)")

@@ -175,18 +175,37 @@ class CX300:
                 raise DeviceDisconnected(str(e)) from e
         return bytes(buf[1:])
 
-    def set_language(self, language: "str | int") -> None:
+    def set_language(self, language: "str | int") -> "str | int":
         """Language of the phone's own screens: a code from protocol.LANGUAGES or an LCID.
-        Sent right away and with every heartbeat from now on."""
+        Sent right away and with every heartbeat from now on. Returns the language the
+        phone actually uses: unsupported ones become "en", variants their main language."""
         P.heartbeat(language)                      # validates
         self.language = language
-        if self.heartbeat_enabled:
-            self.send_heartbeat()
+        self.send_heartbeat()
+        time.sleep(0.3)
+        return self.get_language()
 
     def get_language(self) -> "str | int":
-        """The language the phone reports (from feature report 0x17)."""
+        """The language the phone really uses (read from feature report 0x17)."""
         r = self.get_feature(0x17)
         return P.language_code(r[0] | r[1] << 8)
+
+    def uptime(self) -> float:
+        """Seconds since the phone powered on (from its event log, report 0x03)."""
+        return P.parse_log_page(self.get_feature(0x03))[0] / 1000
+
+    def read_log(self) -> list[P.LogEntry]:
+        """The phone's internal event log, newest first. Event codes are undocumented."""
+        seen: dict[int, P.LogEntry] = {}
+        for _ in range(64):
+            _, newest, entries = P.parse_log_page(self.get_feature(0x03))
+            new = [e for e in entries if e.index not in seen]
+            if not new:
+                break
+            seen.update((e.index, e) for e in new)
+            if min(e.index for e in entries) == 0:
+                break
+        return sorted(seen.values(), key=lambda e: -e.index)
 
     def send_heartbeat(self) -> None:
         """Tell the phone software is present (keeps LEDs/display/speaker working)."""
