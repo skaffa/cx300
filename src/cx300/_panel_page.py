@@ -206,21 +206,23 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 .keys .key.sym b { left: 0; right: 0; text-align: center; top: 11px; }
 .key.lit { color: #ffb84d; }
 .key.lit svg { filter: drop-shadow(0 0 4px rgba(255,170,60,.9)); }
-.key .msg { position: absolute; left: 25px; top: 14px; width: 7px; height: 7px; border-radius: 50%; background: #ff3b2f;
-  box-shadow: 0 0 6px 2px rgba(255,59,47,.85), 0 0 18px 6px rgba(255,59,47,.35); display: none; }
-.key.msgon .msg { display: block; }
+.key.msgon small { color: #ff4436; }
+.key.msgon small svg { stroke: #ff4436; stroke-width: 1.7; filter: drop-shadow(0 0 3px rgba(255,60,45,.95)) drop-shadow(0 0 8px rgba(255,60,45,.6)); }
 .vkey { grid-column: 1 / -1; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: space-between;
   padding: 0 12px; font-size: 15px; }
 .vkey svg { width: 120px; height: 14px; stroke-width: 1.3; }
 .key[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim), 0 2px 0 #25282c; }
 .handset[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
-.key.mapped::after, .handset.mapped::after { content: ""; position: absolute; top: 5px; right: 6px; width: 5px; height: 5px;
-  border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
-.handset.mapped::after { top: 8px; right: auto; left: 50%; margin-left: -2.5px; bottom: auto; inset-inline: auto; }
-.foot { display: flex; align-items: center; height: 34px; margin-top: 2px; }
-.presence { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; }
-.presence svg { width: 30px; height: 30px; fill: none; stroke: #2e3237; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
-.presence.lit svg { stroke: url(#led-grad); filter: drop-shadow(0 0 5px var(--glow, transparent)); }
+.cradle { flex-direction: column; gap: 10px; }
+.presence { height: 50px; display: grid; place-items: center; }
+.presence svg { width: 50px; height: 50px; }
+.presence .plate-edge { fill: #2b2e33; }
+.presence .plate { fill: #393d42; }
+.presence .arc { fill: none; stroke: #4a4f55; stroke-width: 3.6; stroke-linecap: round; }
+.presence .head { fill: #4a4f55; stroke: #4a4f55; stroke-width: 1; stroke-linejoin: round; }
+.presence.lit .arc { stroke: var(--lc); }
+.presence.lit .head { fill: var(--lc); stroke: var(--lc); }
+.presence.lit .arrows { filter: drop-shadow(0 0 3px var(--glow, transparent)); }
 .extra { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--faint); font-size: 12px; }
 .extra .key { height: 28px; padding: 0 12px; font-size: 12px; color: var(--muted); }
 .key.flash, .handset.flash { animation: flash .9s ease-out; }
@@ -326,23 +328,30 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
       <section class="pane" role="tabpanel" id="p-keys" aria-labelledby="t-keys">
         <div class="wrap">
           <div class="pane-h">
-            <div><h2>Keys</h2><p>Pick a key, then type the command it runs, as you would in a terminal. A green dot marks keys that do something.</p></div>
+            <div><h2>Keys</h2><p>Click a key on the phone, then type the command it runs, as you would in a terminal.</p></div>
             <div class="end"><span class="saved" id="keys-saved"></span><button class="primary" id="save-keys">Save</button></div>
           </div>
           <div class="mapper">
             <div>
               <div class="phone">
-                <div class="cradle" id="cradle"></div>
+                <div class="cradle" id="cradle">
+                  <span class="presence" id="presence-icon" title="Presence light">
+                    <svg viewBox="0 0 40 40" aria-hidden="true">
+                      <defs><linearGradient id="led-grad" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="34">
+                        <stop id="led-a" offset="0"/><stop id="led-b" offset="1"/></linearGradient></defs>
+                      <g class="plate-edge"><circle cx="20" cy="20" r="17.2"/><circle cx="27" cy="8.6" r="6.6"/><circle cx="13" cy="31.4" r="6.6"/></g>
+                      <g class="plate"><circle cx="20" cy="20" r="16.2"/><circle cx="27" cy="8.6" r="5.6"/><circle cx="13" cy="31.4" r="5.6"/></g>
+                      <g class="arrows">
+                        <g id="arrow-l"><path class="arc" d="M11.8 25.7A10 10 0 0 1 20 10H24"/><path class="head" d="M23.5 5.6L29.5 10L23.5 14.4Z"/></g>
+                        <g id="arrow-r"><path class="arc" d="M28.2 14.3A10 10 0 0 1 20 30H16"/><path class="head" d="M16.5 25.6L10.5 30L16.5 34.4Z"/></g>
+                      </g>
+                    </svg></span>
+                </div>
                 <div class="face">
                   <div class="fkeys" id="fkeys"></div>
                   <div class="keys" id="keypad"></div>
                   <div class="fkeys" id="xkeys"></div>
                   <div class="fkeys" id="vrow"></div>
-                  <div class="foot"><span class="presence" id="presence-icon" title="Presence light">
-                    <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="led-grad" x1="0" y1="0" x2="1" y2="0">
-                      <stop id="led-a" offset="0"/><stop id="led-a2" offset=".5"/><stop id="led-b" offset=".5"/><stop id="led-b2" offset="1"/></linearGradient></defs>
-                      <path d="M7 13a9 9 0 0 1 15.5-5.3L25 10"/><path d="M25 4.5V10h-5.5"/>
-                      <path d="M25 19a9 9 0 0 1-15.5 5.3L7 22"/><path d="M7 27.5V22h5.5"/></svg></span></div>
                 </div>
               </div>
               <div class="extra" id="extra">Not a key:</div>
@@ -507,7 +516,7 @@ function keyButton(t, cls) {
     const sym = name === "*" || name === "#";
     if (sym) b.classList.add("sym");
     b.innerHTML = `<b>${esc(name === "*" ? "∗" : name)}</b>` +
-      (name === "1" ? `<small>${VOICEMAIL}</small><i class="msg"></i>` : LETTERS[name] ? `<small>${LETTERS[name]}</small>` : "");
+      (name === "1" ? `<small>${VOICEMAIL}</small>` : LETTERS[name] ? `<small>${LETTERS[name]}</small>` : "");
   } else if (ICON[t]) b.innerHTML = ICON[t];
   else if (t === "volume") b.innerHTML = '<span>−</span><svg viewBox="0 0 120 14"><path d="M3 12L117 2v10z"/></svg><span>+</span>';
   else if (t !== "handset") b.textContent = name;
@@ -518,7 +527,7 @@ function keyButton(t, cls) {
 }
 function buildKeys(events, keys) {
   Object.assign(MAP, keys);
-  $("cradle").appendChild(keyButton("handset", "handset"));
+  $("cradle").prepend(keyButton("handset", "handset"));
   ["redial", "hold", "delete"].forEach(t => $("fkeys").appendChild(keyButton(t)));
   ["1","2","3","4","5","6","7","8","9","star","0","hash"].forEach(k => $("keypad").appendChild(keyButton("k" + k)));
   ["speaker", "headset", "mute"].forEach(t => $("xkeys").appendChild(keyButton(t)));
@@ -529,7 +538,9 @@ function buildKeys(events, keys) {
 function markKeys() {
   document.querySelectorAll("[data-target]").forEach(b => {
     const evs = TARGETS[b.dataset.target][1];
-    b.classList.toggle("mapped", evs.some(e => MAP[e]));
+    const mapped = evs.some(e => MAP[e]);
+    b.classList.toggle("mapped", mapped);
+    b.title = (b.getAttribute("aria-label") || "") + (mapped ? " · runs a command" : "");
     b.setAttribute("aria-pressed", b.dataset.target === current);
   });
 }
@@ -546,9 +557,10 @@ function phoneLights(s) {          // mirror the phone's own lights on the drawn
   icon.classList.toggle("lit", s.connected && !!led);
   if (led) {
     const [c1, c2] = [C[led[0]], C[led[1]]], fade = !!led[2];
-    // fades blend from one colour to the other, two-colour patterns are split in halves
-    [["led-a", c1, 0], ["led-a2", c1, fade ? 0 : .5], ["led-b", fade ? c1 : c2, fade ? 0 : .5], ["led-b2", c2, 1]]
-      .forEach(([id, c, o]) => { $(id).style.stopColor = c; $(id).setAttribute("offset", o); });
+    // two-colour patterns: left arrow one colour, right arrow the other; fades: top to bottom
+    $("led-a").style.stopColor = c1; $("led-b").style.stopColor = c2;
+    $("arrow-l").style.setProperty("--lc", fade ? "url(#led-grad)" : c1);
+    $("arrow-r").style.setProperty("--lc", fade ? "url(#led-grad)" : c2);
     icon.style.setProperty("--glow", c1);
   }
 }
