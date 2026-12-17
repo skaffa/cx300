@@ -5,292 +5,376 @@ PAGE = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CX300 panel</title>
+<title>CX300</title>
 <style>
 :root {
   color-scheme: dark;
-  --bg: #16191e;
-  --surface: #1e2228;
-  --raised: #272c33;
-  --hover: #30363e;
-  --line: #333941;
-  --text: #e3e6ea;
-  --muted: #8f98a2;
-  --accent: #e9a645;          /* the presence light's amber */
-  --accent-ink: #21170a;
-  --lcd: #c3ceb5; --lcd-ink: #2b3527;
-  --green: #4cc65b; --red: #f0503f; --orange: #f39a33; --yellow: #f4cd3c; --lime: #b2dc45;
-  font-family: "Inter", "Noto Sans", "Cantarell", "DejaVu Sans", system-ui, sans-serif;
-  font-size: 13.5px; line-height: 1.4; color: var(--text);
+  --bg: #0b0c0e;
+  --panel: #111317;
+  --raised: #171a1f;
+  --hover: #1e2228;
+  --field: #0d0f12;
+  --line: rgba(255,255,255,.07);
+  --line-2: rgba(255,255,255,.12);
+  --text: #ededf0;
+  --muted: #8b919b;
+  --faint: #5c626c;
+  --accent: #3ddc97;
+  --accent-dim: rgba(61,220,151,.16);
+  --green: #3ddc97; --red: #ff5d52; --orange: #ff9a3c; --yellow: #f4d03f; --lime: #b5e35a;
+  --mono: "JetBrains Mono", "DejaVu Sans Mono", "Noto Sans Mono", ui-monospace, monospace;
+  font: 13px/1.45 "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Cantarell, "Noto Sans", sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); }
-main { max-width: 1520px; margin: 0 auto; padding: 12px 14px 14px; min-height: 100vh;
-  display: flex; flex-direction: column; }
-h2, h3 { margin: 0; font-weight: 650; }
+html, body { margin: 0; background: var(--bg); }
+[hidden] { display: none !important; }
+h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -.01em; }
+p { margin: 0; }
 button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-dim); border-color: var(--accent) !important; }
+
 button {
-  height: 28px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--line);
-  background: var(--raised); cursor: pointer; white-space: nowrap;
+  height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line-2);
+  background: var(--raised); cursor: pointer; white-space: nowrap; font-weight: 500;
+  transition: background .12s, border-color .12s;
 }
 button:hover { background: var(--hover); }
-button:disabled { opacity: .45; cursor: default; }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-button.primary:hover { background: #f2b65e; }
+button:disabled { opacity: .4; cursor: default; }
+button.primary { background: var(--text); border-color: transparent; color: var(--bg); }
+button.primary:hover { background: #fff; }
+button.quiet { background: transparent; border-color: transparent; color: var(--muted); height: 26px; padding: 0 8px; }
+button.quiet:hover { color: var(--text); background: var(--raised); }
 input[type=text], select {
-  height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line);
-  background: var(--bg); width: 100%; min-width: 0;
+  height: 32px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line-2);
+  background: var(--field); width: 100%; min-width: 0; transition: border-color .12s;
 }
-input[type=text]::placeholder { color: #5f6770; }
-input.cmd { font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace; font-size: 12.5px; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.hint { color: var(--muted); font-size: 12px; margin: 0; }
+input[type=text]:hover, select:hover { border-color: rgba(255,255,255,.2); }
+input[type=text]::placeholder { color: var(--faint); }
+select { appearance: none; -webkit-appearance: none; padding-right: 30px; cursor: pointer;
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b919b' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 11px center; }
+option { background: var(--panel); }
+input.cmd { font-family: var(--mono); font-size: 12px; }
+.hint { color: var(--muted); font-size: 12px; }
 .hint:empty { display: none; }
-.saved { color: var(--muted); font-size: 12px; }
+.saved { color: var(--faint); font-size: 12px; }
+.saved:empty { display: none; }
+code { font: 12px var(--mono); padding: 1px 5px; border-radius: 4px; background: var(--raised); color: var(--text); }
 
-.banner { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: #3a201d;
-  border: 1px solid #5e2c26; color: #ffb9ad; display: none; }
+/* ---- shell ---- */
+.app { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+.top { display: flex; align-items: center; gap: 14px; height: 52px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; }
+.mark { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line-2); position: relative;
+  background: linear-gradient(180deg, #1d2126, #121418); }
+.mark::before { content: ""; position: absolute; left: 4px; right: 4px; top: 5px; height: 5px; border-radius: 1.5px; background: #b7c3a4; opacity: .9; }
+.mark::after { content: ""; position: absolute; left: 5px; top: 13px; width: 10px; height: 3px;
+  background: radial-gradient(circle, var(--faint) 1px, transparent 1.4px) 0 0 / 3.4px 3px; }
+.brand h1 { font-size: 14px; }
+.brand span { color: var(--faint); font-size: 13px; }
+.conn { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; }
+.conn i { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+.conn.on i { background: var(--green); box-shadow: 0 0 0 3px rgba(61,220,151,.15); }
+.conn.on { color: var(--text); }
+
+.layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 0; }
+.side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+.main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+
+.banner { margin: 16px 28px 0; padding: 9px 12px; border-radius: 8px; font-size: 12.5px;
+  background: rgba(255,93,82,.08); border: 1px solid rgba(255,93,82,.25); color: #ffb3ad; display: none; }
 .banner.show { display: block; }
 
-/* ---- status strip ---- */
-.strip {
-  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
-}
-.lcd {
-  position: relative; width: 250px; flex: none; padding: 5px 12px; border-radius: 5px; overflow: hidden;
-  background: var(--lcd); color: var(--lcd-ink); font: 16px/1.45 "DejaVu Sans", "Noto Sans", sans-serif;
-  box-shadow: inset 0 1px 4px rgba(0,0,0,.35), 0 0 26px -8px rgba(195,206,181,.6);
-}
-.lcd::after {   /* pixel grid */
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image: linear-gradient(rgba(195,206,181,.3) 1px, transparent 1px),
-                    linear-gradient(90deg, rgba(195,206,181,.3) 1px, transparent 1px);
-  background-size: 3px 3px;
-}
-.lcd div { white-space: pre; min-height: 1.45em; overflow: hidden; }
-.lcd.off { background: #2a2f29; box-shadow: inset 0 1px 4px rgba(0,0,0,.5); }
-.lcd.off::after { background-image: none; }
-.dome {
-  width: 30px; height: 30px; flex: none; border-radius: 50%; background: #3a4048;
-  box-shadow: inset 0 -3px 6px rgba(0,0,0,.35), inset 0 3px 4px rgba(255,255,255,.12);
-}
-.dome.lit { box-shadow: inset 0 -3px 6px rgba(0,0,0,.25), inset 0 3px 4px rgba(255,255,255,.3), 0 0 16px var(--glow, transparent); }
-.state { font-size: 15px; font-weight: 650; min-width: 150px; }
-.lamps { display: flex; gap: 14px; }
-.lamp { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
-.lamp i { width: 8px; height: 8px; border-radius: 50%; background: #3d434b; }
-.lamp.on { color: var(--text); }
-.lamp.on i { background: var(--c); box-shadow: 0 0 7px var(--c); }
-.vol { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
-.meter { width: 90px; height: 4px; background: #373d45; border-radius: 2px; overflow: hidden; }
-.meter b { display: block; height: 100%; width: 0; background: var(--text); transition: width .25s; }
-.quick { margin-left: auto; display: flex; gap: 6px; }
+/* ---- device ---- */
+.device { padding: 20px; display: grid; gap: 18px; border-bottom: 1px solid var(--line); }
+.bezel { padding: 7px; border-radius: 12px; background: #050607; border: 1px solid var(--line-2); }
+.lcd { padding: 9px 12px; border-radius: 6px; background: linear-gradient(180deg, #c8d2b6, #b3bf9f);
+  color: #263020; font: 500 15px/1.55 var(--mono); letter-spacing: .02em;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.2), inset 0 2px 6px rgba(0,0,0,.22); }
+.lcd div { white-space: pre; min-height: 1.55em; overflow: hidden; }
+.lcd.off { background: #161916; color: transparent; box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
+.status { display: flex; align-items: center; gap: 12px; }
+.dome { width: 14px; height: 14px; flex: none; border-radius: 50%; background: #2a2e35;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.08); }
+.dome.lit { box-shadow: 0 0 0 4px rgba(255,255,255,.04), 0 0 14px var(--glow, transparent); }
+.state { font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
+.sub { color: var(--muted); font-size: 12px; }
+.lamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.lamp { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 9px; border-radius: 7px;
+  border: 1px solid var(--line); color: var(--faint); font-size: 12px; transition: color .15s, border-color .15s; }
+.lamp i { width: 6px; height: 6px; border-radius: 50%; background: #2a2e35; flex: none; }
+.lamp.on { color: var(--text); border-color: var(--line-2); }
+.lamp.on i { background: var(--c); box-shadow: 0 0 8px var(--c); }
+.vol { display: grid; gap: 7px; }
+.vol > div:first-child { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.vol span { font-family: var(--mono); font-size: 11.5px; color: var(--text); }
+.meter { height: 4px; background: #1f2329; border-radius: 2px; overflow: hidden; }
+.meter b { display: block; height: 100%; width: 0; background: var(--text); border-radius: 2px; transition: width .25s; }
+.actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
 
-/* ---- panels ---- */
-.grid {
-  flex: 1; display: grid; gap: 12px; margin-top: 12px;
-  grid-template-columns: minmax(490px, 1.3fr) minmax(360px, 1fr) minmax(280px, .85fr);
-  grid-template-rows: auto minmax(160px, 1fr);
-  grid-template-areas: "keys set live" "log log live";
-}
-.keys-panel { grid-area: keys; } .set-panel { grid-area: set; }
-.live-panel { grid-area: live; } .log-panel { grid-area: log; }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-  display: flex; flex-direction: column; min-width: 0; }
-.panel > header { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 12px;
-  border-bottom: 1px solid var(--line); min-height: 45px; }
-.panel > header h2 { font-size: 13.5px; }
-.panel > header .end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.body { padding: 12px; }
-[hidden] { display: none !important; }
+/* ---- live feed ---- */
+.live { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.live > header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px 6px; }
+.live h2 { font-size: 12px; font-weight: 600; color: var(--muted); }
+.feedwrap { position: relative; flex: 1; min-height: 0; }
+.feed { position: absolute; inset: 0; overflow: auto; list-style: none; margin: 0; padding: 0 20px 16px; }
+.feed li { display: grid; grid-template-columns: 62px 1fr; gap: 0 4px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.feed li:first-child { animation: in .5s ease-out; }
+@keyframes in { from { background: var(--accent-dim); } }
+.feed li#feed-empty { display: block; color: var(--faint); border: 0; animation: none; padding-top: 6px; }
+.feed time { color: var(--faint); font: 11.5px/1.6 var(--mono); }
+.feed small { grid-column: 2; color: var(--muted); font: 11.5px/1.5 var(--mono); overflow-wrap: anywhere; }
 
-.tabs { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--bg); }
-.tabs button { height: 25px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); }
-.tabs button:hover { color: var(--text); background: transparent; }
-.tabs button[aria-selected=true] { background: var(--raised); color: var(--text); }
+/* ---- tabs ---- */
+.nav { display: flex; gap: 2px; padding: 0 20px; height: 52px; align-items: stretch; border-bottom: 1px solid var(--line);
+  overflow-x: auto; scrollbar-width: none; }
+.nav button { height: auto; border: 0; border-radius: 0; background: none; padding: 0 12px; color: var(--muted); position: relative; }
+.nav button:hover { color: var(--text); background: none; }
+.nav button[aria-selected=true] { color: var(--text); }
+.nav button[aria-selected=true]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px;
+  background: var(--text); border-radius: 2px 2px 0 0; }
+.nav button:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-dim); }
+.pane { flex: 1; overflow: auto; padding: 28px; min-height: 0; }
+.pane > .wrap { max-width: 780px; }
+.pane-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.pane-h h2 { font-size: 18px; letter-spacing: -.02em; }
+.pane-h p { color: var(--muted); margin-top: 4px; max-width: 60ch; }
+.pane-h .end { display: flex; align-items: center; gap: 10px; flex: none; }
 
-/* keys */
-.mapper { display: grid; grid-template-columns: 216px 1fr; gap: 16px; align-items: start; }
-.pad { display: grid; gap: 8px; }
-.keys, .fkeys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-.key { position: relative; height: 32px; padding: 0 3px; border-radius: 7px; font-size: 11.5px;
-  box-shadow: 0 1px 0 rgba(0,0,0,.45); }
-.keys .key { height: 34px; font-size: 15px; }
-.key[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.key.mapped::after { content: ""; position: absolute; top: 4px; right: 5px; width: 5px; height: 5px;
+.group { margin-bottom: 30px; }
+.group > h3 { font-size: 13px; margin-bottom: 4px; }
+.group > .hint { margin-bottom: 10px; }
+.field { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; align-items: center;
+  padding: 12px 0; border-top: 1px solid var(--line); }
+.field > label, .field > .lbl { color: var(--muted); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+label.tog { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 13px 0;
+  border-top: 1px solid var(--line); cursor: pointer; }
+label.tog small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+input.sw { appearance: none; -webkit-appearance: none; margin: 0; flex: none; cursor: pointer;
+  width: 32px; height: 18px; border-radius: 9px; background: #2a2e35; position: relative; transition: background .15s; }
+input.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+  border-radius: 50%; background: #9aa0a9; transition: transform .15s, background .15s; }
+input.sw:checked { background: var(--accent); }
+input.sw:checked::after { transform: translateX(14px); background: #fff; }
+dl { display: grid; grid-template-columns: 170px minmax(0, 1fr); margin: 0; }
+dt, dd { padding: 10px 0; border-top: 1px solid var(--line); }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tag { padding: 1px 7px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line-2); color: var(--muted); white-space: nowrap; }
+.tag.on { border-color: rgba(61,220,151,.35); color: var(--accent); background: rgba(61,220,151,.07); }
+
+/* ---- keys ---- */
+.mapper { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 36px; align-items: start; }
+.pad { display: grid; gap: 12px; padding: 14px; border-radius: 14px; border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--panel), var(--bg)); }
+.keys, .fkeys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.key { position: relative; height: 34px; padding: 0 4px; border-radius: 8px; font-size: 11.5px; color: var(--muted);
+  background: linear-gradient(180deg, #1c1f24, #15181c); border-color: var(--line-2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 1px 2px rgba(0,0,0,.5);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.key:hover { color: var(--text); background: linear-gradient(180deg, #22262c, #191c21); }
+.keys .key { height: 46px; color: var(--text); }
+.key b { font-size: 18px; font-weight: 500; line-height: 1; }
+.key small { font-size: 8.5px; letter-spacing: .14em; color: var(--faint); margin-top: 3px; line-height: 1; }
+.key[aria-pressed=true] { border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 3px var(--accent-dim); }
+.key.mapped::after { content: ""; position: absolute; top: 5px; right: 6px; width: 5px; height: 5px;
   border-radius: 50%; background: var(--accent); }
 .key.flash { animation: flash .9s ease-out; }
-@keyframes flash { from { background: #6b5124; } }
-.editor h3 { font-size: 14px; }
-.erow { display: grid; grid-template-columns: 1fr auto; gap: 4px 6px; margin-top: 10px; }
-.erow label { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
-.erow label small { margin-left: 6px; color: #6c747d; font-size: 12px; }
+@keyframes flash { from { background: rgba(61,220,151,.35); } }
+.editor h3 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 4px; }
+.erow { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; padding: 14px 0; border-top: 1px solid var(--line); }
+.erow:first-of-type { margin-top: 14px; }
+.erow label { grid-column: 1 / -1; font-weight: 500; }
+.erow label small { margin-left: 8px; color: var(--faint); font-size: 12px; font-weight: 400; }
 .editor + .hint { margin-top: 14px; max-width: 60ch; }
 
-/* settings */
-.rows { display: grid; grid-template-columns: 96px 1fr; gap: 7px 10px; align-items: center; }
-.rows > .lbl { color: var(--muted); font-size: 12.5px; }
-.rows > .span { grid-column: 2; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.inline { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.sep { height: 1px; background: var(--line); margin: 6px 0; grid-column: 1 / -1; }
-label.tog { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 4px 0; cursor: pointer; }
-input.sw { appearance: none; -webkit-appearance: none; margin: 0; flex: none; cursor: pointer;
-  width: 30px; height: 17px; border-radius: 9px; background: #3b4149; position: relative; transition: background .15s; }
-input.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px;
-  border-radius: 50%; background: #c3c9cf; transition: transform .15s; }
-input.sw:checked { background: var(--accent); }
-input.sw:checked::after { transform: translateX(13px); background: #fff; }
-.swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
-.swatch { height: auto; display: grid; justify-items: center; gap: 5px; padding: 7px 2px 6px;
-  font-size: 11.5px; line-height: 1.2; color: var(--muted); background: transparent; border-color: transparent; white-space: normal; }
-.swatch span.d { width: 22px; height: 22px; border-radius: 50%; background: #3a4048; }
-.swatch[aria-pressed=true] { background: var(--raised); border-color: var(--line); color: var(--text); }
-dl { display: grid; grid-template-columns: 96px 1fr; gap: 4px 10px; margin: 10px 0 0; font-size: 12.5px; }
-dt { color: var(--muted); }
-dd { margin: 0; overflow-wrap: anywhere; }
-dd .tag { margin-left: 6px; padding: 0 6px; border-radius: 4px; font-size: 11px; background: var(--raised); color: var(--muted); }
-dd .tag.on { background: #4a3a1d; color: #f3c37a; }
+/* ---- lights ---- */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 18px; }
+.swatch { height: auto; display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-align: left;
+  font-size: 12px; line-height: 1.25; color: var(--muted); background: transparent; border-color: var(--line); white-space: normal; }
+.swatch:hover { color: var(--text); }
+.swatch span.d { width: 16px; height: 16px; border-radius: 50%; background: #2a2e35; flex: none; }
+.swatch[aria-pressed=true] { border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 3px var(--accent-dim); background: var(--raised); }
 
-/* live + log */
-.fill { position: relative; flex: 1; min-height: 150px; padding: 0; }
-.feed, pre.log { position: absolute; inset: 0; overflow: auto; margin: 0; }
-.feed { list-style: none; padding: 4px 12px; }
-.feed li { display: grid; grid-template-columns: 64px 1fr; padding: 5px 0; border-bottom: 1px solid #282d34; font-size: 12.5px; }
-.feed li#feed-empty { display: block; color: var(--muted); border: 0; }
-.feed time { color: var(--muted); font-variant-numeric: tabular-nums; }
-.feed small { grid-column: 2; color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
-pre.log { padding: 8px 12px; font: 11.5px/1.5 "DejaVu Sans Mono", "Noto Sans Mono", monospace;
-  color: #b5bcc4; white-space: pre-wrap; }
+/* ---- log ---- */
+.pane.logpane { padding: 0; position: relative; }
+.log { position: absolute; inset: 0; overflow: auto; padding: 18px 28px; font: 12px/1.7 var(--mono); color: var(--muted); }
+.log div { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 74px; text-indent: -74px; }
+.log .ts { color: var(--faint); display: inline-block; width: 74px; text-indent: 0; }
+.log .ev { color: var(--text); }
 
-@media (max-width: 1220px) {
-  .grid { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 260px;
-    grid-template-areas: "keys keys" "set live" "log log"; }
-  .live-panel .fill { min-height: 260px; }
+@media (max-width: 1000px) {
+  .app { height: auto; min-height: 100vh; }
+  .layout { grid-template-columns: 1fr; }
+  .side { border-right: 0; border-bottom: 1px solid var(--line); }
+  .feedwrap { height: 220px; flex: none; }
+  .pane { overflow: visible; }
+  .pane.logpane { height: 70vh; }
+  .device { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .device > .bezel, .device > .status { grid-column: 1; }
+  .device > .lamps, .device > .vol, .device > .actions { grid-column: 2; }
+  .device > .bezel { grid-row: 1 / span 2; }
 }
-@media (max-width: 760px) {
-  .grid { grid-template-columns: 1fr; grid-template-rows: none;
-    grid-template-areas: "keys" "set" "live" "log"; }
-  .grid > .panel .fill { min-height: 260px; }
-  .mapper { grid-template-columns: 1fr; }
-  .lcd { width: 100%; }
-  .quick { margin-left: 0; }
+@media (max-width: 680px) {
+  .top, .device, .nav { padding-left: 16px; padding-right: 16px; }
+  .live > header, .feed { padding-left: 16px; padding-right: 16px; }
+  .pane { padding: 22px 16px; }
+  .log { padding: 14px 16px; }
+  .banner { margin: 12px 16px 0; }
+  .device { grid-template-columns: 1fr; }
+  .device > * { grid-column: 1 !important; grid-row: auto !important; }
+  .brand span { display: none; }
+  .mapper { grid-template-columns: 1fr; gap: 22px; }
+  .pad { max-width: 300px; }
+  .field, dl { grid-template-columns: 1fr; gap: 6px; }
+  .field { padding: 12px 0; }
+  dd { border-top: 0; padding-top: 0; }
+  .pane-h { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .key.flash { animation: none; } .meter b, input.sw, input.sw::after { transition: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 </style>
 </head>
 <body>
-<main>
-  <div class="banner" id="banner" role="alert"></div>
+<div class="app">
+  <header class="top">
+    <div class="brand"><div class="mark" aria-hidden="true"></div><h1>CX300</h1><span>Polycom handset</span></div>
+    <div class="conn" id="conn"><i></i><span id="conn-text">Connecting</span></div>
+  </header>
 
-  <section class="strip" aria-label="Phone status">
-    <div class="lcd" id="lcd" aria-label="Display"><div id="l1"></div><div id="l2"></div></div>
-    <div class="dome" id="dome" title="Presence light"></div>
-    <div class="state" id="state">Connecting…</div>
-    <div class="lamps">
-      <span class="lamp" id="lamp-mute" style="--c: var(--orange)"><i></i>Mute</span>
-      <span class="lamp" id="lamp-mic" style="--c: var(--green)"><i></i>Mic in use</span>
-      <span class="lamp" id="lamp-msg" style="--c: var(--red)"><i></i>Message</span>
-    </div>
-    <div class="vol">Volume <div class="meter"><b id="vol"></b></div></div>
-    <div class="quick">
-      <button id="mute-btn">Mute</button>
-      <button id="call-btn">Start call on speaker</button>
-    </div>
-  </section>
-
-  <div class="grid">
-    <section class="panel keys-panel" aria-labelledby="keys-h">
-      <header>
-        <h2 id="keys-h">Keys</h2>
-        <div class="end"><span class="saved" id="keys-saved"></span><button class="primary" id="save-keys">Save mappings</button></div>
-      </header>
-      <div class="body mapper">
-        <div class="pad">
-          <div class="fkeys" id="fkeys"></div>
-          <div class="keys" id="keypad"></div>
-          <div class="fkeys" id="xkeys"></div>
+  <div class="layout">
+    <aside class="side">
+      <section class="device" aria-label="Phone status">
+        <div class="bezel"><div class="lcd off" id="lcd" aria-label="Display"><div id="l1"></div><div id="l2"></div></div></div>
+        <div class="status">
+          <div class="dome" id="dome" title="Presence light"></div>
+          <div><div class="state" id="state">Connecting…</div><div class="sub" id="presence-name"></div></div>
         </div>
-        <div>
-          <div class="editor" id="editor"></div>
-          <p class="hint">Pick a key, then type the command it runs, as you would in a terminal. A dot marks keys that do something.</p>
+        <div class="lamps">
+          <span class="lamp" id="lamp-mute" style="--c: var(--orange)"><i></i>Mute</span>
+          <span class="lamp" id="lamp-mic" style="--c: var(--green)"><i></i>Mic</span>
+          <span class="lamp" id="lamp-msg" style="--c: var(--red)"><i></i>Message</span>
         </div>
-      </div>
-    </section>
-
-    <section class="panel set-panel" aria-label="Settings">
-      <header>
-        <div class="tabs" role="tablist" id="settings-tabs" aria-label="Settings">
-          <button role="tab" id="t-display" aria-controls="p-display">Display</button>
-          <button role="tab" id="t-lights" aria-controls="p-lights">Lights</button>
-          <button role="tab" id="t-audio" aria-controls="p-audio">Audio</button>
-          <button role="tab" id="t-phone" aria-controls="p-phone">Phone</button>
+        <div class="vol"><div>Handset volume <span id="vol-n">–</span></div><div class="meter"><b id="vol"></b></div></div>
+        <div class="actions">
+          <button id="mute-btn">Mute</button>
+          <button id="call-btn">Start call on speaker</button>
         </div>
-      </header>
+      </section>
+      <section class="live" aria-labelledby="live-h">
+        <header><h2 id="live-h">Live</h2><button class="quiet" id="feed-clear">Clear</button></header>
+        <div class="feedwrap"><ul class="feed" id="feed"><li id="feed-empty">Press a key or lift the handset.</li></ul></div>
+      </section>
+    </aside>
 
-      <div class="body" role="tabpanel" id="p-display" aria-labelledby="t-display">
-        <div class="rows">
-          <span class="lbl">Idle</span>
-          <div class="pair"><input type="text" id="idle1" aria-label="Idle, top line"><input type="text" id="idle2" aria-label="Idle, bottom line"></div>
-          <span class="lbl">In use</span>
-          <div class="pair"><input type="text" id="act1" aria-label="In use, top line"><input type="text" id="act2" aria-label="In use, bottom line"></div>
-          <p class="hint span">{device} becomes Handset, Speaker or Headset.</p>
-          <div class="inline span"><button class="primary" id="save-display">Save texts</button><span class="saved" id="display-saved"></span></div>
-          <div class="sep"></div>
-          <span class="lbl">Show now</span>
-          <div class="pair"><input type="text" id="now1" aria-label="Top line" placeholder="Top line"><input type="text" id="now2" aria-label="Bottom line" placeholder="Bottom line"></div>
-          <div class="inline span"><button id="show-now">Show on phone</button><button id="restore">Back to normal</button></div>
+    <main class="main">
+      <nav class="nav" role="tablist" id="main-tabs" aria-label="Sections">
+        <button role="tab" id="t-keys" aria-controls="p-keys">Keys</button>
+        <button role="tab" id="t-display" aria-controls="p-display">Display</button>
+        <button role="tab" id="t-lights" aria-controls="p-lights">Lights</button>
+        <button role="tab" id="t-audio" aria-controls="p-audio">Audio</button>
+        <button role="tab" id="t-phone" aria-controls="p-phone">Phone</button>
+        <button role="tab" id="t-log" aria-controls="p-log">Log</button>
+      </nav>
+      <div class="banner" id="banner" role="alert"></div>
+
+      <section class="pane" role="tabpanel" id="p-keys" aria-labelledby="t-keys">
+        <div class="wrap">
+          <div class="pane-h">
+            <div><h2>Keys</h2><p>Pick a key, then type the command it runs, as you would in a terminal. A green dot marks keys that do something.</p></div>
+            <div class="end"><span class="saved" id="keys-saved"></span><button class="primary" id="save-keys">Save</button></div>
+          </div>
+          <div class="mapper">
+            <div class="pad">
+              <div class="fkeys" id="fkeys"></div>
+              <div class="keys" id="keypad"></div>
+              <div class="fkeys" id="xkeys"></div>
+            </div>
+            <div class="editor" id="editor"></div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="body" role="tabpanel" id="p-lights" aria-labelledby="t-lights">
-        <div class="swatches" id="swatches"></div>
-        <label class="tog">Red light on the 1 key <input type="checkbox" class="sw" id="msg-led"></label>
-      </div>
-
-      <div class="body" role="tabpanel" id="p-audio" aria-labelledby="t-audio">
-        <label class="tog">Mute the phone while it's idle <input type="checkbox" class="sw" id="a-control"></label>
-        <label class="tog">Also mute its speaker while idle <input type="checkbox" class="sw" id="a-hook"></label>
-        <label class="tog">Keep the phone off the system defaults <input type="checkbox" class="sw" id="a-default"></label>
-        <div class="rows" style="margin-top:8px">
-          <label class="lbl" for="out-dev">System output</label><select id="out-dev"></select>
-          <label class="lbl" for="in-dev">System input</label><select id="in-dev"></select>
-          <p class="hint span">Where the rest of the computer plays and records.</p>
-          <div class="sep"></div>
-          <label class="lbl" for="route">Play on phone</label><input type="text" id="route" placeholder="Discord">
-          <p class="hint span">Programs or tab titles, separated by commas. Their sound moves to the phone while it's in use and back when you hang up. For apps that ignore the device you pick, like Discord in Firefox.</p>
+      <section class="pane" role="tabpanel" id="p-display" aria-labelledby="t-display">
+        <div class="wrap">
+          <div class="pane-h"><div><h2>Display</h2><p>What the screen shows. <code>{device}</code> becomes Handset, Speaker or Headset.</p></div></div>
+          <div class="group">
+            <div class="field"><span class="lbl">Idle</span>
+              <div class="pair"><input type="text" id="idle1" aria-label="Idle, top line" placeholder="Top line"><input type="text" id="idle2" aria-label="Idle, bottom line" placeholder="Bottom line"></div></div>
+            <div class="field"><span class="lbl">In use</span>
+              <div class="pair"><input type="text" id="act1" aria-label="In use, top line" placeholder="Top line"><input type="text" id="act2" aria-label="In use, bottom line" placeholder="Bottom line"></div></div>
+            <div class="field"><span></span><div class="row"><button class="primary" id="save-display">Save texts</button><span class="saved" id="display-saved"></span></div></div>
+          </div>
+          <div class="group">
+            <h3>Show a message now</h3>
+            <p class="hint">Stays until the phone changes state, or until you go back to normal.</p>
+            <div class="field"><span class="lbl">Text</span>
+              <div class="pair"><input type="text" id="now1" aria-label="Top line" placeholder="Top line"><input type="text" id="now2" aria-label="Bottom line" placeholder="Bottom line"></div></div>
+            <div class="field"><span></span><div class="row"><button id="show-now">Show on phone</button><button class="quiet" id="restore">Back to normal</button></div></div>
+          </div>
         </div>
-        <dl id="audio-now"></dl>
-      </div>
+      </section>
 
-      <div class="body" role="tabpanel" id="p-phone" aria-labelledby="t-phone">
-        <div class="rows">
-          <label class="lbl" for="phone-sel">Phone</label><select id="phone-sel"></select>
-          <label class="lbl" for="spk-sel">Phone speaker</label><select id="spk-sel"></select>
-          <label class="lbl" for="mic-sel">Phone mic</label><select id="mic-sel"></select>
-          <div class="inline span"><button id="reload-audio">Reconnect phone audio</button></div>
-          <p class="hint span" id="card-hint"></p>
-          <div class="sep"></div>
-          <label class="lbl" for="lang">Language</label><select id="lang"></select>
+      <section class="pane" role="tabpanel" id="p-lights" aria-labelledby="t-lights">
+        <div class="wrap">
+          <div class="pane-h"><div><h2>Lights</h2><p>The round presence light, and the red light on the 1 key.</p></div></div>
+          <div class="swatches" id="swatches"></div>
+          <label class="tog"><span>Red light on the 1 key<small>For example as a voicemail or "busy" sign</small></span><input type="checkbox" class="sw" id="msg-led"></label>
         </div>
-        <dl id="info"></dl>
-      </div>
-    </section>
+      </section>
 
-    <section class="panel live-panel" aria-labelledby="live-h">
-      <header><h2 id="live-h">Live</h2><span class="hint end">Everything the phone reports</span></header>
-      <div class="fill"><ul class="feed" id="feed"><li id="feed-empty">Press a key or lift the handset.</li></ul></div>
-    </section>
+      <section class="pane" role="tabpanel" id="p-audio" aria-labelledby="t-audio">
+        <div class="wrap">
+          <div class="pane-h"><div><h2>Audio</h2><p>While the handset is down and the speaker is off, nothing passes through the phone. The rest of the computer is left alone.</p></div></div>
+          <div class="group">
+            <label class="tog"><span>Mute the phone while it's idle<small>Its microphone is off unless the handset, speaker or headset is in use</small></span><input type="checkbox" class="sw" id="a-control"></label>
+            <label class="tog"><span>Also mute its speaker while idle</span><input type="checkbox" class="sw" id="a-hook"></label>
+            <label class="tog"><span>Keep the phone off the system defaults<small>So muting the idle phone never silences other programs</small></span><input type="checkbox" class="sw" id="a-default"></label>
+            <label class="tog"><span>Send browser sound to the phone<small>Makes Discord in Firefox play on the phone; the computer's sound pauses for 2 s when a sound device comes or goes</small></span><input type="checkbox" class="sw" id="a-teach"></label>
+          </div>
+          <div class="group">
+            <h3>Computer</h3>
+            <p class="hint">Where the rest of the computer plays and records.</p>
+            <div class="field"><label for="out-dev">Output</label><select id="out-dev"></select></div>
+            <div class="field"><label for="in-dev">Input</label><select id="in-dev"></select></div>
+          </div>
+          <div class="group">
+            <h3>Play on the phone</h3>
+            <p class="hint">Programs or tab titles, separated by commas. Their sound moves to the phone while it's in use and back when you hang up.</p>
+            <div class="field"><label for="route">Names</label><input type="text" id="route" placeholder="Discord"></div>
+          </div>
+          <div class="group">
+            <h3>Right now</h3>
+            <dl id="audio-now"></dl>
+          </div>
+        </div>
+      </section>
 
-    <section class="panel log-panel" aria-labelledby="log-h">
-      <header><h2 id="log-h">Daemon log</h2></header>
-      <div class="fill"><pre class="log" id="log"></pre></div>
-    </section>
+      <section class="pane" role="tabpanel" id="p-phone" aria-labelledby="t-phone">
+        <div class="wrap">
+          <div class="pane-h"><div><h2>Phone</h2><p>Which phone the daemon uses, and its own settings.</p></div></div>
+          <div class="group">
+            <div class="field"><label for="phone-sel">Phone</label><select id="phone-sel"></select></div>
+            <div class="field"><label for="spk-sel">Phone speaker</label><select id="spk-sel"></select></div>
+            <div class="field"><label for="mic-sel">Phone mic</label><select id="mic-sel"></select></div>
+            <div class="field"><span></span><div class="row"><button id="reload-audio">Reconnect phone audio</button><p class="hint" id="card-hint"></p></div></div>
+            <div class="field"><label for="lang">Language</label><select id="lang"></select></div>
+          </div>
+          <div class="group"><h3>Device</h3><dl id="info"></dl></div>
+        </div>
+      </section>
+
+      <section class="pane logpane" role="tabpanel" id="p-log" aria-labelledby="t-log">
+        <div class="log" id="log"></div>
+      </section>
+    </main>
   </div>
-</main>
+</div>
 
 <script>
 const TOKEN = location.hash.slice(1);
@@ -306,6 +390,7 @@ const LABELS = {
   mic_open: ["An app opens the microphone"], mic_closed: ["No app uses the microphone"],
 };
 const KEYNAME = k => ({star: "*", hash: "#"}[k] || k);
+const LETTERS = {"2": "ABC", "3": "DEF", "4": "GHI", "5": "JKL", "6": "MNO", "7": "PQRS", "8": "TUV", "9": "WXYZ", "0": "+"};
 function label(ev) {
   if (LABELS[ev]) return LABELS[ev];
   const m = ev.match(/^key_(.+?)(_long)?$/);
@@ -323,7 +408,12 @@ function ledBg(name) {
   return s[2] ? `linear-gradient(180deg, ${C[s[0]]}, ${C[s[1]]})`
               : `linear-gradient(90deg, ${C[s[0]]} 50%, ${C[s[1]]} 50%)`;
 }
-const pretty = n => n.replace(/_/g, " ").replace(/^fade /, "fade: ");
+function pretty(n) {          // fade_green_yellow -> "Green → yellow", orange_red -> "Orange / red"
+  if (n === "fade_warm") return "Warm glow";
+  const fade = n.startsWith("fade_"), p = n.replace(/^fade_/, "").split("_");
+  const t = p.join(fade ? " → " : " / ");
+  return t[0].toUpperCase() + t.slice(1);
+}
 
 async function api(path, body) {
   const opt = {headers: {"X-CX300-Token": TOKEN}};
@@ -335,7 +425,7 @@ async function api(path, body) {
 const act = body => api("/api/action", body).then(r => { if (!r.ok) banner(r.error); else banner(""); refresh(); return r; });
 function banner(msg) { $("banner").textContent = msg; $("banner").classList.toggle("show", !!msg); }
 
-const MAP = {};          // event -> command (edited here, saved with "Save mappings")
+const MAP = {};          // event -> command (edited here, saved with "Save")
 const TARGETS = {
   redial: ["Redial", ["redial"]], hold: ["Hold", ["hold"]], delete: ["Delete", ["delete"]],
   mute: ["Mute", ["mute_on", "mute_off"]], speaker: ["Speaker", ["speaker"]], headset: ["Headset", ["headset"]],
@@ -350,7 +440,11 @@ let current = "k1";
 
 function keyButton(t) {
   const b = document.createElement("button");
-  b.className = "key"; b.dataset.target = t; b.textContent = TARGETS[t][0];
+  b.className = "key"; b.dataset.target = t;
+  const name = TARGETS[t][0];
+  if (t.startsWith("k")) b.innerHTML = `<b>${esc(name)}</b>` + (LETTERS[name] ? `<small>${LETTERS[name]}</small>` : "");
+  else b.textContent = name;
+  b.setAttribute("aria-label", t.startsWith("k") ? "Key " + name : name);
   b.onclick = () => { current = t; drawEditor(); markKeys(); };
   return b;
 }
@@ -371,14 +465,16 @@ function markKeys() {
 function drawEditor() {
   const [name, evs] = TARGETS[current];
   const ed = $("editor");
-  ed.innerHTML = `<h3>${esc(current.startsWith("k") ? "Key " + name : name)}</h3>`;
+  const n = evs.filter(e => MAP[e]).length;
+  ed.innerHTML = `<h3>${esc(current.startsWith("k") ? "Key " + name : name)}</h3>
+    <p class="hint">${n ? `${n} of ${evs.length} action${evs.length > 1 ? "s" : ""} set` : "Does nothing yet"}</p>`;
   evs.forEach(ev => {
     let [lbl, note] = label(ev);
     if (/^key_.+_long$/.test(ev)) [lbl, note] = ["Held for 1.5 s", "also runs the command above first"];
     else if (/^key_/.test(ev)) [lbl, note] = ["Pressed", ""];
     const row = document.createElement("div"); row.className = "erow";
     row.innerHTML = `<label for="cmd-${ev}">${esc(lbl)}${note ? `<small>${esc(note)}</small>` : ""}</label>
-      <input type="text" class="cmd" id="cmd-${ev}" placeholder="Command to run">
+      <input type="text" class="cmd" id="cmd-${ev}" placeholder="Command to run" spellcheck="false">
       <button data-test="${ev}">Test</button>`;
     const inp = row.querySelector("input");
     inp.value = MAP[ev] || "";
@@ -390,27 +486,33 @@ function drawEditor() {
 function render(s) {
   S = s;
   const connected = s.connected;
+  $("conn").classList.toggle("on", connected);
+  $("conn-text").textContent = connected ? "Connected" : "Not connected";
   $("lcd").classList.toggle("off", !connected);
   $("l1").textContent = connected ? s.display[0] : "";
   $("l2").textContent = connected ? s.display[1] : "";
   const dome = $("dome"), bg = ledBg(s.presence);
   dome.style.background = bg || ""; dome.classList.toggle("lit", !!bg);
   dome.style.setProperty("--glow", bg ? C[LED[s.presence][0]] : "transparent");
+  $("presence-name").textContent = bg ? "Presence light · " + pretty(s.presence) : "Presence light off";
   const where = {handset: "Handset in use", speaker: "Speaker in use", headset: "Headset in use"};
-  $("state").textContent = !connected ? "Phone not connected" : (s.active ? (where[s.route] || "In use") : "Idle");
+  $("state").textContent = !connected ? "Not connected" : (s.active ? (where[s.route] || "In use") : "Idle");
   $("lamp-mute").classList.toggle("on", s.muted);
   $("lamp-mic").classList.toggle("on", s.mic_open);
   $("lamp-msg").classList.toggle("on", s.message_led);
-  $("vol").style.width = Math.round(s.volume * 100) + "%";
+  const v = Math.round((s.volume || 0) * 100);
+  $("vol").style.width = v + "%"; $("vol-n").textContent = connected ? v + "%" : "–";
   inCall = s.active && s.route === "speaker";
   $("call-btn").textContent = inCall ? "End speaker call" : "Start call on speaker";
   $("call-btn").disabled = !connected || (s.active && !inCall);
   $("mute-btn").textContent = s.muted ? "Unmute" : "Mute";
+  $("mute-btn").disabled = !connected;
   document.querySelectorAll(".swatch").forEach(b => b.setAttribute("aria-pressed", b.dataset.name === s.presence));
   $("msg-led").checked = s.message_led;
   const a = s.audio;
-  $("audio-now").innerHTML = `<dt>Phone mic</dt><dd>${a.source ? (a.mic_muted ? "muted" : "live") : "not found"}</dd>
-    <dt>Phone speaker</dt><dd>${a.sink ? (a.speaker_muted ? "muted" : "live") : "not found"}</dd>` +
+  const st = (found, muted) => found ? `<span class="tag${muted ? "" : " on"}">${muted ? "muted" : "live"}</span>` : `<span class="tag">not found</span>`;
+  $("audio-now").innerHTML = `<dt>Phone mic</dt><dd>${st(a.source, a.mic_muted)}</dd>
+    <dt>Phone speaker</dt><dd>${st(a.sink, a.speaker_muted)}</dd>` +
     (a.streams || []).map(x => `<dt>${esc(x.app || "?")}</dt><dd>${esc(x.name)}<span class="tag${x.phone ? " on" : ""}">${x.phone ? "on the phone" : "on the computer"}</span></dd>`).join("");
   fillDevices($("out-dev"), a.sinks || [], a.default_sink, s.config.audio.keep_system_default);
   fillDevices($("in-dev"), a.sources || [], a.default_source, s.config.audio.keep_system_default);
@@ -422,8 +524,8 @@ function render(s) {
     : "The computer doesn't see the phone's sound card. Check the USB cable.";
   const i = s.info || {};
   const since = i.powered_on_at ? new Date(i.powered_on_at * 1000).toLocaleString() : "?";
-  $("info").innerHTML = `<dt>Model</dt><dd>${i.product || "?"}</dd><dt>Serial</dt><dd>${i.serial || "?"}</dd>
-    <dt>Firmware</dt><dd>${i.firmware || "?"}</dd><dt>On since</dt><dd>${since}</dd>`;
+  $("info").innerHTML = `<dt>Model</dt><dd>${esc(i.product || "?")}</dd><dt>Serial</dt><dd>${esc(i.serial || "?")}</dd>
+    <dt>Firmware</dt><dd>${esc(i.firmware || "?")}</dd><dt>On since</dt><dd>${since}</dd>`;
   if (!loaded) {
     loaded = true;
     buildKeys(s.events, s.config.keys);
@@ -433,6 +535,7 @@ function render(s) {
     $("a-control").checked = s.config.audio.control;
     $("a-hook").checked = s.config.audio.mute_sink_on_hook;
     $("a-default").checked = s.config.audio.keep_system_default;
+    $("a-teach").checked = s.config.audio.teach_browsers !== false;
     $("route").value = (s.audio.route_streams || []).join(", ");
     const sw = $("swatches");
     s.presence_names.forEach(n => {
@@ -495,41 +598,54 @@ function feed(html) {
   const li = document.createElement("li"); li.innerHTML = html; ul.prepend(li);
   while (ul.children.length > 150) ul.lastChild.remove();
 }
+$("feed-clear").onclick = () => { $("feed").innerHTML = '<li id="feed-empty">Press a key or lift the handset.</li>'; };
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
-function addLog(line) { const p = $("log"); p.textContent += line + "\n"; p.scrollTop = p.scrollHeight; }
+function addLog(line) {
+  const box = $("log"), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  const m = line.match(/^(?:\d{4}-\d\d-\d\d )?(\d\d:\d\d:\d\d) ?(.*)$/);
+  const div = document.createElement("div");
+  const ts = document.createElement("span"); ts.className = "ts"; ts.textContent = m ? m[1] : "";
+  const body = document.createElement("span"); body.textContent = m ? m[2] : line;
+  if (/^(\[|cx300d|Connected|Connection|Control panel)/.test(body.textContent)) body.className = "ev";
+  div.append(ts, body); box.appendChild(div);
+  while (box.children.length > 2000) box.firstChild.remove();
+  if (atEnd) box.scrollTop = box.scrollHeight;
+}
 
 function listen() {
   const es = new EventSource("/api/events?token=" + encodeURIComponent(TOKEN));
   es.onmessage = m => {
     const d = JSON.parse(m.data);
     if (d.type === "event") {
-      feed(`<time>${d.time}</time>${esc(label(d.name)[0])}${d.command ? `<small>runs: ${esc(d.command)}</small>` : ""}`);
+      feed(`<time>${d.time}</time><span>${esc(label(d.name)[0])}</span>${d.command ? `<small>${esc(d.command)}</small>` : ""}`);
       const key = document.querySelector(`.key[data-target="${TARGET_OF[d.name]}"]`);
       if (key) { key.classList.remove("flash"); void key.offsetWidth; key.classList.add("flash"); }
       refresh();
     } else if (d.type === "log") { addLog(d.line); }
-    else { feed(`<time>${d.time}</time>${d.type === "connected" ? "Phone connected" : "Phone disconnected"}`); refresh(); }
+    else { feed(`<time>${d.time}</time><span>${d.type === "connected" ? "Phone connected" : "Phone disconnected"}</span>`); refresh(); }
   };
 }
 
+const now = () => new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false});
 $("save-keys").onclick = () => {
   const keys = {};
   Object.entries(MAP).forEach(([e, v]) => { if (v && v.trim()) keys[e] = v.trim(); });
-  act({action: "save", config: {keys}}).then(r => { if (r.ok) $("keys-saved").textContent = "Saved " + new Date().toLocaleTimeString(); });
+  act({action: "save", config: {keys}}).then(r => { if (r.ok) { $("keys-saved").textContent = "Saved " + now(); drawEditor(); } });
 };
 document.addEventListener("click", e => {
   const ev = e.target.dataset?.test; if (!ev) return;
   const v = ($("cmd-" + ev)?.value || "").trim();
-  if (v) act({action: "test_command", command: v}).then(() => feed(`<time>${new Date().toLocaleTimeString()}</time>Test: ${esc(v)}`));
+  if (v) act({action: "test_command", command: v}).then(() => feed(`<time>${now()}</time><span>Test</span><small>${esc(v)}</small>`));
 });
 $("save-display").onclick = () => act({action: "save", config: {display: {
   idle: [$("idle1").value, $("idle2").value], active: [$("act1").value, $("act2").value]}}})
-  .then(r => { if (r.ok) $("display-saved").textContent = "Saved"; });
+  .then(r => { if (r.ok) $("display-saved").textContent = "Saved " + now(); });
 $("show-now").onclick = () => act({action: "display", top: $("now1").value, bottom: $("now2").value});
 $("restore").onclick = () => act({action: "restore_display"});
 $("msg-led").onchange = e => act({action: "message_led", on: e.target.checked});
-["a-control", "a-hook", "a-default"].forEach(id => $(id).onchange = () => act({action: "save", config: {audio: {
-  control: $("a-control").checked, mute_sink_on_hook: $("a-hook").checked, keep_system_default: $("a-default").checked}}}));
+["a-control", "a-hook", "a-default", "a-teach"].forEach(id => $(id).onchange = () => act({action: "save", config: {audio: {
+  control: $("a-control").checked, mute_sink_on_hook: $("a-hook").checked,
+  keep_system_default: $("a-default").checked, teach_browsers: $("a-teach").checked}}}));
 $("route").onchange = e => act({action: "save", config: {audio: {
   route_streams: e.target.value.split(",").map(x => x.trim()).filter(Boolean)}}});
 $("out-dev").onchange = e => act({action: "set_default", kind: "sink", name: e.target.value});
@@ -537,7 +653,7 @@ $("in-dev").onchange = e => act({action: "set_default", kind: "source", name: e.
 $("phone-sel").onchange = e => act({action: "select_phone", path: e.target.value});
 $("spk-sel").onchange = e => act({action: "phone_audio", kind: "sink", name: e.target.value});
 $("mic-sel").onchange = e => act({action: "phone_audio", kind: "source", name: e.target.value});
-$("reload-audio").onclick = () => act({action: "reload_audio"}).then(r => { if (r.ok) feed(`<time>${new Date().toLocaleTimeString()}</time>Phone audio reconnected`); });
+$("reload-audio").onclick = () => act({action: "reload_audio"}).then(r => { if (r.ok) feed(`<time>${now()}</time><span>Phone audio reconnected</span>`); });
 $("lang").onchange = e => act({action: "language", code: e.target.value}).then(r => {
   if (r.used && r.used !== e.target.value) banner(`The phone uses ${r.used} for ${e.target.value}.`); });
 $("mute-btn").onclick = () => act({action: "mute", on: !(S && S.muted)});
@@ -551,6 +667,7 @@ document.querySelectorAll("[role=tablist]").forEach(list => {
       b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; p.hidden = !on;
     });
     if (focus) t.focus();
+    if (t.id === "t-log") { const l = $("log"); l.scrollTop = l.scrollHeight; }
     try { localStorage.setItem(key, t.id); } catch (e) {}
   };
   tabs.forEach((b, i) => {

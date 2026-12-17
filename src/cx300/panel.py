@@ -87,7 +87,7 @@ class Panel:
                             "active": d.disp.get("active", ["", ""])},
                 "audio": {k: d.audio.get(k, v) for k, v in
                           (("control", True), ("mute_sink_on_hook", True),
-                           ("keep_system_default", True))},
+                           ("keep_system_default", True), ("teach_browsers", True))},
             },
             "events": P.ALL_EVENTS,
             "presence_names": [n for n in P.PRESENCE],
