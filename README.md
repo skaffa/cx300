@@ -249,8 +249,18 @@ written text does not show).
   `keep_system_default = true` (the default) the daemon moves the default to another device
   if the phone is the default. Pick the phone explicitly in the app you call with (Discord:
   Voice & Video settings).
-- **Apps that ignore the device you pick:** Discord in Firefox plays on the system default
-  even with the phone selected. `route_streams = ["Discord"]` (the default) makes the daemon
+- **Discord in Firefox (the sound you hear):** with `privacy.resistFingerprinting` (on by
+  default in Parrot OS) a web page only sees one fake "Internal Speaker". Firefox plays it on
+  the device that was the system default when Firefox last read its device list, pins the
+  stream there (it can't be moved) and only re-reads that list when a sound device is added
+  or removed. With `teach_browsers = true` (the default) the daemon makes the phone the
+  default for 2 seconds, adds and removes a dummy sink (`devlist_refresh`) so Firefox reads
+  the list again, and puts your default back. It does this when it starts and whenever a
+  sound device comes or goes. Other sound that follows the default is on the phone (muted
+  while idle) during those 2 seconds. A call started after that plays on the phone: in the
+  handset or the phone's speaker, and silent while the handset is down.
+- **Apps that ignore the device you pick:** some sound of Discord in Firefox plays on the
+  system default even with the phone selected. `route_streams = ["Discord"]` (the default) makes the daemon
   move the sound of matching programs or tab titles to the phone while it's in use, and back
   when you hang up. Other tabs of the same browser stay on the computer. `[]` turns it off;
   the control panel has the same setting under Audio.

@@ -308,3 +308,47 @@ class RoutingTests(unittest.TestCase):
         d.audio["route_streams"] = []
         route(d)
         self.assertEqual(self.moves, [])
+
+
+class TeachBrowsersTests(unittest.TestCase):
+    """Firefox re-reads its device list while the phone is the default, then it's put back."""
+
+    def run_teach(self, default_sink, fail_load=False):
+        from unittest import mock
+        from cx300 import audio
+        calls, state = [], {"sink": default_sink}
+        def out(cmd):
+            calls.append(cmd[1])
+            if cmd[1] == "load-module":
+                if fail_load:
+                    raise RuntimeError("boom")
+                return "55\n"
+            return ""
+        def set_default(kind, name):
+            calls.append(f"default={name}")
+            state["sink"] = name
+        with mock.patch.object(audio, "_out", out), \
+                mock.patch.object(audio, "default", lambda kind: state["sink"]), \
+                mock.patch.object(audio, "set_default", set_default):
+            try:
+                done = audio.teach_browsers("cx300_uit", hold=0)
+            except RuntimeError:
+                done = "raised"
+        return done, calls, state["sink"]
+
+    def test_order_and_restore(self):
+        done, calls, final = self.run_teach("alsa_output.pc")
+        self.assertTrue(done)
+        self.assertEqual(calls, ["default=cx300_uit", "load-module", "unload-module",
+                                 "default=alsa_output.pc"])
+        self.assertEqual(final, "alsa_output.pc")
+
+    def test_default_restored_on_error(self):
+        done, calls, final = self.run_teach("alsa_output.pc", fail_load=True)
+        self.assertEqual(done, "raised")
+        self.assertEqual(final, "alsa_output.pc")
+
+    def test_nothing_when_phone_already_default(self):
+        done, calls, _ = self.run_teach("cx300_uit")
+        self.assertFalse(done)
+        self.assertEqual(calls, [])

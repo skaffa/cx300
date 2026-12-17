@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import time
 
 _ENV = {**os.environ, "LC_ALL": "C"}     # pactl output in English, whatever the locale
 
@@ -145,6 +146,34 @@ def move_stream(index: str, sink: str) -> str | None:
     if r.returncode == 0:
         return None
     return (r.stderr or r.stdout).strip().removeprefix("Failure: ") or f"exit code {r.returncode}"
+
+
+REFRESH_SINK = "devlist_refresh"   # no "cx300" in it: find() must never take it for the phone
+
+
+def teach_browsers(sink: str, hold: float = 1.0) -> bool:
+    """Make Firefox send a web page's sound to the phone (Discord in Firefox).
+
+    With privacy.resistFingerprinting (on by default in Parrot OS) a page sees one fake
+    "Internal Speaker". Firefox plays it on the device that was the system default when it
+    last read its device list, pinned there (DONT_MOVE), and it re-reads that list only when
+    a device is added or removed. So: make the phone the default, add and remove a dummy
+    sink so Firefox reads the list again, and put the old default back. Other sound that
+    follows the default is on the phone for about 2 * hold seconds. Returns True if done."""
+    before = default("sink")
+    if not before or before == sink:
+        return False
+    set_default("sink", sink)
+    try:
+        mod = _out(["pactl", "load-module", "module-null-sink", f"sink_name={REFRESH_SINK}",
+                    "sink_properties=device.description=devlist-refresh"]).strip()
+        time.sleep(hold)
+        if mod.isdigit():
+            _out(["pactl", "unload-module", mod])
+        time.sleep(hold)
+    finally:
+        set_default("sink", before)
+    return True
 
 
 def card_present() -> bool:

@@ -39,6 +39,9 @@ keep_system_default = true  # never let the CX300 be the system's default speake
 route_streams = ["Discord"]  # sound of programs/tabs with these names plays on the phone while
                              # it's in use (for apps that ignore the device you pick, like
                              # Discord in Firefox); [] = off
+teach_browsers = true    # make Firefox play a page's "Internal Speaker" (Discord) on the phone:
+                         # briefly makes the phone the default when the daemon starts or a
+                         # sound device comes or goes (see README)
 
 [display]
 idle = ["Ready", ""]      # text while no audio device is active (empty = leave as is)
@@ -176,6 +179,9 @@ class Daemon:
         self._route_apps: set[str] = set()
         self._route_evt = threading.Event()
         threading.Thread(target=self._route_worker, daemon=True).start()
+        self._teach_evt = threading.Event()
+        self._teach_quiet_until = 0.0        # ignore the sink events our own refresh causes
+        threading.Thread(target=self._teach_worker, daemon=True).start()
         threading.Thread(target=self._watch_streams, daemon=True).start()
         self.panel = None
         pc = cfg.get("panel", {})
@@ -208,7 +214,7 @@ class Daemon:
                 if k in new["display"]:
                     self.disp[k] = [str(x) for x in new["display"][k]][:2]
         if "audio" in new:
-            for k in ("control", "mute_sink_on_hook", "keep_system_default"):
+            for k in ("control", "mute_sink_on_hook", "keep_system_default", "teach_browsers"):
                 if k in new["audio"]:
                     self.audio[k] = bool(new["audio"][k])
             if "route_streams" in new["audio"]:
@@ -286,6 +292,26 @@ class Daemon:
             except Exception as e:  # noqa: BLE001
                 log(f"  moving sound failed: {e}")
 
+    def _teach_worker(self) -> None:
+        while True:
+            self._teach_evt.wait()
+            time.sleep(2)                    # let a new or removed device settle first
+            self._teach_evt.clear()
+            if not self.audio.get("teach_browsers", True):
+                continue
+            sink = getattr(self, "_names", (None, None))[1]
+            if not sink:
+                continue
+            try:
+                self._teach_quiet_until = time.time() + 30
+                if audio.teach_browsers(sink):
+                    log("  Firefox now plays web pages' sound (Discord) on the phone "
+                        "(the phone was the default for 2 s)")
+            except Exception as e:  # noqa: BLE001
+                log(f"  refreshing Firefox's device list failed: {e}")
+            finally:
+                self._teach_quiet_until = time.time() + 1.5
+
     def _watch_streams(self) -> None:
         """Re-check routing whenever a program starts playing or its stream changes."""
         while True:
@@ -297,6 +323,9 @@ class Daemon:
             for line in p.stdout:
                 if "sink-input" in line and "'remove'" not in line:
                     self._route_evt.set()
+                elif (" on sink #" in line and ("'new'" in line or "'remove'" in line)
+                      and time.time() > self._teach_quiet_until):
+                    self._teach_evt.set()     # a sound device came or went: Firefox re-reads
             p.wait()
             time.sleep(3)
 
@@ -375,6 +404,7 @@ class Daemon:
     def run(self) -> None:
         log("cx300d started")
         self.apply_audio()
+        self._teach_evt.set()
         while True:
             try:
                 self.phone.open()
