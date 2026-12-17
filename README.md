@@ -76,8 +76,12 @@ Turn it off with `[panel] enabled = false`.
 ## Actions and variables
 
 An action is a named list of steps that a key can run instead of a shell command. Make them
-in the panel's **Actions** tab, then pick one for a key under **Keys** (tap, or held for
-1.5 s). In the config a key runs an action with `@` and the action's id: `key_2 = "@busy"`.
+in the panel's **Actions** tab, a block editor: drag blocks from the palette into the script,
+where they snap under each other (If blocks hold blocks of their own); drag a block back to
+the palette to remove it, or click a palette block to add it at the end. Your other actions
+are blocks too, so actions can be chained. With the keyboard: Enter on a palette block adds
+it, Alt+Up/Down moves the focused block, Delete removes it. Then pick the action for a key
+under **Keys** (tap, or held for 1.5 s). In the config a key runs an action with `@` and the action's id: `key_2 = "@busy"`.
 
 | Group | Steps |
 |---|---|

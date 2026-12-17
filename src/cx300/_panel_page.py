@@ -273,26 +273,75 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 #act-used { margin-bottom: 18px; }
 .empty-state { padding: 34px; border: 1px dashed var(--line-2); border-radius: 12px; color: var(--muted); }
 .empty-state h3 { color: var(--text); margin-bottom: 6px; font-size: 14px; }
-.steps { display: grid; gap: 8px; }
-.step { border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel); --g: var(--accent); }
-.step[data-group=Computer] { --g: #7aa2ff; } .step[data-group=Flow] { --g: #c792ea; } .step[data-group=Variables] { --g: #f5b544; }
-.step-h { display: flex; align-items: center; gap: 9px; padding: 7px 8px 7px 12px; }
-.step-h .n { font: 11px var(--mono); color: var(--faint); min-width: 14px; }
-.step-h .gd { width: 8px; height: 8px; border-radius: 2px; background: var(--g); flex: none; }
-.step-h .t { font-weight: 500; flex: 1; min-width: 0; }
-.step-h .grp { color: var(--faint); font-size: 11px; }
-.step-h button { height: 26px; width: 26px; padding: 0; background: transparent; border-color: transparent; color: var(--faint); }
-.step-h button:hover { color: var(--text); background: var(--raised); }
-.step-h button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.step-b { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding: 2px 12px 12px; }
-.step-b:empty { display: none; }
-.f { display: grid; gap: 5px; font-size: 11.5px; color: var(--muted); min-width: 0; }
-.f.wide { grid-column: 1 / -1; }
-.branch { grid-column: 1 / -1; display: grid; gap: 8px; padding-left: 12px; border-left: 2px solid var(--line-2); }
-.branch > span { font-size: 11.5px; font-weight: 600; color: var(--muted); }
-select.add { width: auto; justify-self: start; border-style: dashed; background-color: transparent; color: var(--muted); }
 .bind { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr); gap: 8px; }
 .bind.solo { grid-template-columns: minmax(150px, 1fr); }
+
+/* ---- blocks ---- */
+.pane > .wrap.full { max-width: none; }
+.act-layout.blocks { grid-template-columns: 200px 250px minmax(0, 1fr); gap: 28px; }
+.palette { position: sticky; top: 0; align-self: start; max-height: calc(100vh - 140px); overflow: auto; display: grid; gap: 7px;
+  align-content: start; padding: 2px 6px 12px 2px; border-radius: 12px; transition: background .15s, box-shadow .15s; --ws: var(--bg); }
+.palette.trash { background: rgba(255,93,82,.08); box-shadow: inset 0 0 0 1px rgba(255,93,82,.4); }
+.palette.trash::before { content: "Drop to remove"; position: sticky; top: 0; z-index: 5; padding: 6px 10px; border-radius: 8px;
+  background: #3a1d1b; color: #ffb3ad; font-size: 12px; text-align: center; }
+.pal-g { display: flex; align-items: center; gap: 7px; margin: 10px 0 1px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.pal-g:first-child { margin-top: 0; }
+.pal-g i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+.blk { --c: var(--accent); position: relative; border-radius: 8px; color: #f1f2f4;
+  background: color-mix(in srgb, var(--c) 24%, #121418); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); }
+.blk::before, .blk::after { content: ""; position: absolute; left: 16px; width: 22px; height: 7px; border: inherit; border-top: 0;
+  border-radius: 0 0 6px 6px; pointer-events: none; }
+.blk::before { top: -1px; background: var(--ws, var(--bg)); z-index: 1; }
+.blk::after { bottom: -7px; background: inherit; z-index: 3; }
+.blk.hat { border-radius: 18px 18px 8px 8px; }
+.blk.hat::before { display: none; }
+.blk-h { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 7px; min-height: 40px; padding: 7px 34px 7px 12px;
+  font-size: 12.5px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; position: relative; z-index: 2; }
+.blk.hat .blk-h { cursor: default; padding-top: 10px; }
+.blk.hat b { font-weight: 600; }
+.blk-h:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; box-shadow: none; }
+.blk-h select, .blk-h input { height: 26px; padding: 0 8px; border-radius: 6px; font-size: 12px; width: auto; max-width: 100%;
+  background-color: rgba(0,0,0,.38); border-color: rgba(255,255,255,.14); color: #fff; }
+.blk-h select { padding-right: 24px; background-position: right 8px center; }
+.blk-h .ins { display: inline-block; }
+.blk-h .ins > input { padding-right: 32px; }
+.blk-h .vbtn { height: 20px; top: 3px; width: 26px; font-size: 11px; }
+.blk-x { position: absolute; right: 6px; top: 8px; width: 24px; height: 24px; padding: 0; border: 0; background: transparent;
+  color: rgba(255,255,255,.45); opacity: 0; transition: opacity .12s; }
+.blk-h:hover .blk-x, .blk-h:focus-within .blk-x { opacity: 1; }
+.blk-x:hover { color: #fff; background: rgba(0,0,0,.25); }
+.blk-x svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.chip { padding: 2px 8px; border-radius: 6px; background: rgba(0,0,0,.32); font-size: 11.5px; color: rgba(255,255,255,.85);
+  max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blk.pal { cursor: grab; }
+.blk.pal .blk-h { min-height: 34px; padding: 5px 10px; font-size: 12px; }
+.blk.pal:hover { filter: brightness(1.15); }
+.blk.pal:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; box-shadow: none; }
+.script { --ws: var(--bg); padding: 22px 24px 40px; border-radius: 14px; border: 1px solid var(--line); min-height: 320px;
+  background: var(--bg) radial-gradient(circle, rgba(255,255,255,.06) 1px, transparent 1.3px) 0 0 / 18px 18px; }
+.script .blk { max-width: 640px; }
+.slot { display: grid; gap: 0; min-height: 10px; }
+.slot.main { padding-bottom: 14px; }
+.slot-empty { margin: 10px 0 0; padding: 12px; border: 1px dashed var(--line-2); border-radius: 8px; color: var(--faint); font-size: 12px; max-width: 320px; }
+.blk.c { padding-bottom: 0; }
+.c-body { margin-left: 14px; padding: 7px 0 7px 0; min-height: 24px; position: relative; z-index: 2;
+  border-left: 0; background: var(--ws); border-radius: 0 6px 6px 0; }
+.c-body .slot { padding-left: 2px; }
+.c-body .slot-empty { margin: 0; padding: 7px 10px; }
+.c-mid { padding: 6px 12px; font-size: 12px; color: rgba(255,255,255,.75); position: relative; z-index: 2; }
+.c-foot { height: 14px; }
+.blk.dragging { opacity: .3; }
+.blk.ghost { position: fixed; z-index: 100; pointer-events: none; opacity: .95; transform: rotate(1.2deg);
+  box-shadow: 0 18px 40px -8px rgba(0,0,0,.8); --ws: var(--panel); }
+body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
+#drop-ind { position: fixed; z-index: 90; height: 4px; border-radius: 2px; background: var(--accent);
+  box-shadow: 0 0 10px var(--accent); pointer-events: none; }
+@media (max-width: 1280px) {
+  .act-layout.blocks { grid-template-columns: 220px minmax(0, 1fr); }
+  .act-layout.blocks .act-list { grid-column: 1; grid-row: 1; }
+  .act-layout.blocks .palette { grid-column: 1; grid-row: 2; position: static; max-height: 420px; }
+  .act-layout.blocks #action-editor { grid-column: 2; grid-row: 1 / span 2; }
+}
 
 /* ---- variables ---- */
 .vrow { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -366,7 +415,10 @@ select.add { width: auto; justify-self: start; border-style: dashed; background-
   .mapper { grid-template-columns: 1fr; gap: 22px; }
   .pad { max-width: 300px; }
   .field, dl { grid-template-columns: 1fr; gap: 6px; }
-  .act-layout { grid-template-columns: 1fr; gap: 8px; }
+  .act-layout, .act-layout.blocks { grid-template-columns: 1fr; gap: 8px; }
+  .act-layout.blocks > * { grid-column: 1 !important; grid-row: auto !important; }
+  .act-layout.blocks .palette { max-height: 260px; }
+  .script { padding: 14px 12px 30px; }
   .bind { grid-template-columns: 1fr; }
   .vrow { grid-template-columns: 1fr auto; gap: 6px 10px; } .vrow .vdesc { grid-column: 1 / -1; order: 3; }
   .var-add, .cmdvar { grid-template-columns: 1fr 1fr; } .var-add #var-cmd-wrap { grid-column: 1 / -1; }
@@ -467,17 +519,18 @@ select.add { width: auto; justify-self: start; border-style: dashed; background-
       </section>
 
       <section class="pane" role="tabpanel" id="p-actions" aria-labelledby="t-actions">
-        <div class="wrap wide">
+        <div class="wrap full">
           <div class="pane-h">
-            <div><h2>Actions</h2><p>Build what a key does from ready-made steps: lights, display text, mute, volume, music and variables. Then pick the action for a key under Keys.</p></div>
+            <div><h2>Actions</h2><p>Build what a key does from blocks: drag them from the middle into the script and they snap together. Drag a block back to remove it. Then pick the action for a key under Keys.</p></div>
             <div class="end"><span class="saved" id="actions-saved"></span></div>
           </div>
-          <div class="act-layout">
+          <div class="act-layout blocks">
             <div class="act-list">
               <div class="list-h"><h3>Actions</h3><button class="quiet" id="new-action">+ New</button></div>
               <ul id="action-list"></ul>
               <p class="hint">Values to switch, count or show (<code>{name}</code>) live under <a href="#" id="to-vars">Variables</a>.</p>
             </div>
+            <div class="palette" id="palette" aria-label="Blocks"></div>
             <div id="action-editor"></div>
           </div>
         </div>
@@ -587,6 +640,7 @@ select.add { width: auto; justify-self: start; border-style: dashed; background-
   </div>
 </div>
 <div id="var-pop" hidden></div>
+<div id="drop-ind" hidden></div>
 
 <script>
 const TOKEN = location.hash.slice(1);
@@ -996,6 +1050,7 @@ setInterval(() => { if (!$("p-display").hidden) previews(); }, 5000);
 $("new-action").onclick = () => { newAction("New action"); setTimeout(() => $("act-name")?.select(), 0); };
 
 function drawAction() {
+  drawPalette();
   const ed = $("action-editor");
   const a = curAction && ACTIONS[curAction];
   if (!a) {
@@ -1008,7 +1063,8 @@ function drawAction() {
       <div class="row"><button id="act-test">Run now</button><button class="quiet" id="act-del">Delete</button></div></div>
     <p class="hint" id="act-used"></p><div id="act-steps"></div>`;
   $("act-name").value = a.name || "";
-  $("act-name").oninput = e => { a.name = e.target.value; drawActionList(); saveActions(); };
+  $("act-name").oninput = e => { a.name = e.target.value; drawActionList(); saveActions();
+    const hb = document.querySelector("#act-steps .hat b"); if (hb) hb.textContent = a.name; };
   $("act-name").onchange = () => {
     const want = slug(a.name || "action");
     if (want === curAction || ACTIONS[want] || usedBy(curAction).length || referenced(curAction)) return;
@@ -1017,7 +1073,7 @@ function drawAction() {
   };
   const u = usedBy(curAction);
   $("act-used").textContent = u.length ? "On: " + u.join(", ") : "Not on a key yet: pick it for a key under Keys.";
-  $("act-steps").appendChild(stepList(a.steps));
+  $("act-steps").appendChild(scriptEl(a));
   $("act-test").onclick = () => act({action: "run_steps", steps: a.steps, name: a.name});
   $("act-del").onclick = () => {
     const u = usedBy(curAction);
@@ -1028,56 +1084,89 @@ function drawAction() {
     markKeys(); drawActionList(); drawAction(); saveActions();
   };
 }
-function stepList(list) {
-  const box = document.createElement("div"); box.className = "steps";
-  list.forEach((st, i) => box.appendChild(stepCard(list, i)));
-  const add = document.createElement("select"); add.className = "add"; add.setAttribute("aria-label", "Add a step");
-  add.innerHTML = '<option value="">+ Add step…</option>';
-  [...new Set(STEPLIST.map(x => x.group))].forEach(g => {
-    const og = document.createElement("optgroup"); og.label = g;
-    STEPLIST.filter(x => x.group === g).forEach(x => og.insertAdjacentHTML("beforeend", `<option value="${x.do}">${esc(x.label)}</option>`));
-    add.appendChild(og);
+// ---- block editor: steps are blocks that snap under each other ----
+const SENT = {
+  presence: "Presence light {color}", message_led: "Red light on key 1 {state}",
+  display: "Show {top} {bottom} for {seconds} s", restore_display: "Display back to normal",
+  mute: "Mute {state}", speaker_call: "Speaker call {state}",
+  volume: "Volume {change} by {percent} %", media: "Media {command}", open: "Open {target}",
+  notify: "Notify {title} {text}", command: "Run command {command}",
+  wait: "Wait {ms} ms", run_action: "Run action {action}", if: "If {var} {op} {value}",
+  set: "Set {var} to {value}", toggle: "Switch {var}", add: "Add {amount} to {var}",
+};
+const GCOL = {Phone: "#3ddc97", Computer: "#6f9bff", Flow: "#c08cf0", Variables: "#f2ad3d", "My actions": "#ff8a65"};
+const BLK = new WeakMap(), SLOT = new WeakMap();
+
+function scriptEl(a) {
+  const ws = document.createElement("div"); ws.className = "script";
+  const hat = document.createElement("div"); hat.className = "blk hat"; hat.style.setProperty("--c", "#e8e8ec");
+  hat.innerHTML = `<div class="blk-h"><span>When <b>${esc(a.name || curAction)}</b> runs</span></div>`;
+  ws.append(hat, slotEl(a.steps, true));
+  return ws;
+}
+function slotEl(list, main) {
+  const sl = document.createElement("div"); sl.className = "slot" + (main ? " main" : "");
+  SLOT.set(sl, list);
+  list.forEach((st, i) => sl.appendChild(blockEl(list, i)));
+  if (!list.length) sl.insertAdjacentHTML("beforeend", `<div class="slot-empty">${main ? "Drag blocks here, or click one on the left" : "Drop blocks here"}</div>`);
+  return sl;
+}
+function sentence(st, spec, live) {
+  const h = document.createElement("div"); h.className = "blk-h";
+  const parts = (SENT[st.do] || spec.label).split(/(\{\w+\})/);
+  parts.forEach(p => {
+    const m = p.match(/^\{(\w+)\}$/);
+    if (!m) { if (p.trim()) { const t = document.createElement("span"); t.textContent = p.trim(); h.appendChild(t); } return; }
+    const f = spec.fields.find(x => x.name === m[1]); if (!f) return;
+    if (live) h.appendChild(control(st, f));
+    else { const c = document.createElement("span"); c.className = "chip"; c.textContent = chipText(st, f); h.appendChild(c); }
   });
-  add.onchange = () => { if (!add.value) return; list.push(newStep(add.value)); drawAction(); drawActionList(); saveActions(); };
-  box.appendChild(add);
-  return box;
+  return h;
 }
-function newStep(kind) {
-  const st = {do: kind}, firstVar = Object.keys(VARDEF)[0] || "";
-  STEP[kind].fields.forEach(f => { st[f.name] = clone(f.default); });
-  if ("var" in st) st.var = firstVar;
-  if ("value" in st) st.value = defaultValue(st.var);
-  if ("action" in st) st.action = Object.keys(ACTIONS).find(id => id !== curAction) || "";
-  return st;
+function chipText(st, f) {
+  const v = st[f.name];
+  if (f.type === "select") return f.name === "color" ? (v === "off" ? "Off" : pretty(v)) : (OPT[v] || v);
+  if (f.type === "action") return (ACTIONS[v] || {}).name || "…";
+  if (f.type === "var") return v || "variable";
+  if (f.type === "value") return v === true ? "On" : v === false ? "Off" : String(v);
+  if (f.type === "text") return v || f.label || f.name;
+  return String(v);
 }
-const defaultValue = v => ({bool: true, number: 0, text: ""})[vk(v)];
-function stepCard(list, i) {
+function blockEl(list, i) {
   const st = list[i], spec = STEP[st.do];
-  const card = document.createElement("div"); card.className = "step"; card.dataset.group = spec.group;
-  card.innerHTML = `<div class="step-h"><span class="n">${i + 1}</span><span class="gd"></span><span class="t">${esc(spec.label)}</span>
-    <span class="grp">${spec.group}</span><button data-m="-1" title="Move up">${svg16("up")}</button>
-    <button data-m="1" title="Move down">${svg16("down")}</button><button data-m="x" title="Remove step">${svg16("del")}</button></div>
-    <div class="step-b"></div>`;
-  card.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
-    const m = b.dataset.m;
-    if (m === "x") list.splice(i, 1);
-    else { const j = i + +m; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; }
-    drawAction(); drawActionList(); saveActions();
-  });
-  const body = card.querySelector(".step-b");
-  spec.fields.forEach(f => body.appendChild(fieldEl(st, f)));
-  return card;
-}
-function fieldEl(st, f) {
-  if (f.type === "steps") {
-    const br = document.createElement("div"); br.className = "branch";
-    br.innerHTML = `<span>${esc(f.label || f.name)}</span>`;
-    st[f.name] = st[f.name] || [];
-    br.appendChild(stepList(st[f.name]));
-    return br;
+  const b = document.createElement("div"); b.className = "blk" + (st.do === "if" ? " c" : "");
+  b.style.setProperty("--c", GCOL[spec.group]); BLK.set(b, {list, i});
+  const h = sentence(st, spec, true);
+  h.tabIndex = 0; h.setAttribute("role", "group");
+  h.setAttribute("aria-label", `${spec.label}. Drag to move. Alt+arrow keys move it, Delete removes it.`);
+  const x = document.createElement("button"); x.className = "blk-x"; x.title = "Remove"; x.innerHTML = svg16("del");
+  x.onclick = () => { list.splice(i, 1); changed(); };
+  h.appendChild(x);
+  h.onkeydown = e => {
+    if (e.target !== h) return;
+    if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); list.splice(i, 1); changed(); }
+    const d = e.altKey && {ArrowUp: -1, ArrowDown: 1}[e.key];
+    if (d) { e.preventDefault(); const j = i + d; if (j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]]; changed(); focusBlock(list, j); }
+  };
+  h.addEventListener("pointerdown", e => dragStart(e, {move: {list, i, el: b}}));
+  b.appendChild(h);
+  if (st.do === "if") {
+    st.then = st.then || []; st.else = st.else || [];
+    const arm = (lst) => { const c = document.createElement("div"); c.className = "c-body"; c.appendChild(slotEl(lst)); return c; };
+    const mid = document.createElement("div"); mid.className = "c-mid"; mid.textContent = "otherwise";
+    const foot = document.createElement("div"); foot.className = "c-foot";
+    b.append(arm(st.then), mid, arm(st.else), foot);
   }
-  const wrap = document.createElement("label"); wrap.className = "f" + (f.type === "text" && !["top", "bottom", "title"].includes(f.name) ? " wide" : "");
-  wrap.innerHTML = `<span>${esc(f.label || FLABEL[f.name] || f.name)}</span>`;
+  return b;
+}
+function focusBlock(list, j) {
+  requestAnimationFrame(() => document.querySelectorAll("#act-steps .blk:not(.hat)").forEach(b => {
+    const r = BLK.get(b); if (r && r.list === list && r.i === j) b.querySelector(".blk-h").focus(); }));
+}
+function changed() { drawAction(); drawActionList(); saveActions(); }
+
+function control(st, f) {
   let el;
   const select = (pairs, val) => { el = document.createElement("select");
     el.innerHTML = pairs.map(([v, t]) => `<option value="${esc(String(v))}">${esc(t)}</option>`).join(""); el.value = String(val); };
@@ -1090,36 +1179,157 @@ function fieldEl(st, f) {
       el.innerHTML = og("Your variables", [...names, ...Object.keys(CMDVARS)]) +
         [...new Set(BUILTINS.map(b => b.group))].map(g => og(g, BUILTINS.filter(b => b.group === g).map(b => b.name))).join("");
       el.value = st[f.name];
-    } else select(names.length ? names.map(n => [n, n]) : [["", "No variables yet: add one under Variables"]], st[f.name]);
+    } else select(names.length ? names.map(n => [n, n]) : [["", "add a variable first"]], st[f.name]);
   } else if (f.type === "action") {
     const ids = Object.keys(ACTIONS).filter(id => id !== curAction);
-    select(ids.length ? ids.map(id => [id, ACTIONS[id].name || id]) : [["", "No other actions yet"]], st[f.name]);
+    select(ids.length ? ids.map(id => [id, ACTIONS[id].name || id]) : [["", "no other actions"]], st[f.name]);
   } else if (f.type === "value") {
     const kind = vk(st.var);
-    if (kind === "bool") select([["true", "On"], ["false", "Off"]], String(!!st.value === true && st.value !== "false"));
+    if (kind === "bool") select([["true", "On"], ["false", "Off"]], String(st.value === true || st.value === "true"));
     else { el = document.createElement("input"); el.type = kind === "number" ? "number" : "text"; el.value = st.value ?? ""; }
   } else {
     el = document.createElement("input");
     el.type = f.type === "number" ? "number" : "text";
     if (f.min !== undefined) { el.min = f.min; el.max = f.max; }
     if (f.mono) { el.className = "cmd"; el.spellcheck = false; }
-    if (f.placeholder) el.placeholder = f.placeholder;
+    el.placeholder = f.placeholder || (f.label || f.name).toLowerCase();
     el.value = st[f.name] ?? "";
   }
+  el.title = f.label || FLABEL[f.name] || f.name;
+  el.setAttribute("aria-label", el.title);
+  const fit = () => { if (el.tagName === "INPUT") el.style.width = `calc(${Math.max(el.type === "number" ? 4 : 8, Math.min(40, (el.value || el.placeholder).length + 1))}ch + ${el.type === "text" ? 46 : 26}px)`; };
+  fit();
   const read = () => {
     if (f.type === "number") return el.value === "" ? 0 : +el.value;
     if (f.type === "value") { const k = vk(st.var); return k === "bool" ? el.value === "true" : k === "number" ? +el.value : el.value; }
     return el.value;
   };
   el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
-    st[f.name] = read();
+    st[f.name] = read(); fit();
     if (f.type === "var") { st.value = coerceTo(st.value, st.var); drawAction(); }
     saveActions();
   });
-  if (el.tagName === "INPUT" && el.type === "text" && f.type !== "value") { wrap.appendChild(el); withInsert(el); }
-  else wrap.appendChild(el);
-  return wrap;
+  if (el.tagName === "INPUT" && el.type === "text" && f.type !== "value") { const w = document.createElement("span"); w.appendChild(el); withInsert(el); return w.firstChild; }
+  return el;
 }
+
+function drawPalette() {
+  const pal = $("palette"); if (!pal) return;
+  pal.innerHTML = "";
+  const groups = [...new Set(STEPLIST.map(x => x.group))];
+  const add = (group, st) => {
+    const spec = STEP[st.do], b = document.createElement("div");
+    b.className = "blk pal"; b.style.setProperty("--c", GCOL[group]); b.tabIndex = 0;
+    b.setAttribute("role", "button"); b.setAttribute("aria-label", "Add: " + spec.label);
+    b.title = spec.label + " · drag into the script, or click to add at the end";
+    b.appendChild(sentence(st, spec, false));
+    b.addEventListener("pointerdown", e => dragStart(e, {add: st}));
+    b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); appendStep(st); } };
+    pal.appendChild(b);
+  };
+  groups.forEach(g => {
+    pal.insertAdjacentHTML("beforeend", `<div class="pal-g" style="--c:${GCOL[g]}"><i></i>${g}</div>`);
+    STEPLIST.filter(x => x.group === g).forEach(x => add(g, newStep(x.do)));
+  });
+  const others = Object.keys(ACTIONS).filter(id => id !== curAction);
+  if (others.length) {
+    pal.insertAdjacentHTML("beforeend", `<div class="pal-g" style="--c:${GCOL["My actions"]}"><i></i>My actions</div>`);
+    others.forEach(id => add("My actions", {do: "run_action", action: id}));
+  }
+}
+function appendStep(st) {
+  const a = curAction && ACTIONS[curAction]; if (!a) return;
+  a.steps.push(clone(st)); changed();
+}
+
+// pointer dragging (mouse, pen and touch)
+let drag = null;
+function dragStart(e, what) {
+  if (e.button > 0 || e.target.closest("input, select, button, .ins")) return;
+  if (!curAction) return;
+  drag = {what, x0: e.clientX, y0: e.clientY, on: false, src: e.currentTarget};
+  e.currentTarget.setPointerCapture?.(e.pointerId);
+  document.addEventListener("pointermove", dragMove);
+  document.addEventListener("pointerup", dragEnd, {once: true});
+  document.addEventListener("pointercancel", dragEnd, {once: true});
+}
+function dragMove(e) {
+  if (!drag) return;
+  if (!drag.on) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
+    drag.on = true;
+    const srcBlk = drag.what.move ? drag.what.move.el : drag.src;
+    const r = srcBlk.getBoundingClientRect();
+    drag.ghost = srcBlk.cloneNode(true); drag.ghost.classList.add("ghost");
+    drag.ghost.style.width = Math.min(r.width, 520) + "px";
+    drag.dx = e.clientX - r.left; drag.dy = e.clientY - r.top;
+    document.body.appendChild(drag.ghost);
+    if (drag.what.move) drag.what.move.el.classList.add("dragging");
+    document.body.classList.add("dragging-blk");
+  }
+  e.preventDefault();
+  drag.ghost.style.left = e.clientX - drag.dx + "px"; drag.ghost.style.top = e.clientY - drag.dy + "px";
+  drag.target = dropTarget(e.clientX, e.clientY);
+  const ind = $("drop-ind");
+  $("palette").classList.toggle("trash", !!drag.what.move && !drag.target && !!document.elementFromPoint(e.clientX, e.clientY)?.closest("#palette, .act-list"));
+  if (!drag.target) { ind.hidden = true; return; }
+  const {slot, index} = drag.target, kids = [...slot.children].filter(c => c.classList.contains("blk"));
+  const sr = slot.getBoundingClientRect();
+  let y = sr.top + 2;
+  if (kids.length) y = index < kids.length ? kids[index].getBoundingClientRect().top - 1 : kids[kids.length - 1].getBoundingClientRect().bottom + 1;
+  ind.hidden = false; ind.style.left = sr.left + "px"; ind.style.width = Math.min(sr.width, 420) + "px"; ind.style.top = y - 2 + "px";
+}
+function dropTarget(x, y) {
+  const el = document.elementFromPoint(x, y), ws = $("act-steps");
+  if (!el || !ws || !(el.closest("#act-steps") || inRect(ws.getBoundingClientRect(), x, y, 30))) return null;
+  // the smallest slot near the pointer wins, so the gaps inside an If block count as inside it
+  let best = null, bestArea = Infinity;
+  ws.querySelectorAll(".slot").forEach(sl => {
+    if (drag.what.move && drag.what.move.el.contains(sl)) return;       // not into itself
+    const r = sl.getBoundingClientRect();
+    if (!inRect(r, x, y, 10)) return;
+    const area = r.width * r.height;
+    if (area < bestArea) { best = sl; bestArea = area; }
+  });
+  const slot = best || ws.querySelector(".slot.main");
+  const kids = [...slot.children].filter(c => c.classList.contains("blk"));
+  let index = kids.length;
+  for (let k = 0; k < kids.length; k++) { const r = kids[k].getBoundingClientRect(); if (y < r.top + Math.min(r.height / 2, 22)) { index = k; break; } }
+  return {slot, index};
+}
+const inRect = (r, x, y, pad) => x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+function dragEnd(e) {
+  document.removeEventListener("pointermove", dragMove);
+  const d = drag; drag = null;
+  $("drop-ind").hidden = true; $("palette").classList.remove("trash");
+  document.body.classList.remove("dragging-blk");
+  if (!d) return;
+  d.ghost?.remove();
+  if (d.what.move) d.what.move.el.classList.remove("dragging");
+  if (!d.on) { if (d.what.add && e.type === "pointerup") appendStep(d.what.add); return; }
+  if (e.type === "pointercancel") return;
+  if (!d.target) {                                 // a block dropped outside the script is removed
+    if (d.what.move) { d.what.move.list.splice(d.what.move.i, 1); changed(); }
+    return;
+  }
+  const to = SLOT.get(d.target.slot); let idx = d.target.index;
+  if (d.what.add) { to.splice(idx, 0, clone(d.what.add)); changed(); return; }
+  const {list, i} = d.what.move;
+  if (list === to && (idx === i || idx === i + 1)) return;      // same place
+  const [st] = list.splice(i, 1);
+  if (list === to && idx > i) idx--;
+  to.splice(idx, 0, st); changed();
+}
+
+function newStep(kind) {
+  const st = {do: kind}, firstVar = Object.keys(VARDEF)[0] || "";
+  STEP[kind].fields.forEach(f => { st[f.name] = clone(f.default); });
+  if ("var" in st) st.var = firstVar;
+  if ("value" in st) st.value = defaultValue(st.var);
+  if ("action" in st) st.action = Object.keys(ACTIONS).find(id => id !== curAction) || "";
+  return st;
+}
+const defaultValue = v => ({bool: true, number: 0, text: ""})[vk(v)];
 function coerceTo(v, name) {
   const k = vk(name);
   return k === "bool" ? (v === true || v === "true") : k === "number" ? (+v || 0) : String(v ?? "");
@@ -1175,6 +1385,7 @@ function render(s) {
     BUILTINS = s.builtins || BUILTINS; updateVarValues(); updateBuiltins();
   }
   if (!loaded) {
+    Object.assign(MAP, s.config.keys);       // before the actions, so "On: Key 1" is right
     initActions(s);
     loaded = true;
     buildKeys(s.events, s.config.keys);
