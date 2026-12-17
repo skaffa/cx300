@@ -13,6 +13,7 @@ import signal
 import subprocess
 import sys
 import time
+import threading
 import tomllib
 from pathlib import Path
 
@@ -35,6 +36,9 @@ sink = "auto"
 auto_load = true          # add the CX300 to PulseAudio if it wasn't picked up
 mute_sink_on_hook = true
 keep_system_default = true  # never let the CX300 be the system's default speaker/mic
+route_streams = ["Discord"]  # sound of programs/tabs with these names plays on the phone while
+                             # it's in use (for apps that ignore the device you pick, like
+                             # Discord in Firefox); [] = off
 
 [display]
 idle = ["Ready", ""]      # text while no audio device is active (empty = leave as is)
@@ -169,6 +173,10 @@ class Daemon:
                            heartbeat=d.get("heartbeat", True),
                            heartbeat_interval=float(d.get("heartbeat_interval", 15)),
                            language=d.get("language", "en"))
+        self._route_apps: set[str] = set()
+        self._route_evt = threading.Event()
+        threading.Thread(target=self._route_worker, daemon=True).start()
+        threading.Thread(target=self._watch_streams, daemon=True).start()
         self.panel = None
         pc = cfg.get("panel", {})
         if pc.get("enabled", True):
@@ -203,8 +211,12 @@ class Daemon:
             for k in ("control", "mute_sink_on_hook", "keep_system_default"):
                 if k in new["audio"]:
                     self.audio[k] = bool(new["audio"][k])
+            if "route_streams" in new["audio"]:
+                self.audio["route_streams"] = [str(x).strip() for x in new["audio"]["route_streams"]
+                                               if str(x).strip()]
             self._applied = None
             self.apply_audio()
+            self._route_evt.set()
         self.save_config()
         self.show_state()
         log("  settings saved from the control panel")
@@ -221,7 +233,60 @@ class Daemon:
                 "sinks": audio.devices("sinks"), "sources": audio.devices("sources"),
                 "card": audio.card_present(),
                 "phone_sink": self.audio.get("sink", "auto"),
-                "phone_source": self.audio.get("source", "auto")}
+                "phone_source": self.audio.get("source", "auto"),
+                "route_streams": self.audio.get("route_streams", ["Discord"]),
+                "streams": [{"app": s["app"], "name": s["name"], "phone": bool(sink) and s["sink"] == sink}
+                            for s in audio.streams()]}
+
+    # ---- moving program sound to the phone ----
+    def route_streams(self, idle: bool | None = None) -> None:
+        """Play matching programs (audio.route_streams) on the phone while it's in use and
+        on the system default while it's idle. Other sound of the same program (another
+        tab) is kept off the phone, also when PulseAudio remembers the move for it."""
+        pats = [str(p).lower() for p in self.audio.get("route_streams", ["Discord"]) if str(p).strip()]
+        sink = getattr(self, "_names", (None, None))[1]
+        if not pats or not sink:
+            return
+        if idle is None:
+            idle = not (self.phone.is_open and self.phone.active)
+        home = audio.default("sink")
+        home = home if home and home != sink else None
+        for s in audio.streams():
+            if any(p in s["name"].lower() or p in s["app"].lower() for p in pats):
+                self._route_apps.add(s["app"])
+                want = home if idle else sink
+            elif s["app"] in self._route_apps and s["sink"] == sink:
+                want = home
+            else:
+                continue
+            if want and s["sink"] != want:
+                audio.move_stream(s["index"], want)
+                log(f"  sound of {s['app']} \"{s['name'][:40]}\" -> "
+                    f"{'the phone' if want == sink else want}")
+
+    def _route_worker(self) -> None:
+        while True:
+            self._route_evt.wait()
+            time.sleep(0.3)                  # let a burst of sound-server events settle
+            self._route_evt.clear()
+            try:
+                self.route_streams()
+            except Exception as e:  # noqa: BLE001
+                log(f"  moving sound failed: {e}")
+
+    def _watch_streams(self) -> None:
+        """Re-check routing whenever a program starts playing or its stream changes."""
+        while True:
+            try:
+                p = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE,
+                                     stderr=subprocess.DEVNULL, text=True, env=audio._ENV)
+            except OSError:
+                return
+            for line in p.stdout:
+                if "sink-input" in line and "'remove'" not in line:
+                    self._route_evt.set()
+            p.wait()
+            time.sleep(3)
 
     def apply_lights(self) -> None:
         try:
@@ -265,6 +330,10 @@ class Daemon:
 
     def restore_audio(self) -> None:
         """On exit: unmute the CX300 again, so stopping the daemon never leaves it silent."""
+        try:
+            self.route_streams(idle=True)        # moved sound goes back to the computer
+        except Exception:  # noqa: BLE001
+            pass
         src, sink = getattr(self, "_names", (None, None))
         if self.audio.get("control", True) and (src or sink):
             audio.set_mute(src, sink, False, False)
@@ -288,6 +357,7 @@ class Daemon:
             self.apply_audio()
         if ev.name in ("active_on", "active_off"):
             self.show_state()
+            self._route_evt.set()
         run_cmd(self.keys.get(ev.name))
 
     def run(self) -> None:
@@ -301,6 +371,7 @@ class Daemon:
                     f"start report: {raw.hex(' ') if raw else 'none'})")
                 self._applied = None                      # set everything once on connect
                 self.apply_audio()
+                self._route_evt.set()
                 self.apply_lights()
                 self.show_state()
                 try:
@@ -326,6 +397,7 @@ class Daemon:
             self.phone.parser.reset()
             self._applied = None
             self.apply_audio()
+            self._route_evt.set()
             time.sleep(1)
 
 

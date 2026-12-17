@@ -223,3 +223,67 @@ class LegacyModeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RoutingTests(unittest.TestCase):
+    """Moving program sound to the phone (Discord in Firefox ignores the chosen device)."""
+
+    SINKS = ("0\talsa_output.pci-0000_00_1b.0.analog-stereo\tmodule-alsa-card.c\ts16le 2ch 48000Hz\tRUNNING\n"
+             "11\tcx300_uit\tmodule-alsa-sink.c\ts16le 1ch 16000Hz\tSUSPENDED\n")
+    INPUTS = ("Sink Input #1255\n\tDriver: protocol-native.c\n\tSink: 0\n\tProperties:\n"
+              "\t\tmedia.name = \"Playback Stream\"\n\t\tapplication.name = \"java\"\n\n"
+              "Sink Input #1302\n\tDriver: protocol-native.c\n\tSink: 0\n\tProperties:\n"
+              "\t\tmedia.name = \"(42) Discord | Friends\"\n\t\tapplication.name = \"Firefox\"\n\n"
+              "Sink Input #1310\n\tSink: 11\n\tProperties:\n"
+              "\t\tmedia.name = \"YouTube\"\n\t\tapplication.name = \"Firefox\"\n")
+
+    def setUp(self):
+        from unittest import mock
+        from cx300 import audio
+        self.audio = audio
+        out = lambda cmd: self.SINKS if cmd[:4] == ["pactl", "list", "short", "sinks"] else (
+            self.INPUTS if cmd[:3] == ["pactl", "list", "sink-inputs"] else "")
+        self.p = [mock.patch.object(audio, "_out", out),
+                  mock.patch.object(audio, "default", lambda kind: "alsa_output.pci-0000_00_1b.0.analog-stereo")]
+        for p in self.p:
+            p.start()
+        self.moves = []
+        self.p.append(mock.patch.object(audio, "move_stream", lambda i, s: self.moves.append((i, s))))
+        self.p[-1].start()
+
+    def tearDown(self):
+        for p in self.p:
+            p.stop()
+
+    def test_streams_parsed(self):
+        s = self.audio.streams()
+        self.assertEqual([(x["index"], x["sink"], x["app"]) for x in s],
+                         [("1255", "alsa_output.pci-0000_00_1b.0.analog-stereo", "java"),
+                          ("1302", "alsa_output.pci-0000_00_1b.0.analog-stereo", "Firefox"),
+                          ("1310", "cx300_uit", "Firefox")])
+        self.assertEqual(s[1]["name"], "(42) Discord | Friends")
+
+    def _daemon(self):
+        import types
+        from cx300 import daemon
+        fake = types.SimpleNamespace(audio={"route_streams": ["Discord"]}, _names=("cx300_in", "cx300_uit"),
+                                     _route_apps=set(), phone=types.SimpleNamespace(is_open=True, active=True))
+        return daemon.Daemon.route_streams, fake
+
+    def test_in_use_moves_discord_to_phone_and_other_tab_off_it(self):
+        route, d = self._daemon()
+        route(d)
+        self.assertEqual(self.moves, [("1302", "cx300_uit"),
+                                      ("1310", "alsa_output.pci-0000_00_1b.0.analog-stereo")])
+
+    def test_idle_keeps_discord_on_computer(self):
+        route, d = self._daemon()
+        d.phone.active = False
+        route(d)
+        self.assertEqual(self.moves, [("1310", "alsa_output.pci-0000_00_1b.0.analog-stereo")])
+
+    def test_off_when_list_empty(self):
+        route, d = self._daemon()
+        d.audio["route_streams"] = []
+        route(d)
+        self.assertEqual(self.moves, [])

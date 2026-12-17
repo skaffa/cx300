@@ -150,6 +150,8 @@ input.sw:checked::after { transform: translateX(13px); background: #fff; }
 dl { display: grid; grid-template-columns: 96px 1fr; gap: 4px 10px; margin: 10px 0 0; font-size: 12.5px; }
 dt { color: var(--muted); }
 dd { margin: 0; overflow-wrap: anywhere; }
+dd .tag { margin-left: 6px; padding: 0 6px; border-radius: 4px; font-size: 11px; background: var(--raised); color: var(--muted); }
+dd .tag.on { background: #4a3a1d; color: #f3c37a; }
 
 /* live + log */
 .fill { position: relative; flex: 1; min-height: 150px; padding: 0; }
@@ -256,7 +258,10 @@ pre.log { padding: 8px 12px; font: 11.5px/1.5 "DejaVu Sans Mono", "Noto Sans Mon
         <div class="rows" style="margin-top:8px">
           <label class="lbl" for="out-dev">System output</label><select id="out-dev"></select>
           <label class="lbl" for="in-dev">System input</label><select id="in-dev"></select>
-          <p class="hint span">Where the rest of the computer plays and records. Apps like Discord can still use the phone when you pick it there.</p>
+          <p class="hint span">Where the rest of the computer plays and records.</p>
+          <div class="sep"></div>
+          <label class="lbl" for="route">Play on phone</label><input type="text" id="route" placeholder="Discord">
+          <p class="hint span">Programs or tab titles, separated by commas. Their sound moves to the phone while it's in use and back when you hang up. For apps that ignore the device you pick, like Discord in Firefox.</p>
         </div>
         <dl id="audio-now"></dl>
       </div>
@@ -405,7 +410,8 @@ function render(s) {
   $("msg-led").checked = s.message_led;
   const a = s.audio;
   $("audio-now").innerHTML = `<dt>Phone mic</dt><dd>${a.source ? (a.mic_muted ? "muted" : "live") : "not found"}</dd>
-    <dt>Phone speaker</dt><dd>${a.sink ? (a.speaker_muted ? "muted" : "live") : "not found"}</dd>`;
+    <dt>Phone speaker</dt><dd>${a.sink ? (a.speaker_muted ? "muted" : "live") : "not found"}</dd>` +
+    (a.streams || []).map(x => `<dt>${esc(x.app || "?")}</dt><dd>${esc(x.name)}<span class="tag${x.phone ? " on" : ""}">${x.phone ? "on the phone" : "on the computer"}</span></dd>`).join("");
   fillDevices($("out-dev"), a.sinks || [], a.default_sink, s.config.audio.keep_system_default);
   fillDevices($("in-dev"), a.sources || [], a.default_source, s.config.audio.keep_system_default);
   fillSelect($("phone-sel"), [["auto", "Automatic (first phone found)"],
@@ -427,6 +433,7 @@ function render(s) {
     $("a-control").checked = s.config.audio.control;
     $("a-hook").checked = s.config.audio.mute_sink_on_hook;
     $("a-default").checked = s.config.audio.keep_system_default;
+    $("route").value = (s.audio.route_streams || []).join(", ");
     const sw = $("swatches");
     s.presence_names.forEach(n => {
       const b = document.createElement("button"); b.className = "swatch"; b.dataset.name = n;
@@ -523,6 +530,8 @@ $("restore").onclick = () => act({action: "restore_display"});
 $("msg-led").onchange = e => act({action: "message_led", on: e.target.checked});
 ["a-control", "a-hook", "a-default"].forEach(id => $(id).onchange = () => act({action: "save", config: {audio: {
   control: $("a-control").checked, mute_sink_on_hook: $("a-hook").checked, keep_system_default: $("a-default").checked}}}));
+$("route").onchange = e => act({action: "save", config: {audio: {
+  route_streams: e.target.value.split(",").map(x => x.trim()).filter(Boolean)}}});
 $("out-dev").onchange = e => act({action: "set_default", kind: "sink", name: e.target.value});
 $("in-dev").onchange = e => act({action: "set_default", kind: "source", name: e.target.value});
 $("phone-sel").onchange = e => act({action: "select_phone", path: e.target.value});

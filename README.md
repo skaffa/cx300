@@ -249,6 +249,11 @@ written text does not show).
   `keep_system_default = true` (the default) the daemon moves the default to another device
   if the phone is the default. Pick the phone explicitly in the app you call with (Discord:
   Voice & Video settings).
+- **Apps that ignore the device you pick:** Discord in Firefox plays on the system default
+  even with the phone selected. `route_streams = ["Discord"]` (the default) makes the daemon
+  move the sound of matching programs or tab titles to the phone while it's in use, and back
+  when you hang up. Other tabs of the same browser stay on the computer. `[]` turns it off;
+  the control panel has the same setting under Audio.
 - **Protocol:** see `src/cx300/protocol.py`. Key codes were measured on a real CX300 R2;
   display and LED commands are based on earlier community reverse engineering
   (a GitHub gist by probonopd).

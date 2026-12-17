@@ -107,6 +107,36 @@ def ensure(auto_load: bool = True) -> tuple[str | None, str | None]:
     return src, sink
 
 
+def streams() -> list[dict]:
+    """Programs that are playing sound now: [{index, sink, app, name}]. sink is the
+    pactl name of the device it plays on; name is the stream's title (Firefox uses the
+    tab title, e.g. "(3) Discord | #general")."""
+    sinks = {}
+    for line in _out(["pactl", "list", "short", "sinks"]).splitlines():
+        p = line.split("\t")
+        if len(p) >= 2:
+            sinks[p[0]] = p[1]
+    out, cur = [], None
+    for line in _out(["pactl", "list", "sink-inputs"]).splitlines():
+        t = line.strip()
+        if t.startswith("Sink Input #"):
+            cur = {"index": t.split("#", 1)[1], "sink": None, "app": "", "name": ""}
+            out.append(cur)
+        elif cur is None:
+            continue
+        elif t.startswith("Sink:"):
+            cur["sink"] = sinks.get(t.split(":", 1)[1].strip())
+        elif t.startswith("application.name = "):
+            cur["app"] = t.split("=", 1)[1].strip().strip('"')
+        elif t.startswith("media.name = "):
+            cur["name"] = t.split("=", 1)[1].strip().strip('"')
+    return out
+
+
+def move_stream(index: str, sink: str) -> None:
+    _out(["pactl", "move-sink-input", str(index), sink])
+
+
 def card_present() -> bool:
     """Does ALSA see the phone's sound card?"""
     try:
