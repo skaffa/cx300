@@ -227,8 +227,16 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
   background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9 2.5L4.5 9h3l-.8 4.5L11.5 7h-3z' fill='%230b0c0e'/%3E%3C/svg%3E") center / 12px no-repeat;
   box-shadow: 0 0 0 2px var(--bg), 0 2px 6px rgba(0,0,0,.5); display: none; pointer-events: none; }
 .mapped > .badge { display: block; }
+/* keypad keys: morse, a dot for a tap command and a dash for a held command */
+.badge.morse { width: auto; min-width: 16px; padding: 0 4px; border-radius: 8px; background-image: none;
+  align-items: center; justify-content: center; gap: 3px; }
+.mapped > .badge.morse { display: flex; }
+.badge .dot { width: 4px; height: 4px; border-radius: 50%; background: #0b0c0e; }
+.badge .dash { width: 9px; height: 3px; border-radius: 2px; background: #0b0c0e; }
+.legend .badge.morse { display: flex; }
 .handset > .badge { top: -6px; right: -6px; }
-.legend { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--faint); font-size: 12px; }
+.legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; color: var(--faint); font-size: 12px; }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .legend .badge { position: static; display: block; box-shadow: none; flex: none; }
 .extra { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--faint); font-size: 12px; }
 .extra .key { height: 28px; padding: 0 12px; font-size: 12px; color: var(--muted); }
@@ -361,7 +369,12 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
                   <div class="fkeys" id="vrow"></div>
                 </div>
               </div>
-              <div class="legend"><span class="badge"></span>Runs a command</div>
+              <div class="legend" aria-label="Badges">
+                <span><span class="badge morse"><i class="dot"></i></span>Tap</span>
+                <span><span class="badge morse"><i class="dash"></i></span>Hold</span>
+                <span><span class="badge morse"><i class="dot"></i><i class="dash"></i></span>Both</span>
+                <span><span class="badge"></span>Other keys</span>
+              </div>
               <div class="extra" id="extra">Not a key:</div>
             </div>
             <div class="editor" id="editor"></div>
@@ -548,7 +561,14 @@ function markKeys() {
     const evs = TARGETS[b.dataset.target][1];
     const mapped = evs.some(e => MAP[e]);
     b.classList.toggle("mapped", mapped);
-    b.title = (b.getAttribute("aria-label") || "") + (mapped ? " · runs a command" : "");
+    let what = mapped ? "runs a command" : "";
+    if (b.dataset.target.startsWith("k")) {          // keypad: show tap and/or hold
+      const tap = !!MAP[evs[0]], hold = !!MAP[evs[1]], badge = b.querySelector(".badge");
+      badge.className = "badge morse";
+      badge.innerHTML = (tap ? '<i class="dot"></i>' : "") + (hold ? '<i class="dash"></i>' : "");
+      what = tap && hold ? "tap and hold run commands" : tap ? "tap runs a command" : hold ? "hold runs a command" : "";
+    }
+    b.title = (b.getAttribute("aria-label") || "") + (what ? " · " + what : "");
     b.setAttribute("aria-pressed", b.dataset.target === current);
   });
 }
