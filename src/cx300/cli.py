@@ -11,6 +11,7 @@
   cx300 info                            firmware, serial, uptime, language
   cx300 log                             the phone's internal event log (slow: ~1 s per 6 entries)
   cx300 charset [--wait] [seconds]      show every character the display can draw
+  cx300 panel                           open the control panel (needs cx300d running)
   cx300 language [code|LCID]            show or set the language of the phone's own screens
   cx300 language --scan [codes...]      measure which languages the phone has
   cx300 install-udev                    print the udev rule (access without sudo)
@@ -83,6 +84,31 @@ def main(argv: list[str] | None = None) -> None:
                 print(f"uptime    {up // 3600}h {up % 3600 // 60}m {up % 60}s")
                 print(f"language  {i['language']}")
                 print(f"state     active={p.active} device={p.route or 'none'} muted={p.muted}")
+        elif cmd == "panel":
+            import json as _json
+            import subprocess as _sp
+            import urllib.request
+            from .panel import TOKEN_FILE
+            try:
+                port, token = TOKEN_FILE.read_text().split()
+            except (OSError, ValueError):
+                print("The control panel runs inside the daemon. Start it with:\n"
+                      "  systemctl --user start cx300d")
+                return 1
+            req = urllib.request.Request(f"http://127.0.0.1:{port}/api/state",
+                                         headers={"X-CX300-Token": token})
+            try:
+                _json.load(urllib.request.urlopen(req, timeout=3))
+            except Exception:  # noqa: BLE001
+                print("cx300d doesn't answer. Start it with:  systemctl --user start cx300d\n"
+                      "(and check that [panel] enabled = true in ~/.config/cx300/config.toml)")
+                return 1
+            url = f"http://127.0.0.1:{port}/#{token}"
+            print(f"Control panel: {url}")
+            try:
+                _sp.Popen(["xdg-open", url], stdout=_sp.DEVNULL, stderr=_sp.DEVNULL)
+            except OSError:
+                print("Open the address above in your browser.")
         elif cmd == "charset":
             from . import charset
             wait = "--wait" in rest

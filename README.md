@@ -30,6 +30,7 @@ cx300 mute on                      # mute the phone itself
 cx300 call on                      # start a call on the speakerphone
 cx300 info                         # firmware, serial, uptime, language
 cx300 language nl                  # language of the phone's own screens (--scan: test them all)
+cx300 panel                        # control panel in the browser (needs cx300d)
 cx300 install-udev                 # print the udev rule for access without sudo
 cx300d                             # daemon: handset mutes/unmutes audio, keys run commands
 ```
@@ -60,6 +61,16 @@ with CX300() as phone:                 # opens the device and starts the heartbe
 
 Every `Event` has `.name`, `.key`, `.offhook`, `.muted`, `.route` (`handset` / `speaker` / `headset`) and `.raw`.
 Use `"*"` with `phone.on()` to receive every event.
+
+## Control panel
+
+`cx300 panel` (or "CX300 panel" in the app menu) opens a page in your browser, served by
+the daemon on 127.0.0.1:8300. It shows the phone live (display, presence light, mute,
+microphone in use, volume) and lets you set the key mappings on a keypad, the display
+texts, the lights, the language and the audio options; changes apply right away and are
+saved to `config.toml`. Every API call needs a key that the daemon writes to
+`~/.config/cx300/panel.token` at start-up, so other web pages can't change your mappings.
+Turn it off with `[panel] enabled = false`.
 
 ## Events
 

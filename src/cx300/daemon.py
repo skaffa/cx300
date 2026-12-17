@@ -6,6 +6,7 @@ Run:  cx300d [--config PATH] [--debug]
 """
 from __future__ import annotations
 
+import json
 import os
 import shlex
 import signal
@@ -38,9 +39,18 @@ keep_system_default = true  # never let the CX300 be the system's default speake
 idle = ["Ready", ""]      # text while no audio device is active (empty = leave as is)
 active = ["{device}", ""] # text while handset/speaker/headset is active; {device} = which one
 
+[lights]
+presence = "off"          # round LED, set again on every connect (see README for colours)
+message = false           # red light on the '1' key
+
+[panel]
+enabled = true            # control panel: `cx300 panel` (127.0.0.1 only)
+port = 8300
+
 [keys]
 # Event names: hook_up hook_down active_on active_off mute_on mute_off hold redial
-#              delete speaker headset key_0..key_9 key_star key_hash
+#              delete speaker headset volume mic_open mic_closed
+#              key_0..key_9 key_star key_hash, and key_1_long etc. (held 1.5 s)
 # Shell syntax (|, &&, ;, >, $VAR) is allowed; such commands run via `sh -c`.
 hold    = "playerctl play-pause"
 redial  = "playerctl previous"
@@ -58,9 +68,17 @@ DEBUG = "--debug" in sys.argv
 LOG_FILE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "cx300" / "cx300d.log"
 
 
+LOG_HOOK = None          # set by the control panel to stream the log live
+
+
 def log(msg: str) -> None:
     line = f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}"
     print(line, flush=True)
+    if LOG_HOOK:
+        try:
+            LOG_HOOK(line)
+        except Exception:  # noqa: BLE001
+            pass
     try:
         LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
         if LOG_FILE.exists() and LOG_FILE.stat().st_size > 1_000_000:
@@ -94,6 +112,35 @@ def load_config() -> dict:
         sys.exit(1)
 
 
+def _toml_value(v) -> str:
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    if isinstance(v, (list, tuple)):
+        return "[" + ", ".join(_toml_value(x) for x in v) + "]"
+    return json.dumps(str(v))            # a JSON string is a valid TOML basic string
+
+
+def dump_config(cfg: dict) -> str:
+    """Write the config back as TOML (used by the control panel)."""
+    out = ["# cx300d settings, last saved by the control panel.",
+           "# Commands run as if you typed them in a terminal; shell syntax runs via `sh -c`.", ""]
+    order = ["device", "audio", "display", "lights", "panel", "keys"]
+    for section in order + [k for k in cfg if k not in order]:
+        values = cfg.get(section)
+        if not isinstance(values, dict):
+            continue
+        out.append(f"[{section}]")
+        for k, v in values.items():
+            if v is None or v == "":
+                continue
+            key = k if k.replace("_", "").isalnum() else json.dumps(k)
+            out.append(f"{key} = {_toml_value(v)}")
+        out.append("")
+    return "\n".join(out)
+
+
 def run_cmd(cmd) -> None:
     if not cmd:
         return
@@ -110,13 +157,71 @@ def run_cmd(cmd) -> None:
 class Daemon:
     def __init__(self, cfg: dict):
         self.cfg = cfg
-        self.audio = cfg.get("audio", {})
-        self.keys = cfg.get("keys", {})
-        self.disp = cfg.get("display", {})
-        d = cfg.get("device", {})
+        self.audio = cfg.setdefault("audio", {})
+        self.keys = cfg.setdefault("keys", {})
+        self.disp = cfg.setdefault("display", {})
+        self.lights = cfg.setdefault("lights", {})
+        self.device = d = cfg.setdefault("device", {})
+        self.info: dict = {}
         self.phone = CX300(heartbeat=d.get("heartbeat", True),
                            heartbeat_interval=float(d.get("heartbeat_interval", 15)),
                            language=d.get("language", "en"))
+        self.panel = None
+        pc = cfg.get("panel", {})
+        if pc.get("enabled", True):
+            from .panel import Panel
+            try:
+                self.panel = Panel(self, int(pc.get("port", 8300)))
+                self.panel.start()
+                global LOG_HOOK
+                LOG_HOOK = lambda line: self.panel.broadcast("log", line=line)  # noqa: E731
+                log(f"Control panel on http://127.0.0.1:{self.panel.port} (open with: cx300 panel)")
+            except OSError as e:
+                log(f"Control panel not started: {e}")
+                self.panel = None
+
+    # ---- used by the control panel ----
+    def save_config(self) -> None:
+        try:
+            config_path().write_text(dump_config(self.cfg))
+        except OSError as e:
+            log(f"Could not save the config: {e}")
+
+    def update_config(self, new: dict) -> None:
+        """Apply settings from the panel right away and save them."""
+        if "keys" in new:
+            self.keys.clear()
+            self.keys.update({k: v for k, v in new["keys"].items() if v})
+        if "display" in new:
+            for k in ("idle", "active"):
+                if k in new["display"]:
+                    self.disp[k] = [str(x) for x in new["display"][k]][:2]
+        if "audio" in new:
+            for k in ("control", "mute_sink_on_hook", "keep_system_default"):
+                if k in new["audio"]:
+                    self.audio[k] = bool(new["audio"][k])
+            self._applied = None
+            self.apply_audio()
+        self.save_config()
+        self.show_state()
+        log("  settings saved from the control panel")
+
+    def audio_state(self) -> dict:
+        src, sink = getattr(self, "_names", (None, None))
+        def muted(kind: str, name: str | None):
+            if not name:
+                return None
+            return "yes" in audio._out(["pactl", f"get-{kind}-mute", name])
+        return {"source": src, "sink": sink,
+                "mic_muted": muted("source", src), "speaker_muted": muted("sink", sink),
+                "default_sink": audio.default("sink"), "default_source": audio.default("source")}
+
+    def apply_lights(self) -> None:
+        try:
+            self.phone.set_presence(self.lights.get("presence", "off"))
+            self.phone.set_message_led(bool(self.lights.get("message", False)))
+        except (CX300Error, ValueError) as e:
+            log(f"  lights: {e}")
 
     def apply_audio(self) -> None:
         """Mic is live only when off hook and not muted; speaker only when off hook."""
@@ -170,6 +275,8 @@ class Daemon:
 
     def handle(self, ev) -> None:
         log(f"[{ev.name}]" + (f"  raw={ev.raw.hex(' ')}" if DEBUG else ""))
+        if self.panel:
+            self.panel.broadcast("event", name=ev.name, command=str(self.keys.get(ev.name) or ""))
         if ev.name in ("active_on", "active_off", "mute_on", "mute_off"):
             self.apply_audio()
         if ev.name in ("active_on", "active_off"):
@@ -187,7 +294,16 @@ class Daemon:
                     f"start report: {raw.hex(' ') if raw else 'none'})")
                 self._applied = None                      # set everything once on connect
                 self.apply_audio()
+                self.apply_lights()
                 self.show_state()
+                try:
+                    i = self.phone.info()
+                    self.info = {k: i[k] for k in ("product", "serial", "firmware")}
+                    self.info["powered_on_at"] = time.time() - i["uptime"]
+                except Exception:  # noqa: BLE001
+                    pass
+                if self.panel:
+                    self.panel.broadcast("connected")
                 for ev in self.phone.events():
                     self.handle(ev)
             except DeviceNotFound:
@@ -195,6 +311,8 @@ class Daemon:
                 continue
             except CX300Error as e:
                 log(f"Connection lost: {e}")
+                if self.panel:
+                    self.panel.broadcast("disconnected")
             finally:
                 self.phone.close()
             # Phone gone: treat as on hook so nothing stays live.

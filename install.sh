@@ -34,6 +34,19 @@ RestartSec=3
 WantedBy=default.target
 UNIT
 
+# menu entry for the control panel
+mkdir -p "$HOME/.local/share/applications"
+cat > "$HOME/.local/share/applications/cx300-panel.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=CX300 panel
+Comment=Key mappings, lights and live status of the Polycom CX300
+Exec=$BIN/cx300 panel
+Icon=phone
+Terminal=false
+Categories=Utility;Settings;
+DESKTOP
+
 echo "4/4 starting..."
 systemctl --user daemon-reload
 systemctl --user enable cx300d.service
@@ -42,4 +55,5 @@ echo
 echo "Done."
 echo "  Config:  ~/.config/cx300/config.toml  (then: systemctl --user restart cx300d)"
 echo "  Logs:    tail -f ~/.local/state/cx300/cx300d.log"
+echo "  Panel:   cx300 panel   (or 'CX300 panel' in your app menu)"
 echo "  Test:    $BIN/cx300 monitor"
