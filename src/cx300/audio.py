@@ -133,8 +133,18 @@ def streams() -> list[dict]:
     return out
 
 
-def move_stream(index: str, sink: str) -> None:
-    _out(["pactl", "move-sink-input", str(index), sink])
+def move_stream(index: str, sink: str) -> str | None:
+    """Move a program's sound to another sink. Returns None when it moved, else pactl's
+    error: a stream its program pinned to a device (PA_STREAM_DONT_MOVE, as Firefox does
+    for some of its streams) can't be moved and gives "Invalid argument"."""
+    try:
+        r = subprocess.run(["pactl", "move-sink-input", str(index), sink],
+                           capture_output=True, text=True, timeout=5, env=_ENV)
+    except Exception as e:  # noqa: BLE001
+        return str(e)
+    if r.returncode == 0:
+        return None
+    return (r.stderr or r.stdout).strip().removeprefix("Failure: ") or f"exit code {r.returncode}"
 
 
 def card_present() -> bool:

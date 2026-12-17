@@ -254,6 +254,9 @@ written text does not show).
   move the sound of matching programs or tab titles to the phone while it's in use, and back
   when you hang up. Other tabs of the same browser stay on the computer. `[]` turns it off;
   the control panel has the same setting under Audio.
+  A program can pin a stream to one device (PulseAudio's DONT_MOVE flag; Firefox does this
+  for some of its streams). Such a stream can't be moved: the log then says
+  `can't be moved ... Invalid argument` once for that stream, and the daemon leaves it alone.
 - **Protocol:** see `src/cx300/protocol.py`. Key codes were measured on a real CX300 R2;
   display and LED commands are based on earlier community reverse engineering
   (a GitHub gist by probonopd).

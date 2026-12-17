@@ -259,10 +259,22 @@ class Daemon:
                 want = home
             else:
                 continue
-            if want and s["sink"] != want:
-                audio.move_stream(s["index"], want)
-                log(f"  sound of {s['app']} \"{s['name'][:40]}\" -> "
-                    f"{'the phone' if want == sink else want}")
+            if not want or s["sink"] == want:
+                continue
+            stuck = getattr(self, "_unmovable", None)
+            if stuck is None:
+                stuck = self._unmovable = set()
+            if s["index"] in stuck:           # pinned: it will never move, don't retry
+                continue
+            where = "the phone" if want == sink else want
+            err = audio.move_stream(s["index"], want)
+            if err is None:
+                log(f"  sound of {s['app']} \"{s['name'][:40]}\" -> {where}")
+            else:
+                stuck.add(s["index"])
+                log(f"  sound of {s['app']} \"{s['name'][:40]}\" (stream #{s['index']}) can't be "
+                    f"moved to {where}: {err}. The program pinned it to {s['sink']}; "
+                    f"it chose that device itself")
 
     def _route_worker(self) -> None:
         while True:

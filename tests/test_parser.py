@@ -243,8 +243,10 @@ class RoutingTests(unittest.TestCase):
         self.audio = audio
         out = lambda cmd: self.SINKS if cmd[:4] == ["pactl", "list", "short", "sinks"] else (
             self.INPUTS if cmd[:3] == ["pactl", "list", "sink-inputs"] else "")
+        from cx300 import daemon
         self.p = [mock.patch.object(audio, "_out", out),
-                  mock.patch.object(audio, "default", lambda kind: "alsa_output.pci-0000_00_1b.0.analog-stereo")]
+                  mock.patch.object(audio, "default", lambda kind: "alsa_output.pci-0000_00_1b.0.analog-stereo"),
+                  mock.patch.object(daemon, "log", lambda msg: None)]   # keep the real log clean
         for p in self.p:
             p.start()
         self.moves = []
@@ -281,6 +283,25 @@ class RoutingTests(unittest.TestCase):
         d.phone.active = False
         route(d)
         self.assertEqual(self.moves, [("1310", "alsa_output.pci-0000_00_1b.0.analog-stereo")])
+
+    def test_pinned_stream_logged_once_and_not_retried(self):
+        """A stream its program pinned to a device (DONT_MOVE) is reported once, not retried."""
+        from unittest import mock
+        from cx300 import daemon
+        tries, lines = [], []
+        def move(i, s):
+            tries.append((i, s))
+            return "Invalid argument" if i == "1302" else None
+        with mock.patch.object(self.audio, "move_stream", move), \
+                mock.patch.object(daemon, "log", lines.append):
+            route, d = self._daemon()
+            route(d)
+            route(d)
+        self.assertEqual(tries.count(("1302", "cx300_uit")), 1)
+        stuck = [l for l in lines if "can't be moved" in l]
+        self.assertEqual(len(stuck), 1)
+        self.assertIn("Invalid argument", stuck[0])
+        self.assertFalse(any("-> the phone" in l for l in lines))
 
     def test_off_when_list_empty(self):
         route, d = self._daemon()
