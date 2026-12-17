@@ -240,7 +240,9 @@ written text does not show).
 - **Permissions:** without the udev rule you need `sudo`. `cx300 install-udev` prints the rule.
 - **PulseAudio not picking up the phone:** some setups don't hot-plug USB audio. `audio.ensure()`
   (and the daemon) then load it with `module-alsa-sink` / `module-alsa-source`, without
-  making it the system default.
+  making it the system default. The sound settings then show "Polycom CX300" as an output
+  and an input, while the phone's card (profile list) says "Off" or disabled: that is
+  expected, the two can't use the device at the same time. Don't switch that profile on.
 - **System audio stays separate:** the daemon mutes the phone while it's idle, so the phone
   must not be the system's default speaker or microphone, or all sound would go quiet. With
   `keep_system_default = true` (the default) the daemon moves the default to another device

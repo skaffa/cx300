@@ -52,20 +52,30 @@ def find(kind: str) -> str | None:
 
 def ensure(auto_load: bool = True) -> tuple[str | None, str | None]:
     """Return (source, sink). If missing and auto_load, add them via module-alsa-*
-    (needed on PulseAudio setups that don't hot-plug USB audio)."""
+    (needed on PulseAudio setups that don't hot-plug USB audio). They then show up as
+    "Polycom CX300" in the sound settings; the phone's own card entry there stays "Off",
+    because these modules use the device instead (both can't have it at once)."""
     src, sink = find("sources"), find("sinks")
     if auto_load and not sink:
         before = default("sink")
-        _out(["pactl", "load-module", "module-alsa-sink",
-              "device=plughw:CARD=CX300", "sink_name=cx300_uit"])
+        _out(["pactl", "load-module", "module-alsa-sink", "device=plughw:CARD=CX300",
+              "sink_name=cx300_uit", "sink_properties=device.description='Polycom CX300'"])
         sink = find("sinks")
+        if not sink:                                     # older servers: without the name
+            _out(["pactl", "load-module", "module-alsa-sink",
+                  "device=plughw:CARD=CX300", "sink_name=cx300_uit"])
+            sink = find("sinks")
         if before and default("sink") != before:       # don't take over the system default
             _out(["pactl", "set-default-sink", before])
     if auto_load and not src:
         before = default("source")
-        _out(["pactl", "load-module", "module-alsa-source",
-              "device=plughw:CARD=CX300", "source_name=cx300_in"])
+        _out(["pactl", "load-module", "module-alsa-source", "device=plughw:CARD=CX300",
+              "source_name=cx300_in", "source_properties=device.description='Polycom CX300'"])
         src = find("sources")
+        if not src:
+            _out(["pactl", "load-module", "module-alsa-source",
+                  "device=plughw:CARD=CX300", "source_name=cx300_in"])
+            src = find("sources")
         if before and default("source") != before:
             _out(["pactl", "set-default-source", before])
     return src, sink
