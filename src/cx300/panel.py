@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlparse
 
 from . import protocol as P
-from .device import CX300Error
+from .device import CX300Error, describe_devices
 from .languages import get_languages
 from ._panel_page import PAGE
 
@@ -76,6 +76,9 @@ class Panel:
             "presence": d.lights.get("presence", "off"),
             "message_led": bool(d.lights.get("message", False)),
             "language": ph.language,
+            "phones": describe_devices(),
+            "phone_path": ph.path if ph.is_open else None,
+            "phone_choice": d.device.get("path", "auto"),
             "info": d.info,
             "audio": d.audio_state(),
             "config": {
@@ -129,6 +132,28 @@ class Panel:
                     return {"ok": False, "error": "The phone can only be the system default with "
                             "'Keep the phone off the system default devices' switched off."}
                 audio.set_default(which, a["name"])
+            elif kind == "select_phone":
+                path = str(a.get("path") or "auto")
+                d.device["path"] = path
+                d.save_config()
+                ph.requested_path = None if path == "auto" else path
+                ph.close()                     # the daemon reconnects to the chosen phone
+            elif kind == "phone_audio":
+                which = a["kind"]              # "sink" or "source"
+                if which not in ("sink", "source"):
+                    raise ValueError("kind must be sink or source")
+                d.audio[which] = str(a.get("name") or "auto")
+                d.save_config()
+                d._applied = None
+                d.apply_audio()
+            elif kind == "reload_audio":
+                from . import audio
+                src, sink = audio.reload()
+                d._applied = None
+                d.apply_audio()
+                if not (src and sink):
+                    return {"ok": False, "error": "The phone's sound card wasn't found. Is it plugged "
+                            "in? (check: cat /proc/asound/cards)"}
             elif kind == "test_command":
                 from .daemon import run_cmd
                 run_cmd(a.get("command"))

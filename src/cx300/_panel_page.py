@@ -220,6 +220,16 @@ pre.log { max-height: 260px; overflow: auto; background: #f4f5f6; padding: 10px;
     <section class="sheet">
       <h2>Phone</h2>
       <div class="two">
+        <label for="phone-sel"><strong>Phone</strong></label>
+        <select id="phone-sel"></select>
+        <label for="spk-sel"><strong>Phone speaker in the sound server</strong></label>
+        <select id="spk-sel"></select>
+        <label for="mic-sel"><strong>Phone microphone in the sound server</strong></label>
+        <select id="mic-sel"></select>
+      </div>
+      <div class="actions"><button id="reload-audio">Reconnect phone audio</button></div>
+      <p class="hint" id="card-hint"></p>
+      <div class="two">
         <strong>Language of the phone's own screens</strong>
         <select id="lang"></select>
       </div>
@@ -358,6 +368,12 @@ function render(s) {
     <dt>Phone speaker</dt><dd>${a.sink ? (a.speaker_muted ? "muted" : "live") : "not found"}</dd>`;
   fillDevices($("out-dev"), a.sinks || [], a.default_sink, s.config.audio.keep_system_default);
   fillDevices($("in-dev"), a.sources || [], a.default_source, s.config.audio.keep_system_default);
+  fillSelect($("phone-sel"), [["auto", "Automatic (first phone found)"],
+    ...s.phones.map(p => [p.path, `${p.product || "CX300"} ${p.serial ? "#" + p.serial : ""} (${p.path})`])], s.phone_choice);
+  fillSelect($("spk-sel"), [["auto", "Automatic"], ...(a.sinks || []).map(d => [d.name, d.description || d.name])], a.phone_sink);
+  fillSelect($("mic-sel"), [["auto", "Automatic"], ...(a.sources || []).map(d => [d.name, d.description || d.name])], a.phone_source);
+  $("card-hint").textContent = a.card ? (a.sink && a.source ? "" : "The sound card is there, but not in the sound server yet: press Reconnect phone audio.")
+    : "The computer doesn't see the phone's sound card. Check the USB cable.";
   const i = s.info || {};
   const since = i.powered_on_at ? new Date(i.powered_on_at * 1000).toLocaleString() : "?";
   $("info").innerHTML = `<dt>Phone</dt><dd>${i.product || "?"}</dd><dt>Serial</dt><dd>${i.serial || "?"}</dd>
@@ -403,6 +419,16 @@ function fillDevices(sel, devs, current, keepOff) {
   if (!devs.some(d => d.name === current)) {
     const o = document.createElement("option"); o.value = current; o.textContent = current || "?"; sel.prepend(o);
   }
+  sel.value = current;
+}
+
+function fillSelect(sel, items, current) {
+  if (document.activeElement === sel) return;
+  const sig = JSON.stringify([items, current]);
+  if (sel.dataset.sig === sig) return;
+  sel.dataset.sig = sig; sel.innerHTML = "";
+  items.forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); });
+  if (!items.some(([v]) => v === current)) { const o = document.createElement("option"); o.value = o.textContent = current; sel.appendChild(o); }
   sel.value = current;
 }
 
@@ -459,6 +485,10 @@ $("msg-led").onchange = e => act({action: "message_led", on: e.target.checked});
   control: $("a-control").checked, mute_sink_on_hook: $("a-hook").checked, keep_system_default: $("a-default").checked}}}));
 $("out-dev").onchange = e => act({action: "set_default", kind: "sink", name: e.target.value});
 $("in-dev").onchange = e => act({action: "set_default", kind: "source", name: e.target.value});
+$("phone-sel").onchange = e => act({action: "select_phone", path: e.target.value});
+$("spk-sel").onchange = e => act({action: "phone_audio", kind: "sink", name: e.target.value});
+$("mic-sel").onchange = e => act({action: "phone_audio", kind: "source", name: e.target.value});
+$("reload-audio").onclick = () => act({action: "reload_audio"}).then(r => { if (r.ok) feed(`<time>${new Date().toLocaleTimeString()}</time>Phone audio reconnected`); });
 $("lang").onchange = e => act({action: "language", code: e.target.value}).then(r => {
   if (r.used && r.used !== e.target.value) banner(`The phone uses ${r.used} for ${e.target.value}.`); });
 $("mute-btn").onclick = () => act({action: "mute", on: !(S && S.muted)});

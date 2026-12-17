@@ -23,6 +23,7 @@ DEFAULT_CONFIG = """\
 # cx300d settings. Commands run as if you typed them in a terminal.
 
 [device]
+path = "auto"             # "auto" = first CX300 found, or e.g. "/dev/hidraw6"
 heartbeat = true          # keeps Speaker/Headset, display and LEDs working
 heartbeat_interval = 15
 language = "en"           # phone's own screens: en, de, fr, es, nl, it, pl, ja, ... (see README)
@@ -163,7 +164,9 @@ class Daemon:
         self.lights = cfg.setdefault("lights", {})
         self.device = d = cfg.setdefault("device", {})
         self.info: dict = {}
-        self.phone = CX300(heartbeat=d.get("heartbeat", True),
+        path = d.get("path", "auto")
+        self.phone = CX300(path=None if path in ("", "auto") else path,
+                           heartbeat=d.get("heartbeat", True),
                            heartbeat_interval=float(d.get("heartbeat_interval", 15)),
                            language=d.get("language", "en"))
         self.panel = None
@@ -215,7 +218,10 @@ class Daemon:
         return {"source": src, "sink": sink,
                 "mic_muted": muted("source", src), "speaker_muted": muted("sink", sink),
                 "default_sink": audio.default("sink"), "default_source": audio.default("source"),
-                "sinks": audio.devices("sinks"), "sources": audio.devices("sources")}
+                "sinks": audio.devices("sinks"), "sources": audio.devices("sources"),
+                "card": audio.card_present(),
+                "phone_sink": self.audio.get("sink", "auto"),
+                "phone_source": self.audio.get("source", "auto")}
 
     def apply_lights(self) -> None:
         try:

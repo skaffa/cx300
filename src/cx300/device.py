@@ -8,6 +8,7 @@ import select
 import threading
 import time
 from collections import defaultdict
+from pathlib import Path
 from typing import Callable, Iterator
 
 from . import protocol as P
@@ -40,6 +41,22 @@ def find_devices() -> list[str]:
     return found
 
 
+def describe_devices() -> list[dict]:
+    """Connected CX300 phones with their USB details: [{path, product, serial}]."""
+    out = []
+    for path in find_devices():
+        d = (Path("/sys/class/hidraw") / os.path.basename(path) / "device").resolve()
+        while d != d.parent and not (d / "idVendor").exists():
+            d = d.parent
+        def attr(n: str) -> str:
+            try:
+                return (d / n).read_text().strip()
+            except OSError:
+                return ""
+        out.append({"path": path, "product": attr("product"), "serial": attr("serial")})
+    return out
+
+
 def _ioc_set_feature(length: int) -> int:
     return (3 << 30) | (length << 16) | (ord("H") << 8) | 0x06   # HIDIOCSFEATURE
 
@@ -64,7 +81,8 @@ class CX300:
     def __init__(self, path: str | None = None, heartbeat: bool = True,
                  heartbeat_interval: float = P.HEARTBEAT_INTERVAL, write_pause: float = 0.0,
                  language: "str | int" = "en"):
-        self.path = path
+        self.path = path                 # the device in use (set by open)
+        self.requested_path = path       # None = pick the first CX300 found, at every open
         self.language = language       # language of the phone's own screens, see languages.py
         self.heartbeat_enabled = heartbeat
         self.heartbeat_interval = heartbeat_interval
@@ -85,11 +103,13 @@ class CX300:
     def open(self) -> "CX300":
         if self._fd is not None:
             return self
-        path = self.path or next(iter(find_devices()), None)
+        path = self.requested_path or next(iter(find_devices()), None)
         if not path:
             raise DeviceNotFound("No Polycom CX300 found (is it plugged in?)")
         try:
             self._fd = os.open(path, os.O_RDWR | os.O_NONBLOCK)
+        except FileNotFoundError as e:
+            raise DeviceNotFound(f"{path} doesn't exist (unplugged?)") from e
         except PermissionError as e:
             raise CX300Error(f"No read/write permission on {path}. Install the udev rule: "
                              "run `cx300 install-udev` (or `bash install.sh`). Quick fix until "

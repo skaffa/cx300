@@ -107,6 +107,24 @@ def ensure(auto_load: bool = True) -> tuple[str | None, str | None]:
     return src, sink
 
 
+def card_present() -> bool:
+    """Does ALSA see the phone's sound card?"""
+    try:
+        return "CX300" in open("/proc/asound/cards").read()
+    except OSError:
+        return False
+
+
+def reload() -> tuple[str | None, str | None]:
+    """Remove the phone's module-alsa-sink/source and add them again (fixes a stuck or
+    missing phone in the sound server). Returns (source, sink)."""
+    for line in _out(["pactl", "list", "short", "modules"]).splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 3 and "CARD=CX300" in parts[2] and parts[1].startswith("module-alsa-"):
+            _out(["pactl", "unload-module", parts[0]])
+    return ensure(True)
+
+
 def set_mute(source: str | None, sink: str | None, mic_off: bool, speaker_off: bool | None) -> None:
     if source:
         _out(["pactl", "set-source-mute", source, "1" if mic_off else "0"])
