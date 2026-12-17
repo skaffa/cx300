@@ -120,6 +120,15 @@ class Panel:
                 used = ph.set_language(a["code"])
                 d.save_config()
                 return {"ok": True, "used": used}
+            elif kind == "set_default":
+                which = a["kind"]
+                if which not in ("sink", "source"):
+                    raise ValueError("kind must be sink or source")
+                from . import audio
+                if audio._is_cx300(a["name"]) and d.audio.get("keep_system_default", True):
+                    return {"ok": False, "error": "The phone can only be the system default with "
+                            "'Keep the phone off the system default devices' switched off."}
+                audio.set_default(which, a["name"])
             elif kind == "test_command":
                 from .daemon import run_cmd
                 run_cmd(a.get("command"))

@@ -214,7 +214,8 @@ class Daemon:
             return "yes" in audio._out(["pactl", f"get-{kind}-mute", name])
         return {"source": src, "sink": sink,
                 "mic_muted": muted("source", src), "speaker_muted": muted("sink", sink),
-                "default_sink": audio.default("sink"), "default_source": audio.default("source")}
+                "default_sink": audio.default("sink"), "default_source": audio.default("source"),
+                "sinks": audio.devices("sinks"), "sources": audio.devices("sources")}
 
     def apply_lights(self) -> None:
         try:

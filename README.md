@@ -67,7 +67,8 @@ Use `"*"` with `phone.on()` to receive every event.
 `cx300 panel` (or "CX300 panel" in the app menu) opens a page in your browser, served by
 the daemon on 127.0.0.1:8300. It shows the phone live (display, presence light, mute,
 microphone in use, volume) and lets you set the key mappings on a keypad, the display
-texts, the lights, the language and the audio options; changes apply right away and are
+texts, the lights, the language, the audio options and the computer's default output and
+input device; changes apply right away and are
 saved to `config.toml`. Every API call needs a key that the daemon writes to
 `~/.config/cx300/panel.token` at start-up, so other web pages can't change your mappings.
 Turn it off with `[panel] enabled = false`.

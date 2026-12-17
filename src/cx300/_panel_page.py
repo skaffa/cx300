@@ -207,6 +207,13 @@ pre.log { max-height: 260px; overflow: auto; background: #f4f5f6; padding: 10px;
       <label class="tog"><input type="checkbox" id="a-control"> <span>Let the daemon mute the phone while it's idle</span></label>
       <label class="tog"><input type="checkbox" id="a-hook"> <span>Also mute the phone's speaker while idle</span></label>
       <label class="tog"><input type="checkbox" id="a-default"> <span>Keep the phone off the system default devices</span></label>
+      <div class="two" style="margin-top:12px">
+        <label for="out-dev"><strong>System output</strong></label>
+        <select id="out-dev"></select>
+        <label for="in-dev"><strong>System input</strong></label>
+        <select id="in-dev"></select>
+      </div>
+      <p class="hint">Where everything else on the computer plays and records. Apps like Discord can still use the phone when you pick it there.</p>
       <dl id="audio-now"></dl>
     </section>
 
@@ -347,9 +354,10 @@ function render(s) {
   document.querySelectorAll(".swatch").forEach(b => b.setAttribute("aria-pressed", b.dataset.name === s.presence));
   $("msg-led").checked = s.message_led;
   const a = s.audio;
-  $("audio-now").innerHTML = `<dt>Microphone</dt><dd>${a.source ? (a.mic_muted ? "muted" : "live") : "not found"}</dd>
-    <dt>Speaker</dt><dd>${a.sink ? (a.speaker_muted ? "muted" : "live") : "not found"}</dd>
-    <dt>System output</dt><dd>${a.default_sink || "?"}</dd><dt>System input</dt><dd>${a.default_source || "?"}</dd>`;
+  $("audio-now").innerHTML = `<dt>Phone microphone</dt><dd>${a.source ? (a.mic_muted ? "muted" : "live") : "not found"}</dd>
+    <dt>Phone speaker</dt><dd>${a.sink ? (a.speaker_muted ? "muted" : "live") : "not found"}</dd>`;
+  fillDevices($("out-dev"), a.sinks || [], a.default_sink, s.config.audio.keep_system_default);
+  fillDevices($("in-dev"), a.sources || [], a.default_source, s.config.audio.keep_system_default);
   const i = s.info || {};
   const since = i.powered_on_at ? new Date(i.powered_on_at * 1000).toLocaleString() : "?";
   $("info").innerHTML = `<dt>Phone</dt><dd>${i.product || "?"}</dd><dt>Serial</dt><dd>${i.serial || "?"}</dd>
@@ -378,6 +386,24 @@ function render(s) {
     sel.value = s.language;
     render(s);
   }
+}
+
+function fillDevices(sel, devs, current, keepOff) {
+  if (document.activeElement === sel) return;        // don't redraw while someone picks
+  const sig = JSON.stringify([devs, current, keepOff]);
+  if (sel.dataset.sig === sig) return;
+  sel.dataset.sig = sig; sel.innerHTML = "";
+  devs.forEach(d => {
+    const o = document.createElement("option");
+    o.value = d.name;
+    o.textContent = (d.description || d.name) + (d.phone ? " (the phone)" : "");
+    o.disabled = d.phone && keepOff;
+    sel.appendChild(o);
+  });
+  if (!devs.some(d => d.name === current)) {
+    const o = document.createElement("option"); o.value = current; o.textContent = current || "?"; sel.prepend(o);
+  }
+  sel.value = current;
 }
 
 let pending = null;
@@ -431,6 +457,8 @@ $("restore").onclick = () => act({action: "restore_display"});
 $("msg-led").onchange = e => act({action: "message_led", on: e.target.checked});
 ["a-control", "a-hook", "a-default"].forEach(id => $(id).onchange = () => act({action: "save", config: {audio: {
   control: $("a-control").checked, mute_sink_on_hook: $("a-hook").checked, keep_system_default: $("a-default").checked}}}));
+$("out-dev").onchange = e => act({action: "set_default", kind: "sink", name: e.target.value});
+$("in-dev").onchange = e => act({action: "set_default", kind: "source", name: e.target.value});
 $("lang").onchange = e => act({action: "language", code: e.target.value}).then(r => {
   if (r.used && r.used !== e.target.value) banner(`The phone uses ${r.used} for ${e.target.value}.`); });
 $("mute-btn").onclick = () => act({action: "mute", on: !(S && S.muted)});

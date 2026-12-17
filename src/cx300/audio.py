@@ -1,12 +1,15 @@
 """Find and mute the CX300 in PulseAudio / PipeWire (pactl works on both)."""
 from __future__ import annotations
 
+import os
 import subprocess
+
+_ENV = {**os.environ, "LC_ALL": "C"}     # pactl output in English, whatever the locale
 
 
 def _out(cmd: list[str]) -> str:
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=5).stdout
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=5, env=_ENV).stdout
     except Exception:  # noqa: BLE001
         return ""
 
@@ -23,6 +26,29 @@ def _names(kind: str) -> list[str]:
         if len(parts) >= 2 and not parts[1].endswith(".monitor"):
             out.append(parts[1])
     return out
+
+
+def devices(kind: str) -> list[dict]:
+    """kind = 'sinks' or 'sources': [{name, description, phone}], without monitors."""
+    out, cur = [], None
+    for line in _out(["pactl", "list", kind]).splitlines():
+        t = line.strip()
+        if t.startswith(("Sink #", "Source #")):
+            cur = {"name": "", "description": ""}
+            out.append(cur)
+        elif cur is not None and t.startswith("Name:"):
+            cur["name"] = t[5:].strip()
+        elif cur is not None and t.startswith("Description:"):
+            cur["description"] = t[12:].strip()
+    devs = [d for d in out if d["name"] and not d["name"].endswith(".monitor")]
+    for d in devs:
+        d["phone"] = _is_cx300(d["name"])
+    return devs
+
+
+def set_default(kind: str, name: str) -> None:
+    """kind = 'sink' or 'source'."""
+    _out(["pactl", f"set-default-{kind}", name])
 
 
 def default(kind: str) -> str:
