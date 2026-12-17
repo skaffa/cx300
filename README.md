@@ -86,10 +86,34 @@ in the panel's **Actions** tab, then pick one for a key under **Keys** (tap, or 
 | Flow | wait N ms; run another action; if a variable is / is not / is more than / is less than a value, then … otherwise … |
 | Variables | set a variable; switch an on/off variable; add to a number |
 
-Variables are on/off switches, numbers or texts (`[variables]` in the config holds their
-starting values; the current values survive restarts in
-`~/.local/state/cx300/variables.json`). Display texts, notifications and commands can show
-them as `{name}`, next to `{device}`. The panel shows and changes the current values live.
+Display texts (also the idle and in-use texts), notifications, commands and "open" steps
+fill in `{name}` with a value. The panel's **Variables** tab lists them all with their
+current value, and every text field has a `{ }` button to pick one. Texts on the display
+that use a value are kept up to date every second (`{time}`, `{call_time}`, `{song}` …).
+
+Built in (days and months follow the phone's language):
+
+| Group | Values |
+|---|---|
+| Time and date | `{time}` time, 14:05; `{time_s}` time with seconds, 14:05:09; `{date}` date, 17-12; `{date_long}` date, 17-12-2026; `{weekday}` day of the week, short; `{weekday_long}` day of the week; `{day}` day of the month; `{month}` month name; `{month_num}` month number; `{year}` year; `{week}` week number |
+| Phone | `{device}` handset, Speaker or Headset (empty when idle); `{state}` idle or In use; `{muted}` phone mute on/off; `{mic}` a program uses the phone's microphone: on/off; `{phone_volume}` volume of the handset/speaker; `{presence}` colour of the presence light; `{message}` red light on key 1: on/off |
+| Calls | `{call_time}` how long the current call lasts, 3:07 (empty when idle); `{call_start}` when the current call began, 14:02; `{last_call}` how long the previous call lasted; `{calls_today}` calls today (handset, speaker or headset used) |
+| Computer | `{hostname}` the computer's name; `{user}` your user name; `{uptime}` how long the computer is on, 3h 12m; `{cpu}` processor use; `{load}` load average (1 minute); `{memory}` memory in use; `{memory_free}` memory free; `{disk}` home disk in use; `{battery}` battery charge (empty without a battery); `{charging}` battery charging: on/off; `{ip}` the computer's network address |
+| Sound | `{volume}` system volume; `{sound_muted}` system sound muted: on/off; `{output}` where the computer plays sound |
+| Now playing | `{song}` title of what plays now; `{artist}` artist; `{player}` which player (Firefox, Spotify, …); `{playing}` something is playing: on/off |
+
+Your own variables are on/off switches, numbers or texts (`[variables]` in the config holds
+their starting values; the current values survive restarts in
+`~/.local/state/cx300/variables.json`). A **command variable** shows the output of a command,
+run again every N seconds:
+
+```toml
+[command_variables]
+weather = { command = "curl -s 'wttr.in/?format=%t'", every = 600 }
+```
+
+An "if" step can test your variables and the built-in values: `{playing} is on`,
+`{phone_volume} is more than 50` (numbers are read from texts like `80%`).
 
 ```toml
 [variables]

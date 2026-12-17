@@ -94,6 +94,9 @@ class Panel:
             "actions": d.cfg.get("actions", {}),
             "variables": {"defaults": d.cfg.get("variables", {}), "values": dict(d.actions.values)},
             "steps": A.STEPS,
+            "builtins": d.values.listing(),
+            "command_variables": {n: {**spec, "value": d.values.command(n)}
+                                  for n, spec in d.cfg.get("command_variables", {}).items()},
             "presence_names": [n for n in P.PRESENCE],
             "languages": get_languages(),
         }
@@ -165,6 +168,11 @@ class Panel:
                     return {"ok": False, "error": f"no action called {a.get('id')!r} (save it first)"}
             elif kind == "run_steps":           # try an action before saving it
                 d.actions.run_steps(A.clean_steps(a.get("steps", [])), str(a.get("name") or "test"))
+            elif kind == "refresh_variable":
+                d.values.forget(str(a.get("name", "")))
+                return {"ok": True, "value": d.values.command(str(a.get("name", "")))}
+            elif kind == "preview":              # fill {name}s for the panel's previews
+                return {"ok": True, "texts": [d.actions.fill(str(t)) for t in a.get("texts", [])][:20]}
             elif kind == "set_variable":
                 d.actions.set(str(a.get("name", "")), a.get("value"))
             elif kind == "save":

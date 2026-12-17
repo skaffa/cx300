@@ -21,6 +21,7 @@ from pathlib import Path
 
 from . import audio
 from . import actions as A
+from . import variables as V
 from .device import CX300, CX300Error, DeviceNotFound
 
 DEFAULT_CONFIG = """\
@@ -158,7 +159,7 @@ def dump_config(cfg: dict) -> str:
     """Write the config back as TOML (used by the control panel)."""
     out = ["# cx300d settings, last saved by the control panel.",
            "# Commands run as if you typed them in a terminal; shell syntax runs via `sh -c`.", ""]
-    order = ["device", "audio", "display", "lights", "panel", "keys", "variables", "actions"]
+    order = ["device", "audio", "display", "lights", "panel", "keys", "variables", "command_variables", "actions"]
     for section in order + [k for k in cfg if k not in order]:
         values = cfg.get(section)
         if not isinstance(values, dict):
@@ -204,10 +205,16 @@ class Daemon:
         try:
             cfg["actions"] = A.clean_actions(cfg.get("actions", {}))
             cfg["variables"] = A.clean_variables(cfg.get("variables", {}))
+            cfg["command_variables"] = A.clean_command_variables(cfg.get("command_variables", {}),
+                                                                 cfg["variables"])
         except ValueError as e:
             log(f"Config: actions/variables ignored: {e}")
-            cfg["actions"], cfg["variables"] = {}, {}
+            cfg["actions"], cfg["variables"], cfg["command_variables"] = {}, {}, {}
+        self.calls = {"start": None, "last": "", "today": 0, "day": time.strftime("%Y-%m-%d")}
+        self._shown: tuple | None = None
+        self.values = V.Values(self, log)
         self.actions = A.Actions(self, log)
+        threading.Thread(target=self._display_ticker, daemon=True).start()
         path = d.get("path", "auto")
         self.phone = CX300(path=None if path in ("", "auto") else path,
                            heartbeat=d.get("heartbeat", True),
@@ -263,6 +270,10 @@ class Daemon:
         if "variables" in new:
             self.cfg["variables"] = A.clean_variables(new["variables"])
             self.actions.sync_defaults()
+        if "command_variables" in new:
+            self.cfg["command_variables"] = A.clean_command_variables(new["command_variables"],
+                                                                      self.cfg.get("variables", {}))
+            self.values.forget()
         if "actions" in new:
             self.cfg["actions"] = A.clean_actions(new["actions"])
         self.save_config()
@@ -422,15 +433,47 @@ class Daemon:
             audio.set_mute(src, sink, False, False)
             log("  audio restored: mic and speaker unmuted")
 
-    def show_state(self) -> None:
-        self.actions.custom_display = False
+    def show_state(self, only_if_changed: bool = False) -> None:
+        if not only_if_changed:
+            self.actions.custom_display = False
         lines = self.disp.get("active" if self.phone.active else "idle")
         if lines and any(lines) and self.phone.is_open:
             try:
-                lines = [self.actions.fill(l) for l in lines]
-                self.phone.display(*(lines + ["", ""])[:2])
+                lines = tuple((list(self.actions.fill(l) for l in lines) + ["", ""])[:2])
+                if only_if_changed and lines == self._shown:
+                    return
+                self.phone.display(*lines)
+                self._shown = lines
             except CX300Error:
                 pass
+
+    def _display_ticker(self) -> None:
+        """Keep texts with live values ({time}, {call_time}, {song}, …) up to date."""
+        while True:
+            time.sleep(1)
+            try:
+                lines = self.disp.get("active" if self.phone.active else "idle") or []
+                if (self.phone.is_open and not self.actions.custom_display
+                        and any("{" in str(l) for l in lines)):
+                    self.show_state(only_if_changed=True)
+            except Exception as e:  # noqa: BLE001
+                log(f"  display refresh failed: {e}")
+                time.sleep(10)
+
+    def calls_today(self) -> int:
+        today = time.strftime("%Y-%m-%d")
+        if self.calls["day"] != today:
+            self.calls.update(day=today, today=0)
+        return self.calls["today"]
+
+    def _count_call(self, name: str) -> None:
+        if name == "active_on" and not self.calls["start"]:
+            self.calls_today()
+            self.calls["start"] = time.time()
+            self.calls["today"] += 1
+        elif name == "active_off" and self.calls["start"]:
+            self.calls["last"] = V.mmss(time.time() - self.calls["start"])
+            self.calls["start"] = None
 
     def on_variables_changed(self) -> None:
         """A variable changed: tell the panel, and redraw texts that show variables."""
@@ -473,6 +516,8 @@ class Daemon:
         if self.panel:
             self.panel.broadcast("event", name=ev.name,
                                  command="" if wait else str(self.keys.get(ev.name) or ""))
+        if ev.name in ("active_on", "active_off"):
+            self._count_call(ev.name)
         if ev.name in ("active_on", "active_off", "mute_on", "mute_off"):
             self.apply_audio()
         if ev.name in ("active_on", "active_off"):

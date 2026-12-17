@@ -294,6 +294,39 @@ select.add { width: auto; justify-self: start; border-style: dashed; background-
 .bind { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr); gap: 8px; }
 .bind.solo { grid-template-columns: minmax(150px, 1fr); }
 
+/* ---- variables ---- */
+.vrow { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.vname { height: auto; padding: 2px 0; border: 0; background: none; font: 12.5px var(--mono); color: var(--text); text-align: left; justify-self: start; }
+.vname:hover { background: none; color: var(--accent); }
+.vdesc { color: var(--muted); min-width: 0; }
+.vval { font: 12px var(--mono); color: var(--text); text-align: right; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vval:empty::before { content: "–"; color: var(--faint); }
+.vgroup { margin-top: 18px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.vctl { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vctl input[type=number] { width: 110px; } .vctl input[type=text] { max-width: 280px; }
+.cmdvar { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto; gap: 8px; align-items: center; min-width: 0; }
+.cmdvar .out { grid-column: 1 / -1; font: 12px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmdvar .out b { color: var(--text); font-weight: 400; }
+.var-add { display: grid; grid-template-columns: minmax(0, 200px) 160px minmax(0, 1fr) auto; gap: 8px; margin: 8px 0 4px; align-items: center; }
+.var-add #var-cmd-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; }
+.ins { position: relative; display: block; min-width: 0; }
+.ins > input { padding-right: 36px; }
+.vbtn { position: absolute; right: 3px; top: 3px; height: 26px; width: 30px; padding: 0; font: 12px var(--mono); color: var(--muted);
+  background: transparent; border-color: transparent; }
+.vbtn:hover { color: var(--accent); background: var(--raised); }
+#var-pop { position: fixed; z-index: 50; width: 320px; max-height: 360px; overflow: auto; padding: 6px; border-radius: 10px;
+  background: var(--panel); border: 1px solid var(--line-2); box-shadow: 0 16px 40px -10px rgba(0,0,0,.8); }
+#var-pop input { margin-bottom: 6px; }
+#var-pop .g { padding: 8px 8px 4px; font-size: 11px; font-weight: 600; color: var(--faint); }
+#var-pop button { width: 100%; height: auto; padding: 6px 8px; display: flex; justify-content: space-between; gap: 10px;
+  background: transparent; border-color: transparent; text-align: left; }
+#var-pop button:hover, #var-pop button.on { background: var(--raised); }
+#var-pop button code { background: none; padding: 0; }
+#var-pop button span { color: var(--faint); font: 11.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prev { margin-top: 8px; display: inline-grid; padding: 5px 10px; border-radius: 4px; min-width: 190px;
+  background: linear-gradient(180deg, #f2f5fb, #e2e7f0); color: #3b4a7a; font: 13px/1.4 "DejaVu Sans", "Noto Sans", sans-serif; }
+.prev div { white-space: pre; min-height: 1.4em; }
+
 /* ---- lights ---- */
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 18px; }
 .swatch { height: auto; display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-align: left;
@@ -335,6 +368,8 @@ select.add { width: auto; justify-self: start; border-style: dashed; background-
   .field, dl { grid-template-columns: 1fr; gap: 6px; }
   .act-layout { grid-template-columns: 1fr; gap: 8px; }
   .bind { grid-template-columns: 1fr; }
+  .vrow { grid-template-columns: 1fr auto; gap: 6px 10px; } .vrow .vdesc { grid-column: 1 / -1; order: 3; }
+  .var-add, .cmdvar { grid-template-columns: 1fr 1fr; } .var-add #var-cmd-wrap { grid-column: 1 / -1; }
   .field { padding: 12px 0; }
   dd { border-top: 0; padding-top: 0; }
   .pane-h { flex-direction: column; }
@@ -380,6 +415,7 @@ select.add { width: auto; justify-self: start; border-style: dashed; background-
       <nav class="nav" role="tablist" id="main-tabs" aria-label="Sections">
         <button role="tab" id="t-keys" aria-controls="p-keys">Keys</button>
         <button role="tab" id="t-actions" aria-controls="p-actions">Actions</button>
+        <button role="tab" id="t-vars" aria-controls="p-vars">Variables</button>
         <button role="tab" id="t-display" aria-controls="p-display">Display</button>
         <button role="tab" id="t-lights" aria-controls="p-lights">Lights</button>
         <button role="tab" id="t-audio" aria-controls="p-audio">Audio</button>
@@ -440,28 +476,49 @@ select.add { width: auto; justify-self: start; border-style: dashed; background-
             <div class="act-list">
               <div class="list-h"><h3>Actions</h3><button class="quiet" id="new-action">+ New</button></div>
               <ul id="action-list"></ul>
-              <div class="list-h"><h3>Variables</h3><button class="quiet" id="new-var">+ New</button></div>
-              <p class="hint">On/off switches, numbers or texts that steps can change, test and show on the display as <code>{name}</code>.</p>
-              <div class="var-add" id="var-add" hidden>
-                <input type="text" id="var-name" placeholder="Name, e.g. busy" aria-label="Variable name">
-                <select id="var-type" aria-label="Kind"><option value="bool">On/off</option><option value="number">Number</option><option value="text">Text</option></select>
-                <button id="var-ok">Add variable</button>
-              </div>
-              <ul id="var-list"></ul>
+              <p class="hint">Values to switch, count or show (<code>{name}</code>) live under <a href="#" id="to-vars">Variables</a>.</p>
             </div>
             <div id="action-editor"></div>
           </div>
         </div>
       </section>
 
+      <section class="pane" role="tabpanel" id="p-vars" aria-labelledby="t-vars">
+        <div class="wrap wide">
+          <div class="pane-h">
+            <div><h2>Variables</h2><p>Put <code>{name}</code> in a display text, notification or command and it's filled in with the value. Text fields have a <code>{ }</code> button to pick one; click a name here to copy it.</p></div>
+            <div class="end"><span class="saved" id="vars-saved"></span></div>
+          </div>
+          <div class="group">
+            <div class="list-h"><h3>Your variables</h3><button class="quiet" id="new-var">+ New</button></div>
+            <p class="hint">On/off switches, numbers and texts that your actions can switch, count and test. A command variable shows the output of a command, run again every so many seconds.</p>
+            <div class="var-add" id="var-add" hidden>
+              <input type="text" id="var-name" placeholder="Name, e.g. busy" aria-label="Variable name">
+              <select id="var-type" aria-label="Kind"><option value="bool">On/off</option><option value="number">Number</option><option value="text">Text</option><option value="command">From a command</option></select>
+              <div id="var-cmd-wrap" hidden><input type="text" class="cmd" id="var-cmd" placeholder="curl -s 'wttr.in/?format=%t'" aria-label="Command" spellcheck="false">
+                <input type="number" id="var-every" value="60" min="1" aria-label="Every … seconds" title="Run again every … seconds"></div>
+              <button id="var-ok">Add</button>
+            </div>
+            <div id="var-list"></div>
+          </div>
+          <div class="group">
+            <h3>Built in</h3>
+            <p class="hint">Read live by the daemon. Days and months follow the phone's language.</p>
+            <div id="builtin-list"></div>
+          </div>
+        </div>
+      </section>
+
       <section class="pane" role="tabpanel" id="p-display" aria-labelledby="t-display">
         <div class="wrap">
-          <div class="pane-h"><div><h2>Display</h2><p>What the screen shows. <code>{device}</code> becomes Handset, Speaker or Headset; <code>{name}</code> shows a variable (see Actions).</p></div></div>
+          <div class="pane-h"><div><h2>Display</h2><p>What the screen shows. <code>{device}</code> becomes Handset, Speaker or Headset; <code>{name}</code> shows a value from the Variables tab.</p></div></div>
           <div class="group">
             <div class="field"><span class="lbl">Idle</span>
-              <div class="pair"><input type="text" id="idle1" aria-label="Idle, top line" placeholder="Top line"><input type="text" id="idle2" aria-label="Idle, bottom line" placeholder="Bottom line"></div></div>
+              <div><div class="pair"><input type="text" id="idle1" aria-label="Idle, top line" placeholder="Top line"><input type="text" id="idle2" aria-label="Idle, bottom line" placeholder="Bottom line"></div>
+              <div class="prev" id="prev-idle" title="Preview"><div></div><div></div></div></div></div>
             <div class="field"><span class="lbl">In use</span>
-              <div class="pair"><input type="text" id="act1" aria-label="In use, top line" placeholder="Top line"><input type="text" id="act2" aria-label="In use, bottom line" placeholder="Bottom line"></div></div>
+              <div><div class="pair"><input type="text" id="act1" aria-label="In use, top line" placeholder="Top line"><input type="text" id="act2" aria-label="In use, bottom line" placeholder="Bottom line"></div>
+              <div class="prev" id="prev-act" title="Preview"><div></div><div></div></div></div></div>
             <div class="field"><span></span><div class="row"><button class="primary" id="save-display">Save texts</button><span class="saved" id="display-saved"></span></div></div>
           </div>
           <div class="group">
@@ -529,6 +586,7 @@ select.add { width: auto; justify-self: start; border-style: dashed; background-
     </main>
   </div>
 </div>
+<div id="var-pop" hidden></div>
 
 <script>
 const TOKEN = location.hash.slice(1);
@@ -711,6 +769,7 @@ function drawEditor() {
 
 // ---------------- actions ----------------
 let ACTIONS = {}, VARDEF = {}, VARVAL = {}, STEP = {}, STEPLIST = [], curAction = null, saveTimer = null;
+let CMDVARS = {}, CMDVAL = {}, BUILTINS = [];
 const OPT = {on: "On", off: "Off", toggle: "Switch (on ↔ off)", up: "Louder", down: "Quieter", "mute toggle": "Mute on/off",
   "play/pause": "Play / pause", next: "Next", previous: "Previous", stop: "Stop"};
 const FLABEL = {color: "Colour", state: "Set to", change: "Change", command: "Command", var: "Variable", op: "Condition",
@@ -720,17 +779,21 @@ const svg16 = k => `<svg viewBox="0 0 16 16">${ICONS[k]}</svg>`;
 const slug = n => (n.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "action");
 const varKind = v => typeof v === "boolean" ? "bool" : typeof v === "number" ? "number" : "text";
 const clone = o => JSON.parse(JSON.stringify(o));
+const vk = n => n in VARDEF ? varKind(VARDEF[n]) : n ? "text" : "bool";   // built-in values compare as text
 
 function initActions(s) {
   ACTIONS = clone(s.actions || {}); VARDEF = {...(s.variables || {}).defaults}; VARVAL = {...(s.variables || {}).values};
   STEPLIST = s.steps || []; STEPLIST.forEach(x => STEP[x.do] = x);
+  CMDVARS = {}; CMDVAL = {};
+  Object.entries(s.command_variables || {}).forEach(([n, v]) => { CMDVARS[n] = {command: v.command, every: v.every}; CMDVAL[n] = v.value; });
+  BUILTINS = s.builtins || [];
   curAction = Object.keys(ACTIONS)[0] || null;
-  drawActionList(); drawVarList(); drawAction();
+  drawActionList(); drawVarList(); drawBuiltins(); drawAction();
 }
 function saveActions() {
-  clearTimeout(saveTimer); $("actions-saved").textContent = "Saving…";
-  saveTimer = setTimeout(() => act({action: "save", config: {actions: ACTIONS, variables: VARDEF}})
-    .then(r => { $("actions-saved").textContent = r.ok ? "Saved " + now() : "Not saved"; }), 450);
+  clearTimeout(saveTimer); $("actions-saved").textContent = $("vars-saved").textContent = "Saving…";
+  saveTimer = setTimeout(() => act({action: "save", config: {actions: ACTIONS, variables: VARDEF, command_variables: CMDVARS}})
+    .then(r => { $("actions-saved").textContent = $("vars-saved").textContent = r.ok ? "Saved " + now() : "Not saved"; }), 450);
 }
 function newAction(name) {
   let id = slug(name), n = 2;
@@ -766,40 +829,170 @@ const referenced = id => JSON.stringify(Object.values(ACTIONS).map(a => a.steps)
 const countSteps = list => (list || []).reduce((n, st) => n + 1 + countSteps(st.then) + countSteps(st.else), 0);
 
 function drawVarList() {
-  const ul = $("var-list"); ul.innerHTML = "";
+  const box = $("var-list"); box.innerHTML = "";
+  const names = [...Object.keys(VARDEF), ...Object.keys(CMDVARS)];
+  if (!names.length) box.innerHTML = '<p class="hint" style="padding:10px 0;border-top:1px solid var(--line)">None yet. Click “+ New”.</p>';
   Object.entries(VARDEF).forEach(([name, def]) => {
-    const li = document.createElement("li"); li.className = "var"; li.dataset.var = name;
-    const kind = varKind(def);
+    const kind = varKind(def), row = document.createElement("div");
+    row.className = "vrow"; row.dataset.var = name;
     const ctl = kind === "bool" ? `<input type="checkbox" class="sw" aria-label="${name}">`
       : `<input type="${kind === "number" ? "number" : "text"}" aria-label="${name}">`;
-    li.innerHTML = `<code title="${kind === "bool" ? "on/off" : kind}">${esc(name)}</code>${ctl}<button class="quiet x" title="Delete variable">${svg16("del")}</button>`;
-    const c = li.querySelector("input");
+    row.innerHTML = `<button class="vname" title="Copy {${name}}">{${esc(name)}}</button>
+      <div class="vctl"><span class="tag">${{bool: "on/off", number: "number", text: "text"}[kind]}</span>${ctl}</div>
+      <button class="quiet x" title="Delete variable">${svg16("del")}</button>`;
+    const c = row.querySelector("input");
     c.onchange = () => act({action: "set_variable", name, value: kind === "bool" ? c.checked : c.value});
-    li.querySelector(".x").onclick = () => {
+    row.querySelector(".x").onclick = () => {
       if (!confirm(`Delete the variable ${name}? Steps that use it stop working.`)) return;
       delete VARDEF[name]; drawVarList(); drawAction(); saveActions();
     };
-    ul.appendChild(li);
+    box.appendChild(row);
   });
+  Object.entries(CMDVARS).forEach(([name, spec]) => {
+    const row = document.createElement("div"); row.className = "vrow"; row.dataset.cmd = name;
+    row.innerHTML = `<button class="vname" title="Copy {${name}}">{${esc(name)}}</button>
+      <div class="cmdvar"><input type="text" class="cmd" aria-label="Command" spellcheck="false">
+        <input type="number" min="1" aria-label="Every … seconds" title="Run again every … seconds">
+        <button class="quiet" data-r title="Run the command now">Run</button>
+        <div class="out">Every <span class="ev"></span> s · now: <b></b></div></div>
+      <button class="quiet x" title="Delete variable">${svg16("del")}</button>`;
+    const [cmd, every] = row.querySelectorAll("input");
+    cmd.value = spec.command; every.value = spec.every; row.querySelector(".ev").textContent = spec.every;
+    const save = () => { spec.command = cmd.value; spec.every = Math.max(1, +every.value || 60);
+      row.querySelector(".ev").textContent = spec.every; saveActions(); };
+    cmd.onchange = save; every.onchange = save;
+    row.querySelector("[data-r]").onclick = () => api("/api/action", {action: "refresh_variable", name})
+      .then(r => { CMDVAL[name] = r.value; updateVarValues(); }).catch(err);
+    row.querySelector(".x").onclick = () => {
+      if (!confirm(`Delete the variable ${name}?`)) return;
+      delete CMDVARS[name]; drawVarList(); saveActions();
+    };
+    box.appendChild(row);
+  });
+  box.querySelectorAll(".vname").forEach(copyOnClick);
   updateVarValues();
 }
+function copyOnClick(b) {
+  b.onclick = () => {
+    const t = b.textContent.trim();
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(
+      () => { const o = b.textContent; b.textContent = "Copied"; setTimeout(() => b.textContent = o, 900); }, () => {});
+  };
+}
 function updateVarValues() {
-  document.querySelectorAll("#var-list .var").forEach(li => {
-    const c = li.querySelector("input"), v = VARVAL[li.dataset.var];
+  document.querySelectorAll("#var-list .vrow[data-var]").forEach(row => {
+    const c = row.querySelector("input"), v = VARVAL[row.dataset.var];
     if (document.activeElement === c || v === undefined) return;
     if (c.type === "checkbox") c.checked = !!v; else c.value = v;
   });
+  document.querySelectorAll("#var-list .vrow[data-cmd]").forEach(row => {
+    row.querySelector(".out b").textContent = CMDVAL[row.dataset.cmd] ?? "";
+  });
+}
+function drawBuiltins() {
+  const box = $("builtin-list"); box.innerHTML = ""; let group = "";
+  BUILTINS.forEach(b => {
+    if (b.group !== group) { group = b.group; box.insertAdjacentHTML("beforeend", `<div class="vgroup">${esc(group)}</div>`); }
+    const row = document.createElement("div"); row.className = "vrow"; row.dataset.b = b.name;
+    row.innerHTML = `<button class="vname" title="Copy {${b.name}}">{${esc(b.name)}}</button><span class="vdesc">${esc(b.desc)}</span><span class="vval"></span>`;
+    row.querySelector(".vval").textContent = b.value;
+    box.appendChild(row);
+  });
+  box.querySelectorAll(".vname").forEach(copyOnClick);
+}
+function updateBuiltins() {
+  BUILTINS.forEach(b => { const el = document.querySelector(`#builtin-list [data-b="${b.name}"] .vval`); if (el) el.textContent = b.value; });
 }
 $("new-var").onclick = () => { $("var-add").hidden = !$("var-add").hidden; if (!$("var-add").hidden) $("var-name").focus(); };
+$("var-type").onchange = () => { $("var-cmd-wrap").hidden = $("var-type").value !== "command"; };
 $("var-name").onkeydown = e => { if (e.key === "Enter") $("var-ok").click(); };
 $("var-ok").onclick = () => {
   const id = slug($("var-name").value || "");
   if (!$("var-name").value.trim()) return $("var-name").focus();
-  if (VARDEF[id] !== undefined) return banner(`There already is a variable called ${id}.`);
-  VARDEF[id] = {bool: false, number: 0, text: ""}[$("var-type").value];
-  $("var-name").value = ""; $("var-add").hidden = true;
+  if (VARDEF[id] !== undefined || CMDVARS[id] || BUILTINS.some(b => b.name === id))
+    return banner(`There already is a value called {${id}}. Pick another name.`);
+  const kind = $("var-type").value;
+  if (kind === "command") {
+    if (!$("var-cmd").value.trim()) return $("var-cmd").focus();
+    CMDVARS[id] = {command: $("var-cmd").value, every: Math.max(1, +$("var-every").value || 60)};
+  } else VARDEF[id] = {bool: false, number: 0, text: ""}[kind];
+  $("var-name").value = $("var-cmd").value = ""; $("var-add").hidden = true; banner("");
   drawVarList(); drawAction(); saveActions();
 };
+$("to-vars").onclick = e => { e.preventDefault(); pickTab("t-vars"); };
+
+// ---- {name} picker for text fields ----
+let popTarget = null;
+function allValues() {
+  const out = [];
+  Object.keys(VARDEF).forEach(n => out.push({name: n, group: "Your variables",
+    value: VARVAL[n] === true ? "on" : VARVAL[n] === false ? "off" : String(VARVAL[n] ?? "")}));
+  Object.keys(CMDVARS).forEach(n => out.push({name: n, group: "Your variables", value: String(CMDVAL[n] ?? "")}));
+  return out.concat(BUILTINS);
+}
+function withInsert(input) {
+  const w = document.createElement("span"); w.className = "ins";
+  input.replaceWith(w); w.appendChild(input);
+  const b = document.createElement("button"); b.type = "button"; b.className = "vbtn"; b.textContent = "{ }";
+  b.title = "Insert a variable"; b.setAttribute("aria-label", "Insert a variable");
+  b.onmousedown = e => e.preventDefault();          // keep the cursor where it is
+  b.onclick = e => { e.preventDefault(); openPop(input, b); };
+  w.appendChild(b);
+  return w;
+}
+function openPop(input, anchor) {
+  const pop = $("var-pop"); popTarget = input;
+  pop.innerHTML = '<input type="text" placeholder="Search…" aria-label="Search variables"><div class="items"></div>';
+  const q = pop.querySelector("input"), items = pop.querySelector(".items");
+  const draw = () => {
+    const f = q.value.toLowerCase(); let g = "", html = "";
+    allValues().filter(v => !f || v.name.includes(f) || (v.desc || "").toLowerCase().includes(f) || v.group.toLowerCase().includes(f))
+      .forEach(v => { if (v.group !== g) { g = v.group; html += `<div class="g">${esc(g)}</div>`; }
+        html += `<button data-n="${v.name}" title="${esc(v.desc || "")}"><code>{${esc(v.name)}}</code><span>${esc(v.value || "")}</span></button>`; });
+    items.innerHTML = html || '<div class="g">Nothing found</div>';
+    items.querySelectorAll("button").forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => insertVar(b.dataset.n); });
+  };
+  q.oninput = draw;
+  q.onkeydown = e => { if (e.key === "Escape") closePop();
+    if (e.key === "Enter") { const b = items.querySelector("button"); if (b) insertVar(b.dataset.n); } };
+  draw();
+  pop.hidden = false;
+  const r = anchor.getBoundingClientRect(), w = 320;
+  pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
+  const below = innerHeight - r.bottom > 300;
+  pop.style.top = below ? r.bottom + 6 + "px" : "";
+  pop.style.bottom = below ? "" : innerHeight - r.top + 6 + "px";
+  q.focus();
+}
+function insertVar(name) {
+  const i = popTarget; if (!i) return;
+  const start = i.selectionStart ?? i.value.length, end = i.selectionEnd ?? i.value.length;
+  i.setRangeText(`{${name}}`, start, end, "end");
+  i.dispatchEvent(new Event("input", {bubbles: true})); i.dispatchEvent(new Event("change", {bubbles: true}));
+  closePop(); i.focus();
+}
+function closePop() { $("var-pop").hidden = true; popTarget = null; }
+document.addEventListener("mousedown", e => { if (!$("var-pop").hidden && !e.target.closest("#var-pop")) closePop(); });
+
+// ---- display previews ----
+let prevTimer = null;
+function previews() {
+  clearTimeout(prevTimer);
+  prevTimer = setTimeout(() => {
+    // while idle, show the in-use texts as they'd look with the handset lifted
+    const t = ["idle1", "idle2", "act1", "act2"].map((id, i) => i > 1 && !(S && S.active)
+      ? $(id).value.replace(/\{device\}/g, "Handset") : $(id).value);
+    api("/api/action", {action: "preview", texts: t}).then(r => {
+      if (!r.ok) return;
+      const [a, b] = [$("prev-idle").children, $("prev-act").children];
+      a[0].textContent = r.texts[0]; a[1].textContent = r.texts[1]; b[0].textContent = r.texts[2]; b[1].textContent = r.texts[3];
+    }).catch(() => {});
+  }, 250);
+}
+["idle1", "idle2", "act1", "act2", "now1", "now2"].forEach(id => withInsert($(id)));
+["idle1", "idle2", "act1", "act2"].forEach(id => $(id).addEventListener("input", previews));
+setInterval(() => { if (!$("p-display").hidden) previews(); }, 5000);
+
 $("new-action").onclick = () => { newAction("New action"); setTimeout(() => $("act-name")?.select(), 0); };
 
 function drawAction() {
@@ -857,7 +1050,7 @@ function newStep(kind) {
   if ("action" in st) st.action = Object.keys(ACTIONS).find(id => id !== curAction) || "";
   return st;
 }
-const defaultValue = v => ({bool: true, number: 0, text: ""})[varKind(VARDEF[v] ?? true)];
+const defaultValue = v => ({bool: true, number: 0, text: ""})[vk(v)];
 function stepCard(list, i) {
   const st = list[i], spec = STEP[st.do];
   const card = document.createElement("div"); card.className = "step"; card.dataset.group = spec.group;
@@ -891,13 +1084,18 @@ function fieldEl(st, f) {
   if (f.type === "select") select(f.options.map(o => [o, f.name === "color" ? (o === "off" ? "Off" : pretty(o)) : (OPT[o] || o[0].toUpperCase() + o.slice(1))]), st[f.name]);
   else if (f.type === "var") {
     const names = Object.keys(VARDEF);
-    select(names.length ? names.map(n => [n, n]) : [["", "No variables yet: add one on the left"]], st[f.name]);
-    if (!names.includes(st[f.name])) el.value = names.length ? "" : "";
+    if (st.do === "if") {                                // an if can test any value, also built-in ones
+      el = document.createElement("select");
+      const og = (label, list) => list.length ? `<optgroup label="${label}">` + list.map(n => `<option value="${n}">${n}</option>`).join("") + "</optgroup>" : "";
+      el.innerHTML = og("Your variables", [...names, ...Object.keys(CMDVARS)]) +
+        [...new Set(BUILTINS.map(b => b.group))].map(g => og(g, BUILTINS.filter(b => b.group === g).map(b => b.name))).join("");
+      el.value = st[f.name];
+    } else select(names.length ? names.map(n => [n, n]) : [["", "No variables yet: add one under Variables"]], st[f.name]);
   } else if (f.type === "action") {
     const ids = Object.keys(ACTIONS).filter(id => id !== curAction);
     select(ids.length ? ids.map(id => [id, ACTIONS[id].name || id]) : [["", "No other actions yet"]], st[f.name]);
   } else if (f.type === "value") {
-    const kind = varKind(VARDEF[st.var] ?? true);
+    const kind = vk(st.var);
     if (kind === "bool") select([["true", "On"], ["false", "Off"]], String(!!st.value === true && st.value !== "false"));
     else { el = document.createElement("input"); el.type = kind === "number" ? "number" : "text"; el.value = st.value ?? ""; }
   } else {
@@ -910,7 +1108,7 @@ function fieldEl(st, f) {
   }
   const read = () => {
     if (f.type === "number") return el.value === "" ? 0 : +el.value;
-    if (f.type === "value") { const k = varKind(VARDEF[st.var] ?? true); return k === "bool" ? el.value === "true" : k === "number" ? +el.value : el.value; }
+    if (f.type === "value") { const k = vk(st.var); return k === "bool" ? el.value === "true" : k === "number" ? +el.value : el.value; }
     return el.value;
   };
   el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
@@ -918,11 +1116,12 @@ function fieldEl(st, f) {
     if (f.type === "var") { st.value = coerceTo(st.value, st.var); drawAction(); }
     saveActions();
   });
-  wrap.appendChild(el);
+  if (el.tagName === "INPUT" && el.type === "text" && f.type !== "value") { wrap.appendChild(el); withInsert(el); }
+  else wrap.appendChild(el);
   return wrap;
 }
 function coerceTo(v, name) {
-  const k = varKind(VARDEF[name] ?? true);
+  const k = vk(name);
   return k === "bool" ? (v === true || v === "true") : k === "number" ? (+v || 0) : String(v ?? "");
 }
 
@@ -970,7 +1169,11 @@ function render(s) {
   const since = i.powered_on_at ? new Date(i.powered_on_at * 1000).toLocaleString() : "?";
   $("info").innerHTML = `<dt>Model</dt><dd>${esc(i.product || "?")}</dd><dt>Serial</dt><dd>${esc(i.serial || "?")}</dd>
     <dt>Firmware</dt><dd>${esc(i.firmware || "?")}</dd><dt>On since</dt><dd>${since}</dd>`;
-  if (loaded) { VARVAL = {...(s.variables || {}).values}; updateVarValues(); }
+  if (loaded) {
+    VARVAL = {...(s.variables || {}).values};
+    Object.entries(s.command_variables || {}).forEach(([n, v]) => CMDVAL[n] = v.value);
+    BUILTINS = s.builtins || BUILTINS; updateVarValues(); updateBuiltins();
+  }
   if (!loaded) {
     initActions(s);
     loaded = true;
@@ -978,6 +1181,7 @@ function render(s) {
     const d = s.config.display;
     $("idle1").value = d.idle[0] || ""; $("idle2").value = d.idle[1] || "";
     $("act1").value = d.active[0] || ""; $("act2").value = d.active[1] || "";
+    previews();
     $("a-control").checked = s.config.audio.control;
     $("a-hook").checked = s.config.audio.mute_sink_on_hook;
     $("a-default").checked = s.config.audio.keep_system_default;

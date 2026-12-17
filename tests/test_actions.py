@@ -143,3 +143,41 @@ class PlayerctlFallbackTests(unittest.TestCase):
             daemon.Daemon.run_binding(fake, "playerctl -p spotify next")    # options: leave it alone
         self.assertEqual(got, ["play/pause", "next"])
         self.assertEqual(shell, ["playerctl -p spotify next"])
+
+
+class BuiltinValueTests(unittest.TestCase):
+    def setUp(self):
+        from cx300 import variables as V
+        self.V = V
+        self.d, self.a = make(variables={"busy": True})
+        self.d.device = {"language": "nl"}
+        self.d.phone.language = "nl"
+        self.d.phone.volume = 0.5
+        self.d.calls = {"start": None, "last": "1:05"}
+        self.d.calls_today = lambda: 2
+        self.d.values = V.Values(self.d, lambda m: None)
+
+    def test_fill_mixes_own_builtin_and_unknown(self):
+        out = self.a.fill("{busy} {phone_volume} {last_call} {calls_today} {nope}")
+        self.assertEqual(out, "on 50% 1:05 2 {nope}")
+
+    def test_weekday_follows_phone_language(self):
+        self.assertIn(self.a.fill("{weekday_long}"), self.V.DAYS["nl"])
+
+    def test_if_on_builtin_compares_text_and_numbers(self):
+        self.assertTrue(self.a.test({"var": "phone_volume", "op": "is more than", "value": "40"}))
+        self.assertTrue(self.a.test({"var": "state", "op": "is", "value": "idle"}))
+        self.assertFalse(self.a.test({"var": "muted", "op": "is", "value": True}))
+
+    def test_command_variable(self):
+        self.d.cfg["command_variables"] = {"greet": {"command": "echo  hello   world", "every": 60}}
+        self.assertEqual(self.a.fill("{greet}!"), "hello world!")
+
+    def test_names_cannot_shadow_builtins(self):
+        with self.assertRaises(ValueError):
+            A.clean_variables({"time": 1})
+        with self.assertRaises(ValueError):
+            A.clean_command_variables({"busy": {"command": "x"}}, taken={"busy": True})
+
+    def test_mmss(self):
+        self.assertEqual((self.V.mmss(65), self.V.mmss(3725)), ("1:05", "1:02:05"))

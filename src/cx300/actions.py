@@ -155,16 +155,42 @@ def clean_actions(actions) -> dict:
     return out
 
 
+def _check_name(name) -> None:
+    from .variables import BUILTIN
+    if not ID_RE.match(str(name)):
+        raise ValueError(f"variable {name!r}: use a-z, 0-9 and _")
+    if name in BUILTIN:
+        raise ValueError(f"{name} is a built-in value already; pick another name")
+
+
 def clean_variables(variables) -> dict:
     if not isinstance(variables, dict):
         raise ValueError("variables must be a table")
     out = {}
     for name, v in variables.items():
-        if not ID_RE.match(str(name)):
-            raise ValueError(f"variable {name!r}: use a-z, 0-9 and _")
+        _check_name(name)
         if not isinstance(v, (bool, int, float, str)):
             raise ValueError(f"variable {name}: on/off, a number or text")
         out[name] = v
+    return out
+
+
+def clean_command_variables(cv, taken=()) -> dict:
+    """[command_variables] name = { command = "...", every = 60 }"""
+    if not isinstance(cv, dict):
+        raise ValueError("command_variables must be a table")
+    out = {}
+    for name, spec in cv.items():
+        _check_name(name)
+        if name in taken:
+            raise ValueError(f"there already is a variable called {name}")
+        if not isinstance(spec, dict):
+            raise ValueError(f"{name}: needs a command")
+        try:
+            every = int(float(spec.get("every", 60)))
+        except (TypeError, ValueError):
+            raise ValueError(f"{name}: every must be a number of seconds") from None
+        out[name] = {"command": str(spec.get("command", "")), "every": max(1, min(86400, every))}
     return out
 
 
@@ -248,16 +274,27 @@ class Actions:
                            for k, v in self.defaults.items()}
             self.save_values()
 
-    def fill(self, text: str) -> str:
-        """Replace {name} with variable values and {device} with the active device."""
-        dev = (self.d.phone.route or "").capitalize()
+    def value(self, name: str):
+        """A variable's text: your own variables, then built-in values, then command variables.
+        None if there's no such name."""
+        from .variables import BUILTIN
+        if name in self.defaults:
+            return show_value(self.get(name))
+        values = getattr(self.d, "values", None)
+        if values is not None:
+            if name in BUILTIN:
+                return values.builtin(name)
+            if name in values.commands:
+                return values.command(name)
+        if name == "device":
+            return (self.d.phone.route or "").capitalize()
+        return None
 
+    def fill(self, text: str) -> str:
+        """Replace {name} with its value; unknown names stay as they are."""
         def rep(m):
-            k = m.group(1)
-            if k == "device":
-                return dev
-            v = self.get(k)
-            return m.group(0) if v is None else show_value(v)
+            v = self.value(m.group(1))
+            return m.group(0) if v is None else v
         return re.sub(r"\{([a-z0-9_]+)\}", rep, str(text))
 
     # ---- running ----
@@ -366,19 +403,35 @@ class Actions:
             raise RuntimeError(f"unknown step {do!r}")
 
     def test(self, st: dict) -> bool:
-        name = st.get("var", "")
-        if name not in self.defaults:
-            raise RuntimeError(f"no variable called {name!r}")
-        cur, want = self.get(name), coerce(st.get("value"), self.defaults[name])
-        op = st.get("op", "is")
+        name, op = st.get("var", ""), st.get("op", "is")
+        if name in self.defaults:                    # your variable: compare in its own type
+            cur, want = self.get(name), coerce(st.get("value"), self.defaults[name])
+        else:                                        # built-in or command value: compare as text
+            cur = self.value(name)
+            if cur is None:
+                raise RuntimeError(f"no variable called {name!r}")
+            want = show_value(st.get("value"))
+            if op in ("is", "is not"):
+                same = cur.strip().lower() == want.strip().lower()
+                return same if op == "is" else not same
         if op == "is":
             return cur == want
         if op == "is not":
             return cur != want
-        try:
-            return float(cur) > float(want) if op == "is more than" else float(cur) < float(want)
-        except (TypeError, ValueError):
+        a, b = _number(cur), _number(want)
+        if a is None or b is None:
             return False
+        return a > b if op == "is more than" else a < b
+
+
+def _number(v):
+    """3, "80%", "2.5 GB" -> a number; None if there is none."""
+    if isinstance(v, bool):
+        return float(v)
+    if isinstance(v, (int, float)):
+        return float(v)
+    m = re.search(r"-?\d+(?:[.,]\d+)?", str(v))
+    return float(m.group(0).replace(",", ".")) if m else None
 
 
 def _onoff(state: str, current: bool) -> bool:
