@@ -30,6 +30,7 @@ cx300 mute on                      # mute the phone itself
 cx300 call on                      # start a call on the speakerphone
 cx300 info                         # firmware, serial, uptime, language
 cx300 language nl                  # language of the phone's own screens (--scan: test them all)
+cx300 vu                           # live level meter: your voice (top) and the other side (bottom)
 cx300 install-udev                 # print the udev rule for access without sudo
 cx300d                             # daemon: handset mutes/unmutes audio, keys run commands
 ```
