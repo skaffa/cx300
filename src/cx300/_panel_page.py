@@ -8,243 +8,283 @@ PAGE = r"""<!DOCTYPE html>
 <title>CX300 panel</title>
 <style>
 :root {
-  --desk: #bfc4c8;       /* phone plastic */
-  --panel: #e7e9eb;
-  --ink: #2e3236;
-  --soft: #5d646b;
-  --line: #a9afb4;
-  --lcd: #d3dbcb;
-  --lcd-ink: #44503f;
-  --green: #39b54a; --red: #e0392b; --orange: #f08a24; --yellow: #f2c230; --lime: #a6d23a;
-  --radius: 6px;
-  font-family: "Atkinson Hyperlegible", "Noto Sans", "DejaVu Sans", system-ui, sans-serif;
-  color: var(--ink);
+  color-scheme: dark;
+  --bg: #16191e;
+  --surface: #1e2228;
+  --raised: #272c33;
+  --hover: #30363e;
+  --line: #333941;
+  --text: #e3e6ea;
+  --muted: #8f98a2;
+  --accent: #e9a645;          /* the presence light's amber */
+  --accent-ink: #21170a;
+  --lcd: #c3ceb5; --lcd-ink: #2b3527;
+  --green: #4cc65b; --red: #f0503f; --orange: #f39a33; --yellow: #f4cd3c; --lime: #b2dc45;
+  font-family: "Inter", "Noto Sans", "Cantarell", "DejaVu Sans", system-ui, sans-serif;
+  font-size: 13.5px; line-height: 1.4; color: var(--text);
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--desk); font-size: 15px; line-height: 1.45; }
-main { max-width: 1180px; margin: 0 auto; padding: 20px 20px 48px; }
-h2 { font-size: 18px; margin: 0 0 10px; font-weight: 700; }
-p.hint { color: var(--soft); margin: 4px 0 12px; font-size: 13.5px; max-width: 70ch; }
+body { margin: 0; background: var(--bg); }
+main { max-width: 1520px; margin: 0 auto; padding: 12px 14px 14px; min-height: 100vh;
+  display: flex; flex-direction: column; }
+h2, h3 { margin: 0; font-weight: 650; }
 button, input, select { font: inherit; color: inherit; }
 button {
-  border: 1px solid var(--line); background: #f6f7f8; border-radius: var(--radius);
-  padding: 6px 12px; cursor: pointer;
+  height: 28px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--raised); cursor: pointer; white-space: nowrap;
 }
-button:hover { background: #fff; }
-button:disabled { opacity: .5; cursor: default; }
-button.primary { background: var(--ink); color: #f6f7f8; border-color: var(--ink); }
-button.primary:hover { background: #454b51; }
+button:hover { background: var(--hover); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+button.primary:hover { background: #f2b65e; }
 input[type=text], select {
-  border: 1px solid var(--line); background: #fbfbfc; border-radius: var(--radius);
-  padding: 6px 8px; width: 100%;
+  height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--bg); width: 100%; min-width: 0;
 }
-input.cmd { font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace; font-size: 13.5px; }
-:focus-visible { outline: 3px solid #2f6fb5; outline-offset: 2px; }
+input[type=text]::placeholder { color: #5f6770; }
+input.cmd { font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace; font-size: 12.5px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hint { color: var(--muted); font-size: 12px; margin: 0; }
+.hint:empty { display: none; }
+.saved { color: var(--muted); font-size: 12px; }
 
-/* ---- the phone ---- */
-.phone {
-  background: linear-gradient(#cdd1d4, #b9bec2); border-radius: 22px;
-  box-shadow: inset 0 1px 0 #e9ebec, inset 0 -2px 0 #9ea4a9, 0 10px 24px -14px #4b5157;
-  padding: 22px 26px; display: grid; gap: 22px;
-  grid-template-columns: minmax(280px, 1fr) auto auto; align-items: center;
+.banner { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: #3a201d;
+  border: 1px solid #5e2c26; color: #ffb9ad; display: none; }
+.banner.show { display: block; }
+
+/* ---- status strip ---- */
+.strip {
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
 }
 .lcd {
-  position: relative; background: var(--lcd); border-radius: 4px; padding: 14px 18px;
-  box-shadow: inset 0 2px 6px #9aa492; min-height: 92px;
-  font-family: "DejaVu Sans", "Noto Sans", sans-serif; color: var(--lcd-ink);
-  font-size: 22px; line-height: 1.5; overflow: hidden;
+  position: relative; width: 250px; flex: none; padding: 5px 12px; border-radius: 5px; overflow: hidden;
+  background: var(--lcd); color: var(--lcd-ink); font: 16px/1.45 "DejaVu Sans", "Noto Sans", sans-serif;
+  box-shadow: inset 0 1px 4px rgba(0,0,0,.35), 0 0 26px -8px rgba(195,206,181,.6);
 }
 .lcd::after {   /* pixel grid */
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image: linear-gradient(rgba(211,219,203,.55) 1px, transparent 1px),
-                    linear-gradient(90deg, rgba(211,219,203,.55) 1px, transparent 1px);
+  background-image: linear-gradient(rgba(195,206,181,.3) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(195,206,181,.3) 1px, transparent 1px);
   background-size: 3px 3px;
 }
-.lcd div { white-space: pre; min-height: 1.5em; }
-.lcd.off { color: #9aa492; }
+.lcd div { white-space: pre; min-height: 1.45em; overflow: hidden; }
+.lcd.off { background: #2a2f29; box-shadow: inset 0 1px 4px rgba(0,0,0,.5); }
+.lcd.off::after { background-image: none; }
 .dome {
-  width: 74px; height: 74px; border-radius: 50%; border: 5px solid #8d949a;
-  box-shadow: inset 0 -6px 10px rgba(0,0,0,.18), inset 0 6px 8px rgba(255,255,255,.35);
-  background: #9aa1a6;
+  width: 30px; height: 30px; flex: none; border-radius: 50%; background: #3a4048;
+  box-shadow: inset 0 -3px 6px rgba(0,0,0,.35), inset 0 3px 4px rgba(255,255,255,.12);
 }
-.dome.lit { box-shadow: inset 0 -6px 10px rgba(0,0,0,.18), inset 0 6px 8px rgba(255,255,255,.45), 0 0 18px -2px var(--glow, transparent); }
-.status { display: grid; gap: 8px; min-width: 210px; }
-.state { font-size: 20px; font-weight: 700; }
-.lamps { display: flex; gap: 16px; }
-.lamp { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--soft); }
-.lamp i { width: 11px; height: 11px; border-radius: 50%; background: #8d949a; display: inline-block; }
-.lamp.on i { background: var(--c); box-shadow: 0 0 8px var(--c); }
-.meter { height: 6px; background: #a3a9ae; border-radius: 3px; overflow: hidden; }
-.meter b { display: block; height: 100%; background: var(--ink); width: 0; transition: width .25s; }
-.banner { margin: 0 0 14px; padding: 10px 14px; border-radius: var(--radius); background: #f3dcd8; color: #6b231b; display: none; }
-.banner.show { display: block; }
+.dome.lit { box-shadow: inset 0 -3px 6px rgba(0,0,0,.25), inset 0 3px 4px rgba(255,255,255,.3), 0 0 16px var(--glow, transparent); }
+.state { font-size: 15px; font-weight: 650; min-width: 150px; }
+.lamps { display: flex; gap: 14px; }
+.lamp { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.lamp i { width: 8px; height: 8px; border-radius: 50%; background: #3d434b; }
+.lamp.on { color: var(--text); }
+.lamp.on i { background: var(--c); box-shadow: 0 0 7px var(--c); }
+.vol { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.meter { width: 90px; height: 4px; background: #373d45; border-radius: 2px; overflow: hidden; }
+.meter b { display: block; height: 100%; width: 0; background: var(--text); transition: width .25s; }
+.quick { margin-left: auto; display: flex; gap: 6px; }
 
-/* ---- layout below the phone ---- */
-.grid { display: grid; grid-template-columns: 1fr 320px; gap: 22px; margin-top: 22px; }
-.sheet { background: var(--panel); border-radius: var(--radius); padding: 18px 20px; }
-.row4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 22px; margin-top: 22px; }
-
-.mapper { display: grid; grid-template-columns: 300px 1fr; gap: 26px; align-items: start; }
-.pad { display: grid; gap: 14px; }
-.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.fkeys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.key {
-  position: relative; padding: 10px 6px; border-radius: 10px; border: 1px solid #9ea4a9;
-  background: linear-gradient(#f4f5f6, #dfe2e4); box-shadow: 0 2px 0 #9ea4a9; font-size: 15px;
+/* ---- panels ---- */
+.grid {
+  flex: 1; display: grid; gap: 12px; margin-top: 12px;
+  grid-template-columns: minmax(490px, 1.3fr) minmax(360px, 1fr) minmax(280px, .85fr);
+  grid-template-rows: auto minmax(160px, 1fr);
+  grid-template-areas: "keys set live" "log log live";
 }
-.keys .key { font-size: 20px; padding: 8px 6px; }
-.key[aria-pressed=true] { background: var(--ink); color: #f6f7f8; border-color: var(--ink); box-shadow: 0 2px 0 #15181a; }
-.key.mapped::after {
-  content: ""; position: absolute; top: 6px; right: 7px; width: 7px; height: 7px;
-  border-radius: 50%; background: #2f6fb5;
-}
-.key.flash { animation: flash 1s ease-out; }
-@keyframes flash { from { background: #ffe58a; } }
-.editor h3 { font-size: 17px; margin: 0 0 4px; }
-.erow { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin: 12px 0 0; }
-.erow label { grid-column: 1 / -1; font-size: 14px; }
-.erow label small { color: var(--soft); margin-left: 6px; }
-.actions { display: flex; gap: 10px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
-.saved { color: var(--soft); font-size: 13.5px; }
+.keys-panel { grid-area: keys; } .set-panel { grid-area: set; }
+.live-panel { grid-area: live; } .log-panel { grid-area: log; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  display: flex; flex-direction: column; min-width: 0; }
+.panel > header { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 12px;
+  border-bottom: 1px solid var(--line); min-height: 45px; }
+.panel > header h2 { font-size: 13.5px; }
+.panel > header .end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.body { padding: 12px; }
+[hidden] { display: none !important; }
 
-.feed { list-style: none; margin: 0; padding: 0; max-height: 640px; overflow: auto; font-size: 14px; }
-.feed li { padding: 6px 0; border-bottom: 1px solid #d3d7da; }
-.feed time { color: var(--soft); font-size: 12.5px; margin-right: 8px; }
-.feed small { display: block; color: var(--soft); }
+.tabs { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--bg); }
+.tabs button { height: 25px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); }
+.tabs button:hover { color: var(--text); background: transparent; }
+.tabs button[aria-selected=true] { background: var(--raised); color: var(--text); }
 
-.swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.swatch { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; font-size: 12px; }
-.swatch span.d { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #8d949a; background: #9aa1a6; }
-.swatch[aria-pressed=true] { border-color: var(--ink); background: #fff; }
-label.tog { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
-label.tog input { margin-top: 4px; }
-dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
-dt { color: var(--soft); }
+/* keys */
+.mapper { display: grid; grid-template-columns: 216px 1fr; gap: 16px; align-items: start; }
+.pad { display: grid; gap: 8px; }
+.keys, .fkeys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.key { position: relative; height: 32px; padding: 0 3px; border-radius: 7px; font-size: 11.5px;
+  box-shadow: 0 1px 0 rgba(0,0,0,.45); }
+.keys .key { height: 34px; font-size: 15px; }
+.key[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.key.mapped::after { content: ""; position: absolute; top: 4px; right: 5px; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--accent); }
+.key.flash { animation: flash .9s ease-out; }
+@keyframes flash { from { background: #6b5124; } }
+.editor h3 { font-size: 14px; }
+.erow { display: grid; grid-template-columns: 1fr auto; gap: 4px 6px; margin-top: 10px; }
+.erow label { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
+.erow label small { margin-left: 6px; color: #6c747d; font-size: 12px; }
+.editor + .hint { margin-top: 14px; max-width: 60ch; }
+
+/* settings */
+.rows { display: grid; grid-template-columns: 96px 1fr; gap: 7px 10px; align-items: center; }
+.rows > .lbl { color: var(--muted); font-size: 12.5px; }
+.rows > .span { grid-column: 2; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.inline { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sep { height: 1px; background: var(--line); margin: 6px 0; grid-column: 1 / -1; }
+label.tog { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 4px 0; cursor: pointer; }
+input.sw { appearance: none; -webkit-appearance: none; margin: 0; flex: none; cursor: pointer;
+  width: 30px; height: 17px; border-radius: 9px; background: #3b4149; position: relative; transition: background .15s; }
+input.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px;
+  border-radius: 50%; background: #c3c9cf; transition: transform .15s; }
+input.sw:checked { background: var(--accent); }
+input.sw:checked::after { transform: translateX(13px); background: #fff; }
+.swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
+.swatch { height: auto; display: grid; justify-items: center; gap: 5px; padding: 7px 2px 6px;
+  font-size: 11.5px; line-height: 1.2; color: var(--muted); background: transparent; border-color: transparent; white-space: normal; }
+.swatch span.d { width: 22px; height: 22px; border-radius: 50%; background: #3a4048; }
+.swatch[aria-pressed=true] { background: var(--raised); border-color: var(--line); color: var(--text); }
+dl { display: grid; grid-template-columns: 96px 1fr; gap: 4px 10px; margin: 10px 0 0; font-size: 12.5px; }
+dt { color: var(--muted); }
 dd { margin: 0; overflow-wrap: anywhere; }
-.two { display: grid; gap: 6px; margin-bottom: 10px; }
-pre.log { max-height: 260px; overflow: auto; background: #f4f5f6; padding: 10px; border-radius: var(--radius); font-size: 12.5px; margin: 0; white-space: pre-wrap; }
 
-@media (max-width: 900px) {
-  .phone { grid-template-columns: 1fr; justify-items: start; }
-  .grid, .mapper { grid-template-columns: 1fr; }
+/* live + log */
+.fill { position: relative; flex: 1; min-height: 150px; padding: 0; }
+.feed, pre.log { position: absolute; inset: 0; overflow: auto; margin: 0; }
+.feed { list-style: none; padding: 4px 12px; }
+.feed li { display: grid; grid-template-columns: 64px 1fr; padding: 5px 0; border-bottom: 1px solid #282d34; font-size: 12.5px; }
+.feed li#feed-empty { display: block; color: var(--muted); border: 0; }
+.feed time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.feed small { grid-column: 2; color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
+pre.log { padding: 8px 12px; font: 11.5px/1.5 "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+  color: #b5bcc4; white-space: pre-wrap; }
+
+@media (max-width: 1220px) {
+  .grid { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 260px;
+    grid-template-areas: "keys keys" "set live" "log log"; }
+  .live-panel .fill { min-height: 260px; }
 }
-@media (prefers-reduced-motion: reduce) { .key.flash { animation: none; } .meter b { transition: none; } }
+@media (max-width: 760px) {
+  .grid { grid-template-columns: 1fr; grid-template-rows: none;
+    grid-template-areas: "keys" "set" "live" "log"; }
+  .grid > .panel .fill { min-height: 260px; }
+  .mapper { grid-template-columns: 1fr; }
+  .lcd { width: 100%; }
+  .quick { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .key.flash { animation: none; } .meter b, input.sw, input.sw::after { transition: none; }
+}
 </style>
 </head>
 <body>
 <main>
   <div class="banner" id="banner" role="alert"></div>
 
-  <section class="phone" aria-label="Phone">
+  <section class="strip" aria-label="Phone status">
     <div class="lcd" id="lcd" aria-label="Display"><div id="l1"></div><div id="l2"></div></div>
     <div class="dome" id="dome" title="Presence light"></div>
-    <div class="status">
-      <div class="state" id="state">Connecting…</div>
-      <div class="lamps">
-        <span class="lamp" id="lamp-mute" style="--c: var(--orange)"><i></i>Mute</span>
-        <span class="lamp" id="lamp-mic" style="--c: var(--green)"><i></i>Mic in use</span>
-        <span class="lamp" id="lamp-msg" style="--c: var(--red)"><i></i>Message</span>
-      </div>
-      <div><div class="meter" title="Volume"><b id="vol"></b></div></div>
+    <div class="state" id="state">Connecting…</div>
+    <div class="lamps">
+      <span class="lamp" id="lamp-mute" style="--c: var(--orange)"><i></i>Mute</span>
+      <span class="lamp" id="lamp-mic" style="--c: var(--green)"><i></i>Mic in use</span>
+      <span class="lamp" id="lamp-msg" style="--c: var(--red)"><i></i>Message</span>
+    </div>
+    <div class="vol">Volume <div class="meter"><b id="vol"></b></div></div>
+    <div class="quick">
+      <button id="mute-btn">Mute</button>
+      <button id="call-btn">Start call on speaker</button>
     </div>
   </section>
 
   <div class="grid">
-    <section class="sheet">
-      <h2>Key mappings</h2>
-      <p class="hint">Pick a key, then type the command it should run, as you would in a terminal. A blue dot marks keys that do something.</p>
-      <div class="mapper">
+    <section class="panel keys-panel" aria-labelledby="keys-h">
+      <header>
+        <h2 id="keys-h">Keys</h2>
+        <div class="end"><span class="saved" id="keys-saved"></span><button class="primary" id="save-keys">Save mappings</button></div>
+      </header>
+      <div class="body mapper">
         <div class="pad">
           <div class="fkeys" id="fkeys"></div>
           <div class="keys" id="keypad"></div>
           <div class="fkeys" id="xkeys"></div>
         </div>
-        <div class="editor" id="editor"></div>
-      </div>
-      <div class="actions">
-        <button class="primary" id="save-keys">Save mappings</button>
-        <span class="saved" id="keys-saved"></span>
+        <div>
+          <div class="editor" id="editor"></div>
+          <p class="hint">Pick a key, then type the command it runs, as you would in a terminal. A dot marks keys that do something.</p>
+        </div>
       </div>
     </section>
-    <section class="sheet">
-      <h2>Live</h2>
-      <p class="hint">Everything the phone reports, newest first.</p>
-      <ul class="feed" id="feed"><li id="feed-empty">Press a key or lift the handset.</li></ul>
+
+    <section class="panel set-panel" aria-label="Settings">
+      <header>
+        <div class="tabs" role="tablist" id="settings-tabs" aria-label="Settings">
+          <button role="tab" id="t-display" aria-controls="p-display">Display</button>
+          <button role="tab" id="t-lights" aria-controls="p-lights">Lights</button>
+          <button role="tab" id="t-audio" aria-controls="p-audio">Audio</button>
+          <button role="tab" id="t-phone" aria-controls="p-phone">Phone</button>
+        </div>
+      </header>
+
+      <div class="body" role="tabpanel" id="p-display" aria-labelledby="t-display">
+        <div class="rows">
+          <span class="lbl">Idle</span>
+          <div class="pair"><input type="text" id="idle1" aria-label="Idle, top line"><input type="text" id="idle2" aria-label="Idle, bottom line"></div>
+          <span class="lbl">In use</span>
+          <div class="pair"><input type="text" id="act1" aria-label="In use, top line"><input type="text" id="act2" aria-label="In use, bottom line"></div>
+          <p class="hint span">{device} becomes Handset, Speaker or Headset.</p>
+          <div class="inline span"><button class="primary" id="save-display">Save texts</button><span class="saved" id="display-saved"></span></div>
+          <div class="sep"></div>
+          <span class="lbl">Show now</span>
+          <div class="pair"><input type="text" id="now1" aria-label="Top line" placeholder="Top line"><input type="text" id="now2" aria-label="Bottom line" placeholder="Bottom line"></div>
+          <div class="inline span"><button id="show-now">Show on phone</button><button id="restore">Back to normal</button></div>
+        </div>
+      </div>
+
+      <div class="body" role="tabpanel" id="p-lights" aria-labelledby="t-lights">
+        <div class="swatches" id="swatches"></div>
+        <label class="tog">Red light on the 1 key <input type="checkbox" class="sw" id="msg-led"></label>
+      </div>
+
+      <div class="body" role="tabpanel" id="p-audio" aria-labelledby="t-audio">
+        <label class="tog">Mute the phone while it's idle <input type="checkbox" class="sw" id="a-control"></label>
+        <label class="tog">Also mute its speaker while idle <input type="checkbox" class="sw" id="a-hook"></label>
+        <label class="tog">Keep the phone off the system defaults <input type="checkbox" class="sw" id="a-default"></label>
+        <div class="rows" style="margin-top:8px">
+          <label class="lbl" for="out-dev">System output</label><select id="out-dev"></select>
+          <label class="lbl" for="in-dev">System input</label><select id="in-dev"></select>
+          <p class="hint span">Where the rest of the computer plays and records. Apps like Discord can still use the phone when you pick it there.</p>
+        </div>
+        <dl id="audio-now"></dl>
+      </div>
+
+      <div class="body" role="tabpanel" id="p-phone" aria-labelledby="t-phone">
+        <div class="rows">
+          <label class="lbl" for="phone-sel">Phone</label><select id="phone-sel"></select>
+          <label class="lbl" for="spk-sel">Phone speaker</label><select id="spk-sel"></select>
+          <label class="lbl" for="mic-sel">Phone mic</label><select id="mic-sel"></select>
+          <div class="inline span"><button id="reload-audio">Reconnect phone audio</button></div>
+          <p class="hint span" id="card-hint"></p>
+          <div class="sep"></div>
+          <label class="lbl" for="lang">Language</label><select id="lang"></select>
+        </div>
+        <dl id="info"></dl>
+      </div>
+    </section>
+
+    <section class="panel live-panel" aria-labelledby="live-h">
+      <header><h2 id="live-h">Live</h2><span class="hint end">Everything the phone reports</span></header>
+      <div class="fill"><ul class="feed" id="feed"><li id="feed-empty">Press a key or lift the handset.</li></ul></div>
+    </section>
+
+    <section class="panel log-panel" aria-labelledby="log-h">
+      <header><h2 id="log-h">Daemon log</h2></header>
+      <div class="fill"><pre class="log" id="log"></pre></div>
     </section>
   </div>
-
-  <div class="row4">
-    <section class="sheet">
-      <h2>Display</h2>
-      <div class="two">
-        <strong>Idle</strong>
-        <input type="text" id="idle1" aria-label="Idle, top line">
-        <input type="text" id="idle2" aria-label="Idle, bottom line">
-      </div>
-      <div class="two">
-        <strong>In use</strong>
-        <input type="text" id="act1" aria-label="In use, top line">
-        <input type="text" id="act2" aria-label="In use, bottom line">
-      </div>
-      <p class="hint">{device} becomes Handset, Speaker or Headset.</p>
-      <div class="actions"><button class="primary" id="save-display">Save texts</button><span class="saved" id="display-saved"></span></div>
-      <div class="two" style="margin-top:18px">
-        <strong>Show something now</strong>
-        <input type="text" id="now1" aria-label="Top line">
-        <input type="text" id="now2" aria-label="Bottom line">
-      </div>
-      <div class="actions"><button id="show-now">Show on phone</button><button id="restore">Back to normal</button></div>
-    </section>
-
-    <section class="sheet">
-      <h2>Lights</h2>
-      <div class="swatches" id="swatches"></div>
-      <label class="tog"><input type="checkbox" id="msg-led"> Red light on the 1 key</label>
-    </section>
-
-    <section class="sheet">
-      <h2>Audio</h2>
-      <label class="tog"><input type="checkbox" id="a-control"> <span>Let the daemon mute the phone while it's idle</span></label>
-      <label class="tog"><input type="checkbox" id="a-hook"> <span>Also mute the phone's speaker while idle</span></label>
-      <label class="tog"><input type="checkbox" id="a-default"> <span>Keep the phone off the system default devices</span></label>
-      <div class="two" style="margin-top:12px">
-        <label for="out-dev"><strong>System output</strong></label>
-        <select id="out-dev"></select>
-        <label for="in-dev"><strong>System input</strong></label>
-        <select id="in-dev"></select>
-      </div>
-      <p class="hint">Where everything else on the computer plays and records. Apps like Discord can still use the phone when you pick it there.</p>
-      <dl id="audio-now"></dl>
-    </section>
-
-    <section class="sheet">
-      <h2>Phone</h2>
-      <div class="two">
-        <label for="phone-sel"><strong>Phone</strong></label>
-        <select id="phone-sel"></select>
-        <label for="spk-sel"><strong>Phone speaker in the sound server</strong></label>
-        <select id="spk-sel"></select>
-        <label for="mic-sel"><strong>Phone microphone in the sound server</strong></label>
-        <select id="mic-sel"></select>
-      </div>
-      <div class="actions"><button id="reload-audio">Reconnect phone audio</button></div>
-      <p class="hint" id="card-hint"></p>
-      <div class="two">
-        <strong>Language of the phone's own screens</strong>
-        <select id="lang"></select>
-      </div>
-      <div class="actions">
-        <button id="mute-btn">Mute</button>
-        <button id="call-btn">Start call on speaker</button>
-      </div>
-      <dl id="info"></dl>
-    </section>
-  </div>
-
-  <section class="sheet" style="margin-top:22px">
-    <h2>Daemon log</h2>
-    <pre class="log" id="log"></pre>
-  </section>
 </main>
 
 <script>
@@ -333,7 +373,7 @@ function drawEditor() {
     else if (/^key_/.test(ev)) [lbl, note] = ["Pressed", ""];
     const row = document.createElement("div"); row.className = "erow";
     row.innerHTML = `<label for="cmd-${ev}">${esc(lbl)}${note ? `<small>${esc(note)}</small>` : ""}</label>
-      <input type="text" class="cmd" id="cmd-${ev}" placeholder="for example: xdg-open https://claude.ai">
+      <input type="text" class="cmd" id="cmd-${ev}" placeholder="Command to run">
       <button data-test="${ev}">Test</button>`;
     const inp = row.querySelector("input");
     inp.value = MAP[ev] || "";
@@ -364,7 +404,7 @@ function render(s) {
   document.querySelectorAll(".swatch").forEach(b => b.setAttribute("aria-pressed", b.dataset.name === s.presence));
   $("msg-led").checked = s.message_led;
   const a = s.audio;
-  $("audio-now").innerHTML = `<dt>Phone microphone</dt><dd>${a.source ? (a.mic_muted ? "muted" : "live") : "not found"}</dd>
+  $("audio-now").innerHTML = `<dt>Phone mic</dt><dd>${a.source ? (a.mic_muted ? "muted" : "live") : "not found"}</dd>
     <dt>Phone speaker</dt><dd>${a.sink ? (a.speaker_muted ? "muted" : "live") : "not found"}</dd>`;
   fillDevices($("out-dev"), a.sinks || [], a.default_sink, s.config.audio.keep_system_default);
   fillDevices($("in-dev"), a.sources || [], a.default_source, s.config.audio.keep_system_default);
@@ -376,7 +416,7 @@ function render(s) {
     : "The computer doesn't see the phone's sound card. Check the USB cable.";
   const i = s.info || {};
   const since = i.powered_on_at ? new Date(i.powered_on_at * 1000).toLocaleString() : "?";
-  $("info").innerHTML = `<dt>Phone</dt><dd>${i.product || "?"}</dd><dt>Serial</dt><dd>${i.serial || "?"}</dd>
+  $("info").innerHTML = `<dt>Model</dt><dd>${i.product || "?"}</dd><dt>Serial</dt><dd>${i.serial || "?"}</dd>
     <dt>Firmware</dt><dd>${i.firmware || "?"}</dd><dt>On since</dt><dd>${since}</dd>`;
   if (!loaded) {
     loaded = true;
@@ -493,6 +533,24 @@ $("lang").onchange = e => act({action: "language", code: e.target.value}).then(r
   if (r.used && r.used !== e.target.value) banner(`The phone uses ${r.used} for ${e.target.value}.`); });
 $("mute-btn").onclick = () => act({action: "mute", on: !(S && S.muted)});
 $("call-btn").onclick = () => act({action: "call", on: !inCall});
+
+document.querySelectorAll("[role=tablist]").forEach(list => {
+  const tabs = [...list.querySelectorAll("[role=tab]")], key = "cx300-" + list.id;
+  const pick = (t, focus) => {
+    tabs.forEach(b => {
+      const on = b === t, p = $(b.getAttribute("aria-controls"));
+      b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; p.hidden = !on;
+    });
+    if (focus) t.focus();
+    try { localStorage.setItem(key, t.id); } catch (e) {}
+  };
+  tabs.forEach((b, i) => {
+    b.onclick = () => pick(b);
+    b.onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) pick(tabs[(i + d + tabs.length) % tabs.length], true); };
+  });
+  let saved = null; try { saved = localStorage.getItem(key); } catch (e) {}
+  pick(tabs.find(b => b.id === saved) || tabs[0]);
+});
 
 api("/api/state").then(render).catch(err);
 api("/api/log").then(r => r.lines.forEach(addLog)).catch(() => {});
