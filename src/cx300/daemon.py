@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import shutil
 import shlex
 import signal
 import subprocess
@@ -18,6 +20,7 @@ import tomllib
 from pathlib import Path
 
 from . import audio
+from . import actions as A
 from .device import CX300, CX300Error, DeviceNotFound
 
 DEFAULT_CONFIG = """\
@@ -68,6 +71,17 @@ delete  = "playerctl next"
 speaker = "pactl set-sink-volume @DEFAULT_SINK@ +5%"
 headset = "pactl set-sink-volume @DEFAULT_SINK@ -5%"
 # key_1 = "xdg-open https://claude.ai"
+# key_2 = "@busy"         # "@" + an action id runs that action (make them in the panel)
+
+# [variables]             # values that actions can switch, count and show on the display
+# busy = false
+
+# [actions.busy]          # easiest to make in the control panel: Actions tab
+# name = "Busy"
+# steps = [
+#   { do = "toggle", var = "busy" },
+#   { do = "if", var = "busy", op = "is", value = true, then = [{ do = "presence", color = "red" }], else = [{ do = "presence", color = "green" }] },
+# ]
 """
 
 DEBUG = "--debug" in sys.argv
@@ -122,12 +136,20 @@ def load_config() -> dict:
         sys.exit(1)
 
 
-def _toml_value(v) -> str:
+def _toml_key(k) -> str:
+    return k if str(k).replace("_", "").replace("-", "").isalnum() else json.dumps(str(k))
+
+
+def _toml_value(v, top: bool = False) -> str:
     if isinstance(v, bool):
         return "true" if v else "false"
     if isinstance(v, (int, float)):
         return repr(v)
+    if isinstance(v, dict):
+        return "{ " + ", ".join(f"{_toml_key(k)} = {_toml_value(x)}" for k, x in v.items()) + " }"
     if isinstance(v, (list, tuple)):
+        if top and v and all(isinstance(x, dict) for x in v):  # steps: one per line
+            return "[\n" + "".join(f"  {_toml_value(x)},\n" for x in v) + "]"
         return "[" + ", ".join(_toml_value(x) for x in v) + "]"
     return json.dumps(str(v))            # a JSON string is a valid TOML basic string
 
@@ -136,17 +158,23 @@ def dump_config(cfg: dict) -> str:
     """Write the config back as TOML (used by the control panel)."""
     out = ["# cx300d settings, last saved by the control panel.",
            "# Commands run as if you typed them in a terminal; shell syntax runs via `sh -c`.", ""]
-    order = ["device", "audio", "display", "lights", "panel", "keys"]
+    order = ["device", "audio", "display", "lights", "panel", "keys", "variables", "actions"]
     for section in order + [k for k in cfg if k not in order]:
         values = cfg.get(section)
         if not isinstance(values, dict):
+            continue
+        if section == "actions":                     # a table per action: [actions.busy]
+            for aid, a in values.items():
+                if isinstance(a, dict):
+                    out.append(f"[actions.{_toml_key(aid)}]")
+                    out += [f"{_toml_key(k)} = {_toml_value(v, top=True)}" for k, v in a.items()]
+                    out.append("")
             continue
         out.append(f"[{section}]")
         for k, v in values.items():
             if v is None or v == "":
                 continue
-            key = k if k.replace("_", "").isalnum() else json.dumps(k)
-            out.append(f"{key} = {_toml_value(v)}")
+            out.append(f"{_toml_key(k)} = {_toml_value(v)}")
         out.append("")
     return "\n".join(out)
 
@@ -173,6 +201,13 @@ class Daemon:
         self.lights = cfg.setdefault("lights", {})
         self.device = d = cfg.setdefault("device", {})
         self.info: dict = {}
+        try:
+            cfg["actions"] = A.clean_actions(cfg.get("actions", {}))
+            cfg["variables"] = A.clean_variables(cfg.get("variables", {}))
+        except ValueError as e:
+            log(f"Config: actions/variables ignored: {e}")
+            cfg["actions"], cfg["variables"] = {}, {}
+        self.actions = A.Actions(self, log)
         path = d.get("path", "auto")
         self.phone = CX300(path=None if path in ("", "auto") else path,
                            heartbeat=d.get("heartbeat", True),
@@ -225,6 +260,11 @@ class Daemon:
             self._applied = None
             self.apply_audio()
             self._route_evt.set()
+        if "variables" in new:
+            self.cfg["variables"] = A.clean_variables(new["variables"])
+            self.actions.sync_defaults()
+        if "actions" in new:
+            self.cfg["actions"] = A.clean_actions(new["actions"])
         self.save_config()
         self.show_state()
         log("  settings saved from the control panel")
@@ -383,14 +423,33 @@ class Daemon:
             log("  audio restored: mic and speaker unmuted")
 
     def show_state(self) -> None:
+        self.actions.custom_display = False
         lines = self.disp.get("active" if self.phone.active else "idle")
         if lines and any(lines) and self.phone.is_open:
             try:
-                dev = (self.phone.route or "").capitalize()
-                lines = [str(l).replace("{device}", dev) for l in lines]
+                lines = [self.actions.fill(l) for l in lines]
                 self.phone.display(*(lines + ["", ""])[:2])
             except CX300Error:
                 pass
+
+    def on_variables_changed(self) -> None:
+        """A variable changed: tell the panel, and redraw texts that show variables."""
+        if self.panel:
+            self.panel.broadcast("variables")
+        texts = " ".join(str(x) for k in ("idle", "active") for x in self.disp.get(k, []))
+        if "{" in texts.replace("{device}", "") and not self.actions.custom_display:
+            self.show_state()
+
+    def run_binding(self, cmd, source: str = "") -> None:
+        """What a key does: "@id" runs an action, anything else is a shell command."""
+        if isinstance(cmd, str) and cmd.startswith("@"):
+            self.actions.run(cmd[1:].strip(), source)
+            return
+        m = re.fullmatch(r"\s*playerctl\s+(play-pause|next|previous|stop)\s*", cmd or "") if isinstance(cmd, str) else None
+        if m and not shutil.which("playerctl"):        # not installed: talk to the players ourselves
+            A.media({"play-pause": "play/pause"}.get(m.group(1), m.group(1)), log)
+            return
+        run_cmd(cmd)
 
     def handle(self, ev) -> None:
         key = ev.key
@@ -403,8 +462,8 @@ class Daemon:
                 log(f"  key_{key} let go before 1.5 s: running its command")
                 if self.panel and cmd:
                     self.panel.broadcast("event", name=f"key_{key}", command=str(cmd))
-                run_cmd(cmd)
-            run_cmd(self.keys.get(ev.name))
+                self.run_binding(cmd, f"key_{key}")
+            self.run_binding(self.keys.get(ev.name), ev.name)
             return
         wait = bool(key and not ev.long and self.keys.get(f"key_{key}_long"))
         if key:
@@ -420,7 +479,7 @@ class Daemon:
             self.show_state()
             self._route_evt.set()
         if not wait:
-            run_cmd(self.keys.get(ev.name))
+            self.run_binding(self.keys.get(ev.name), ev.name)
 
     def run(self) -> None:
         log("cx300d started")

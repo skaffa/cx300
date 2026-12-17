@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlparse
 
+from . import actions as A
 from . import protocol as P
 from .device import CX300Error, describe_devices
 from .languages import get_languages
@@ -90,6 +91,9 @@ class Panel:
                            ("keep_system_default", True), ("teach_browsers", True))},
             },
             "events": P.ALL_EVENTS,
+            "actions": d.cfg.get("actions", {}),
+            "variables": {"defaults": d.cfg.get("variables", {}), "values": dict(d.actions.values)},
+            "steps": A.STEPS,
             "presence_names": [n for n in P.PRESENCE],
             "languages": get_languages(),
         }
@@ -155,8 +159,14 @@ class Panel:
                     return {"ok": False, "error": "The phone's sound card wasn't found. Is it plugged "
                             "in? (check: cat /proc/asound/cards)"}
             elif kind == "test_command":
-                from .daemon import run_cmd
-                run_cmd(a.get("command"))
+                d.run_binding(a.get("command"), "test from the panel")
+            elif kind == "run_action":
+                if not d.actions.run(str(a.get("id", "")), "run from the panel"):
+                    return {"ok": False, "error": f"no action called {a.get('id')!r} (save it first)"}
+            elif kind == "run_steps":           # try an action before saving it
+                d.actions.run_steps(A.clean_steps(a.get("steps", [])), str(a.get("name") or "test"))
+            elif kind == "set_variable":
+                d.actions.set(str(a.get("name", "")), a.get("value"))
             elif kind == "save":
                 d.update_config(a.get("config", {}))
             else:

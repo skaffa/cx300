@@ -73,6 +73,40 @@ saved to `config.toml`. Every API call needs a key that the daemon writes to
 `~/.config/cx300/panel.token` at start-up, so other web pages can't change your mappings.
 Turn it off with `[panel] enabled = false`.
 
+## Actions and variables
+
+An action is a named list of steps that a key can run instead of a shell command. Make them
+in the panel's **Actions** tab, then pick one for a key under **Keys** (tap, or held for
+1.5 s). In the config a key runs an action with `@` and the action's id: `key_2 = "@busy"`.
+
+| Group | Steps |
+|---|---|
+| Phone | presence light colour; red light on key 1 on/off/switch; text on the display (for N seconds, or until the phone changes state); display back to normal; mute on/off/switch; call on the speaker on/off/switch |
+| Computer | system volume louder/quieter/mute; music and video play/pause, next, previous, stop (MPRIS: `playerctl` if installed, otherwise D-Bus directly); open a website, file or program; desktop notification; run a command |
+| Flow | wait N ms; run another action; if a variable is / is not / is more than / is less than a value, then … otherwise … |
+| Variables | set a variable; switch an on/off variable; add to a number |
+
+Variables are on/off switches, numbers or texts (`[variables]` in the config holds their
+starting values; the current values survive restarts in
+`~/.local/state/cx300/variables.json`). Display texts, notifications and commands can show
+them as `{name}`, next to `{device}`. The panel shows and changes the current values live.
+
+```toml
+[variables]
+busy = false
+
+[actions.busy]
+name = "Busy / free"
+steps = [
+  { do = "toggle", var = "busy" },
+  { do = "if", var = "busy", op = "is", value = true, then = [{ do = "presence", color = "red" }, { do = "display", top = "Busy", bottom = "", seconds = 3 }], else = [{ do = "presence", color = "green" }] },
+]
+```
+
+(TOML wants each step on one line; the panel writes it that way for you.)
+Steps run one after another in the background, so a `wait` never holds up the keys. An
+action that runs itself (directly or through others) is stopped and logged.
+
 ## Events
 
 | Event | Trigger | Notes |

@@ -1,0 +1,145 @@
+"""Actions: validation, the config writer, and the step runner (with a fake phone)."""
+import tomllib
+import types
+import unittest
+from unittest import mock
+
+from cx300 import actions as A
+from cx300 import daemon
+
+
+class FakePhone:
+    def __init__(self):
+        self.is_open, self.active, self.route, self.muted = True, False, None, False
+        self.calls = []
+
+    def set_presence(self, c): self.calls.append(("presence", c))
+    def set_message_led(self, on): self.calls.append(("message", on))
+    def display(self, a, b): self.calls.append(("display", a, b))
+    def set_mute(self, on): self.calls.append(("mute", on))
+    def set_call(self, on): self.calls.append(("call", on))
+
+
+def make(actions=None, variables=None, tmp=None):
+    d = types.SimpleNamespace(cfg={"actions": actions or {}, "variables": variables or {}},
+                              lights={}, phone=FakePhone(), save_config=lambda: None,
+                              show_state=lambda: None, on_variables_changed=lambda: None)
+    with mock.patch.object(A, "STATE_FILE", tmp or A.Path("/nonexistent/cx300/variables.json")):
+        a = A.Actions(d, lambda m: None)
+    a.save_values = lambda: None
+    return d, a
+
+
+class ValidationTests(unittest.TestCase):
+    def test_defaults_filled_and_unknown_fields_dropped(self):
+        st = A.clean_steps([{"do": "display", "top": "Hi", "junk": 1}])
+        self.assertEqual(st, [{"do": "display", "top": "Hi", "bottom": "", "seconds": 0}])
+
+    def test_bad_select_and_unknown_step(self):
+        with self.assertRaises(ValueError):
+            A.clean_steps([{"do": "presence", "color": "purple"}])
+        with self.assertRaises(ValueError):
+            A.clean_steps([{"do": "explode"}])
+
+    def test_nested_if_and_number_clamped(self):
+        st = A.clean_steps([{"do": "if", "var": "x", "then": [{"do": "wait", "ms": 999999}]}])
+        self.assertEqual(st[0]["then"][0]["ms"], A.MAX_WAIT_MS)
+
+    def test_ids(self):
+        self.assertEqual(A.slug("Busy light!"), "busy_light")
+        with self.assertRaises(ValueError):
+            A.clean_actions({"Bad Id": {"steps": []}})
+
+
+class ConfigWriterTests(unittest.TestCase):
+    def test_round_trip(self):
+        cfg = {"keys": {"key_1": "@busy"}, "variables": {"busy": False, "calls": 0},
+               "actions": {"busy": {"name": "Busy", "steps": A.clean_steps([
+                   {"do": "toggle", "var": "busy"},
+                   {"do": "if", "var": "busy", "value": True,
+                    "then": [{"do": "presence", "color": "red"}], "else": [{"do": "display", "top": 'Say "hi"'}]}])}}}
+        back = tomllib.loads(daemon.dump_config(cfg))
+        self.assertEqual(back["actions"], cfg["actions"])
+        self.assertEqual(back["variables"], cfg["variables"])
+        self.assertEqual(back["keys"], cfg["keys"])
+
+    def test_default_config_parses(self):
+        tomllib.loads(daemon.DEFAULT_CONFIG)
+
+
+class RunnerTests(unittest.TestCase):
+    def run_now(self, a, steps):
+        a._steps(A.clean_steps(steps), 0, ["t"])
+
+    def test_toggle_and_if(self):
+        d, a = make(variables={"busy": False})
+        steps = [{"do": "toggle", "var": "busy"},
+                 {"do": "if", "var": "busy", "value": True,
+                  "then": [{"do": "presence", "color": "red"}], "else": [{"do": "presence", "color": "green"}]}]
+        self.run_now(a, steps)
+        self.assertEqual(d.phone.calls[-1], ("presence", "red"))
+        self.run_now(a, steps)
+        self.assertEqual(d.phone.calls[-1], ("presence", "green"))
+        self.assertEqual(d.lights["presence"], "green")
+
+    def test_counter_and_display_text(self):
+        d, a = make(variables={"calls": 0})
+        self.run_now(a, [{"do": "add", "var": "calls", "amount": 2},
+                         {"do": "display", "top": "Calls: {calls}", "bottom": "{unknown}"}])
+        self.assertEqual(d.phone.calls[-1], ("display", "Calls: 2", "{unknown}"))
+        self.assertTrue(a.custom_display)
+
+    def test_message_toggle_and_mute(self):
+        d, a = make()
+        self.run_now(a, [{"do": "message_led", "state": "toggle"}, {"do": "mute", "state": "toggle"}])
+        self.assertEqual(d.phone.calls, [("message", True), ("mute", True)])
+
+    def test_run_action_and_loop_guard(self):
+        d, a = make(actions=A.clean_actions({
+            "red": {"steps": [{"do": "presence", "color": "red"}]},
+            "loop": {"steps": [{"do": "run_action", "action": "loop"}]}}))
+        self.run_now(a, [{"do": "run_action", "action": "red"}])
+        self.assertEqual(d.phone.calls, [("presence", "red")])
+        with self.assertRaises(RuntimeError):
+            a._steps(a.actions["loop"]["steps"], 0, ["loop"])
+
+    def test_set_coerces_to_variable_type(self):
+        d, a = make(variables={"busy": False, "n": 0, "who": ""})
+        a.set("busy", "on"); a.set("n", "4"); a.set("who", 5)
+        self.assertEqual(a.values, {"busy": True, "n": 4, "who": "5"})
+        with self.assertRaises(ValueError):
+            a.set("nope", 1)
+
+    def test_compare(self):
+        d, a = make(variables={"n": 3})
+        self.assertTrue(a.test({"var": "n", "op": "is more than", "value": 2}))
+        self.assertFalse(a.test({"var": "n", "op": "is less than", "value": 2}))
+        self.assertTrue(a.test({"var": "n", "op": "is not", "value": "4"}))
+
+
+class BindingTests(unittest.TestCase):
+    def test_at_runs_action_else_shell(self):
+        ran, shell = [], []
+        fake = types.SimpleNamespace(actions=types.SimpleNamespace(run=lambda i, s: ran.append(i)))
+        with mock.patch.object(daemon, "run_cmd", shell.append):
+            daemon.Daemon.run_binding(fake, "@busy", "key_1")
+            daemon.Daemon.run_binding(fake, "echo hi", "key_2")
+        self.assertEqual((ran, shell), (["busy"], ["echo hi"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class PlayerctlFallbackTests(unittest.TestCase):
+    def test_builtin_media_when_playerctl_missing(self):
+        got, shell = [], []
+        fake = types.SimpleNamespace(actions=None)
+        with mock.patch.object(daemon.shutil, "which", lambda n: None), \
+                mock.patch.object(daemon.A, "media", lambda c, log: got.append(c)), \
+                mock.patch.object(daemon, "run_cmd", shell.append):
+            daemon.Daemon.run_binding(fake, "playerctl play-pause")
+            daemon.Daemon.run_binding(fake, "playerctl next")
+            daemon.Daemon.run_binding(fake, "playerctl -p spotify next")    # options: leave it alone
+        self.assertEqual(got, ["play/pause", "next"])
+        self.assertEqual(shell, ["playerctl -p spotify next"])

@@ -46,11 +46,11 @@ button.primary { background: var(--text); border-color: transparent; color: var(
 button.primary:hover { background: #fff; }
 button.quiet { background: transparent; border-color: transparent; color: var(--muted); height: 26px; padding: 0 8px; }
 button.quiet:hover { color: var(--text); background: var(--raised); }
-input[type=text], select {
+input[type=text], input[type=number], select {
   height: 32px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line-2);
   background: var(--field); width: 100%; min-width: 0; transition: border-color .12s;
 }
-input[type=text]:hover, select:hover { border-color: rgba(255,255,255,.2); }
+input[type=text]:hover, input[type=number]:hover, select:hover { border-color: rgba(255,255,255,.2); }
 input[type=text]::placeholder { color: var(--faint); }
 select { appearance: none; -webkit-appearance: none; padding-right: 30px; cursor: pointer;
   background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b919b' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 11px center; }
@@ -249,6 +249,51 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 .erow label small { margin-left: 8px; color: var(--faint); font-size: 12px; font-weight: 400; }
 .editor + .hint { margin-top: 14px; max-width: 60ch; }
 
+/* ---- actions ---- */
+.pane > .wrap.wide { max-width: 1060px; }
+.act-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 36px; align-items: start; }
+.list-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.list-h h3 { font-size: 12px; font-weight: 600; color: var(--muted); }
+.act-list ul { list-style: none; margin: 0 0 26px; padding: 0; display: grid; gap: 2px; }
+.act-list li.empty { color: var(--faint); font-size: 12px; padding: 6px 0; }
+.item { width: 100%; height: auto; min-height: 36px; padding: 7px 10px; display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; text-align: left; background: transparent; border-color: transparent; color: var(--muted); }
+.item:hover { color: var(--text); }
+.item[aria-current=true] { background: var(--raised); border-color: var(--line-2); color: var(--text); }
+.item small { color: var(--faint); font-size: 11px; white-space: nowrap; }
+.var { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px 0 6px 2px; border-top: 1px solid var(--line); }
+.var code { background: none; padding: 0; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.var input[type=number], .var input[type=text] { width: 84px; height: 28px; }
+.var .x { width: 26px; padding: 0; }
+.var-add { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 6px; margin-top: 8px; }
+.var-add button { grid-column: 1 / -1; }
+.act-top { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+.act-top input { font-size: 16px; font-weight: 600; height: 38px; }
+.act-top .row { flex: none; }
+#act-used { margin-bottom: 18px; }
+.empty-state { padding: 34px; border: 1px dashed var(--line-2); border-radius: 12px; color: var(--muted); }
+.empty-state h3 { color: var(--text); margin-bottom: 6px; font-size: 14px; }
+.steps { display: grid; gap: 8px; }
+.step { border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel); --g: var(--accent); }
+.step[data-group=Computer] { --g: #7aa2ff; } .step[data-group=Flow] { --g: #c792ea; } .step[data-group=Variables] { --g: #f5b544; }
+.step-h { display: flex; align-items: center; gap: 9px; padding: 7px 8px 7px 12px; }
+.step-h .n { font: 11px var(--mono); color: var(--faint); min-width: 14px; }
+.step-h .gd { width: 8px; height: 8px; border-radius: 2px; background: var(--g); flex: none; }
+.step-h .t { font-weight: 500; flex: 1; min-width: 0; }
+.step-h .grp { color: var(--faint); font-size: 11px; }
+.step-h button { height: 26px; width: 26px; padding: 0; background: transparent; border-color: transparent; color: var(--faint); }
+.step-h button:hover { color: var(--text); background: var(--raised); }
+.step-h button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.step-b { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding: 2px 12px 12px; }
+.step-b:empty { display: none; }
+.f { display: grid; gap: 5px; font-size: 11.5px; color: var(--muted); min-width: 0; }
+.f.wide { grid-column: 1 / -1; }
+.branch { grid-column: 1 / -1; display: grid; gap: 8px; padding-left: 12px; border-left: 2px solid var(--line-2); }
+.branch > span { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+select.add { width: auto; justify-self: start; border-style: dashed; background-color: transparent; color: var(--muted); }
+.bind { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr); gap: 8px; }
+.bind.solo { grid-template-columns: minmax(150px, 1fr); }
+
 /* ---- lights ---- */
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 18px; }
 .swatch { height: auto; display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-align: left;
@@ -288,6 +333,8 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
   .mapper { grid-template-columns: 1fr; gap: 22px; }
   .pad { max-width: 300px; }
   .field, dl { grid-template-columns: 1fr; gap: 6px; }
+  .act-layout { grid-template-columns: 1fr; gap: 8px; }
+  .bind { grid-template-columns: 1fr; }
   .field { padding: 12px 0; }
   dd { border-top: 0; padding-top: 0; }
   .pane-h { flex-direction: column; }
@@ -332,6 +379,7 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
     <main class="main">
       <nav class="nav" role="tablist" id="main-tabs" aria-label="Sections">
         <button role="tab" id="t-keys" aria-controls="p-keys">Keys</button>
+        <button role="tab" id="t-actions" aria-controls="p-actions">Actions</button>
         <button role="tab" id="t-display" aria-controls="p-display">Display</button>
         <button role="tab" id="t-lights" aria-controls="p-lights">Lights</button>
         <button role="tab" id="t-audio" aria-controls="p-audio">Audio</button>
@@ -343,7 +391,7 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
       <section class="pane" role="tabpanel" id="p-keys" aria-labelledby="t-keys">
         <div class="wrap">
           <div class="pane-h">
-            <div><h2>Keys</h2><p>Click a key on the phone, then type the command it runs, as you would in a terminal.</p></div>
+            <div><h2>Keys</h2><p>Click a key on the phone, then choose what it does: one of your actions, or a command as you would type it in a terminal.</p></div>
             <div class="end"><span class="saved" id="keys-saved"></span><button class="primary" id="save-keys">Save</button></div>
           </div>
           <div class="mapper">
@@ -382,9 +430,33 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
         </div>
       </section>
 
+      <section class="pane" role="tabpanel" id="p-actions" aria-labelledby="t-actions">
+        <div class="wrap wide">
+          <div class="pane-h">
+            <div><h2>Actions</h2><p>Build what a key does from ready-made steps: lights, display text, mute, volume, music and variables. Then pick the action for a key under Keys.</p></div>
+            <div class="end"><span class="saved" id="actions-saved"></span></div>
+          </div>
+          <div class="act-layout">
+            <div class="act-list">
+              <div class="list-h"><h3>Actions</h3><button class="quiet" id="new-action">+ New</button></div>
+              <ul id="action-list"></ul>
+              <div class="list-h"><h3>Variables</h3><button class="quiet" id="new-var">+ New</button></div>
+              <p class="hint">On/off switches, numbers or texts that steps can change, test and show on the display as <code>{name}</code>.</p>
+              <div class="var-add" id="var-add" hidden>
+                <input type="text" id="var-name" placeholder="Name, e.g. busy" aria-label="Variable name">
+                <select id="var-type" aria-label="Kind"><option value="bool">On/off</option><option value="number">Number</option><option value="text">Text</option></select>
+                <button id="var-ok">Add variable</button>
+              </div>
+              <ul id="var-list"></ul>
+            </div>
+            <div id="action-editor"></div>
+          </div>
+        </div>
+      </section>
+
       <section class="pane" role="tabpanel" id="p-display" aria-labelledby="t-display">
         <div class="wrap">
-          <div class="pane-h"><div><h2>Display</h2><p>What the screen shows. <code>{device}</code> becomes Handset, Speaker or Headset.</p></div></div>
+          <div class="pane-h"><div><h2>Display</h2><p>What the screen shows. <code>{device}</code> becomes Handset, Speaker or Headset; <code>{name}</code> shows a variable (see Actions).</p></div></div>
           <div class="group">
             <div class="field"><span class="lbl">Idle</span>
               <div class="pair"><input type="text" id="idle1" aria-label="Idle, top line" placeholder="Top line"><input type="text" id="idle2" aria-label="Idle, bottom line" placeholder="Bottom line"></div></div>
@@ -595,22 +667,263 @@ function phoneLights(s) {          // mirror the phone's own lights on the drawn
 function drawEditor() {
   const [name, evs] = TARGETS[current];
   const ed = $("editor");
-  const n = evs.filter(e => MAP[e]).length;
-  ed.innerHTML = `<h3>${esc(current.startsWith("k") ? "Key " + name : name)}</h3>
-    <p class="hint">${n ? `${n} of ${evs.length} action${evs.length > 1 ? "s" : ""} set` : "Does nothing yet"}</p>`;
+  ed.innerHTML = `<h3>${esc(current.startsWith("k") ? "Key " + name : name)}</h3><p class="hint" id="key-sum"></p>`;
+  const sum = () => { const n = evs.filter(e => MAP[e]).length;
+    $("key-sum").textContent = n ? `${n} of ${evs.length} set` : "Does nothing yet"; };
+  sum();
   evs.forEach(ev => {
     let [lbl, note] = label(ev);
     if (/^key_.+_long$/.test(ev)) [lbl, note] = ["Held for 1.5 s", "when set, Pressed runs on release instead, so holding runs only this"];
     else if (/^key_/.test(ev)) [lbl, note] = ["Pressed", ""];
     const row = document.createElement("div"); row.className = "erow";
-    row.innerHTML = `<label for="cmd-${ev}">${esc(lbl)}${note ? `<small>${esc(note)}</small>` : ""}</label>
-      <input type="text" class="cmd" id="cmd-${ev}" placeholder="Command to run" spellcheck="false">
+    row.innerHTML = `<label for="bind-${ev}">${esc(lbl)}${note ? `<small>${esc(note)}</small>` : ""}</label>
+      <div class="bind"><select id="bind-${ev}"></select>
+        <input type="text" class="cmd" id="cmd-${ev}" placeholder="Command to run, e.g. firefox" spellcheck="false" aria-label="Command"></div>
       <button data-test="${ev}">Test</button>`;
-    const inp = row.querySelector("input");
-    inp.value = MAP[ev] || "";
-    inp.oninput = () => { MAP[ev] = inp.value; markKeys(); $("keys-saved").textContent = "Not saved yet"; };
+    const sel = row.querySelector("select"), inp = row.querySelector("input"), wrap = row.querySelector(".bind");
+    const cur = MAP[ev] || "";
+    const opts = [["", "Does nothing"], ["cmd", "Runs a command…"]];
+    sel.innerHTML = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+    const ids = Object.keys(ACTIONS);
+    if (ids.length || cur.startsWith("@")) {
+      const g = document.createElement("optgroup"); g.label = "Actions";
+      ids.forEach(id => g.insertAdjacentHTML("beforeend", `<option value="@${id}">${esc(ACTIONS[id].name || id)}</option>`));
+      if (cur.startsWith("@") && !ACTIONS[cur.slice(1)])
+        g.insertAdjacentHTML("beforeend", `<option value="${esc(cur)}">Missing action: ${esc(cur.slice(1))}</option>`);
+      sel.appendChild(g);
+    }
+    sel.insertAdjacentHTML("beforeend", `<option value="new">+ New action…</option>`);
+    sel.value = !cur ? "" : cur.startsWith("@") ? cur : "cmd";
+    inp.value = cur.startsWith("@") ? "" : cur;
+    const show = () => { const c = sel.value === "cmd"; inp.hidden = !c; wrap.classList.toggle("solo", !c); };
+    show();
+    const changed = () => { markKeys(); sum(); $("keys-saved").textContent = "Not saved yet"; };
+    sel.onchange = () => {
+      if (sel.value === "new") { const id = newAction(TARGETS[current][0] + (/_long$/.test(ev) ? " (held)" : "")); MAP[ev] = "@" + id;
+        drawEditor(); changed(); pickTab("t-actions"); return; }
+      MAP[ev] = sel.value === "cmd" ? inp.value : sel.value; show(); changed();
+      if (sel.value === "cmd") inp.focus();
+    };
+    inp.oninput = () => { MAP[ev] = inp.value; changed(); };
     ed.appendChild(row);
   });
+}
+
+// ---------------- actions ----------------
+let ACTIONS = {}, VARDEF = {}, VARVAL = {}, STEP = {}, STEPLIST = [], curAction = null, saveTimer = null;
+const OPT = {on: "On", off: "Off", toggle: "Switch (on ↔ off)", up: "Louder", down: "Quieter", "mute toggle": "Mute on/off",
+  "play/pause": "Play / pause", next: "Next", previous: "Previous", stop: "Stop"};
+const FLABEL = {color: "Colour", state: "Set to", change: "Change", command: "Command", var: "Variable", op: "Condition",
+  value: "Value", action: "Action", amount: "Amount", ms: "Milliseconds", target: "Address, file or program"};
+const ICONS = {up: '<path d="M4 10l4-4 4 4"/>', down: '<path d="M4 6l4 4 4-4"/>', del: '<path d="M4 4l8 8M12 4l-8 8"/>'};
+const svg16 = k => `<svg viewBox="0 0 16 16">${ICONS[k]}</svg>`;
+const slug = n => (n.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "action");
+const varKind = v => typeof v === "boolean" ? "bool" : typeof v === "number" ? "number" : "text";
+const clone = o => JSON.parse(JSON.stringify(o));
+
+function initActions(s) {
+  ACTIONS = clone(s.actions || {}); VARDEF = {...(s.variables || {}).defaults}; VARVAL = {...(s.variables || {}).values};
+  STEPLIST = s.steps || []; STEPLIST.forEach(x => STEP[x.do] = x);
+  curAction = Object.keys(ACTIONS)[0] || null;
+  drawActionList(); drawVarList(); drawAction();
+}
+function saveActions() {
+  clearTimeout(saveTimer); $("actions-saved").textContent = "Saving…";
+  saveTimer = setTimeout(() => act({action: "save", config: {actions: ACTIONS, variables: VARDEF}})
+    .then(r => { $("actions-saved").textContent = r.ok ? "Saved " + now() : "Not saved"; }), 450);
+}
+function newAction(name) {
+  let id = slug(name), n = 2;
+  while (ACTIONS[id]) id = slug(name).slice(0, 36) + "_" + n++;
+  ACTIONS[id] = {name, steps: []}; curAction = id;
+  drawActionList(); drawAction(); saveActions();
+  return id;
+}
+function usedBy(id) {
+  const out = [];
+  Object.entries(MAP).forEach(([ev, v]) => { if (v === "@" + id) {
+    const t = TARGETS[TARGET_OF[ev]]; if (!t) return;
+    const nm = TARGET_OF[ev].startsWith("k") ? "Key " + t[0] : t[0];
+    out.push(nm + (/_long$/.test(ev) ? " (held)" : /^key_/.test(ev) ? " (tap)" : ""));
+  }});
+  return out;
+}
+function drawActionList() {
+  const ul = $("action-list"); ul.innerHTML = "";
+  const ids = Object.keys(ACTIONS);
+  if (!ids.length) ul.innerHTML = '<li class="empty">No actions yet.</li>';
+  ids.forEach(id => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    const n = countSteps(ACTIONS[id].steps);
+    b.className = "item"; b.setAttribute("aria-current", id === curAction);
+    b.innerHTML = `<span>${esc(ACTIONS[id].name || id)}</span><small>${n} step${n === 1 ? "" : "s"}</small>`;
+    b.onclick = () => { curAction = id; drawActionList(); drawAction(); };
+    li.appendChild(b); ul.appendChild(li);
+  });
+  if (loaded) drawEditor();                 // the key editor lists the actions
+}
+const referenced = id => JSON.stringify(Object.values(ACTIONS).map(a => a.steps)).includes(`"action":"${id}"`);
+const countSteps = list => (list || []).reduce((n, st) => n + 1 + countSteps(st.then) + countSteps(st.else), 0);
+
+function drawVarList() {
+  const ul = $("var-list"); ul.innerHTML = "";
+  Object.entries(VARDEF).forEach(([name, def]) => {
+    const li = document.createElement("li"); li.className = "var"; li.dataset.var = name;
+    const kind = varKind(def);
+    const ctl = kind === "bool" ? `<input type="checkbox" class="sw" aria-label="${name}">`
+      : `<input type="${kind === "number" ? "number" : "text"}" aria-label="${name}">`;
+    li.innerHTML = `<code title="${kind === "bool" ? "on/off" : kind}">${esc(name)}</code>${ctl}<button class="quiet x" title="Delete variable">${svg16("del")}</button>`;
+    const c = li.querySelector("input");
+    c.onchange = () => act({action: "set_variable", name, value: kind === "bool" ? c.checked : c.value});
+    li.querySelector(".x").onclick = () => {
+      if (!confirm(`Delete the variable ${name}? Steps that use it stop working.`)) return;
+      delete VARDEF[name]; drawVarList(); drawAction(); saveActions();
+    };
+    ul.appendChild(li);
+  });
+  updateVarValues();
+}
+function updateVarValues() {
+  document.querySelectorAll("#var-list .var").forEach(li => {
+    const c = li.querySelector("input"), v = VARVAL[li.dataset.var];
+    if (document.activeElement === c || v === undefined) return;
+    if (c.type === "checkbox") c.checked = !!v; else c.value = v;
+  });
+}
+$("new-var").onclick = () => { $("var-add").hidden = !$("var-add").hidden; if (!$("var-add").hidden) $("var-name").focus(); };
+$("var-name").onkeydown = e => { if (e.key === "Enter") $("var-ok").click(); };
+$("var-ok").onclick = () => {
+  const id = slug($("var-name").value || "");
+  if (!$("var-name").value.trim()) return $("var-name").focus();
+  if (VARDEF[id] !== undefined) return banner(`There already is a variable called ${id}.`);
+  VARDEF[id] = {bool: false, number: 0, text: ""}[$("var-type").value];
+  $("var-name").value = ""; $("var-add").hidden = true;
+  drawVarList(); drawAction(); saveActions();
+};
+$("new-action").onclick = () => { newAction("New action"); setTimeout(() => $("act-name")?.select(), 0); };
+
+function drawAction() {
+  const ed = $("action-editor");
+  const a = curAction && ACTIONS[curAction];
+  if (!a) {
+    ed.innerHTML = `<div class="empty-state"><h3>Make your first action</h3><p>An action is a list of steps, for example:
+      presence light red, show "In a call" on the display, switch the variable <code>busy</code>. Click “+ New”, add steps,
+      then pick the action for a key under Keys.</p></div>`;
+    return;
+  }
+  ed.innerHTML = `<div class="act-top"><input type="text" id="act-name" aria-label="Action name">
+      <div class="row"><button id="act-test">Run now</button><button class="quiet" id="act-del">Delete</button></div></div>
+    <p class="hint" id="act-used"></p><div id="act-steps"></div>`;
+  $("act-name").value = a.name || "";
+  $("act-name").oninput = e => { a.name = e.target.value; drawActionList(); saveActions(); };
+  $("act-name").onchange = () => {
+    const want = slug(a.name || "action");
+    if (want === curAction || ACTIONS[want] || usedBy(curAction).length || referenced(curAction)) return;
+    const next = {}; Object.keys(ACTIONS).forEach(k => next[k === curAction ? want : k] = ACTIONS[k]);
+    ACTIONS = next; curAction = want; drawActionList(); saveActions();
+  };
+  const u = usedBy(curAction);
+  $("act-used").textContent = u.length ? "On: " + u.join(", ") : "Not on a key yet: pick it for a key under Keys.";
+  $("act-steps").appendChild(stepList(a.steps));
+  $("act-test").onclick = () => act({action: "run_steps", steps: a.steps, name: a.name});
+  $("act-del").onclick = () => {
+    const u = usedBy(curAction);
+    if (!confirm(`Delete “${a.name}”?` + (u.length ? `\nIt is on: ${u.join(", ")}. Those keys will do nothing.` : ""))) return;
+    Object.keys(MAP).forEach(ev => { if (MAP[ev] === "@" + curAction) MAP[ev] = ""; });
+    delete ACTIONS[curAction]; curAction = Object.keys(ACTIONS)[0] || null;
+    if (u.length) { saveKeys(); }
+    markKeys(); drawActionList(); drawAction(); saveActions();
+  };
+}
+function stepList(list) {
+  const box = document.createElement("div"); box.className = "steps";
+  list.forEach((st, i) => box.appendChild(stepCard(list, i)));
+  const add = document.createElement("select"); add.className = "add"; add.setAttribute("aria-label", "Add a step");
+  add.innerHTML = '<option value="">+ Add step…</option>';
+  [...new Set(STEPLIST.map(x => x.group))].forEach(g => {
+    const og = document.createElement("optgroup"); og.label = g;
+    STEPLIST.filter(x => x.group === g).forEach(x => og.insertAdjacentHTML("beforeend", `<option value="${x.do}">${esc(x.label)}</option>`));
+    add.appendChild(og);
+  });
+  add.onchange = () => { if (!add.value) return; list.push(newStep(add.value)); drawAction(); drawActionList(); saveActions(); };
+  box.appendChild(add);
+  return box;
+}
+function newStep(kind) {
+  const st = {do: kind}, firstVar = Object.keys(VARDEF)[0] || "";
+  STEP[kind].fields.forEach(f => { st[f.name] = clone(f.default); });
+  if ("var" in st) st.var = firstVar;
+  if ("value" in st) st.value = defaultValue(st.var);
+  if ("action" in st) st.action = Object.keys(ACTIONS).find(id => id !== curAction) || "";
+  return st;
+}
+const defaultValue = v => ({bool: true, number: 0, text: ""})[varKind(VARDEF[v] ?? true)];
+function stepCard(list, i) {
+  const st = list[i], spec = STEP[st.do];
+  const card = document.createElement("div"); card.className = "step"; card.dataset.group = spec.group;
+  card.innerHTML = `<div class="step-h"><span class="n">${i + 1}</span><span class="gd"></span><span class="t">${esc(spec.label)}</span>
+    <span class="grp">${spec.group}</span><button data-m="-1" title="Move up">${svg16("up")}</button>
+    <button data-m="1" title="Move down">${svg16("down")}</button><button data-m="x" title="Remove step">${svg16("del")}</button></div>
+    <div class="step-b"></div>`;
+  card.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
+    const m = b.dataset.m;
+    if (m === "x") list.splice(i, 1);
+    else { const j = i + +m; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; }
+    drawAction(); drawActionList(); saveActions();
+  });
+  const body = card.querySelector(".step-b");
+  spec.fields.forEach(f => body.appendChild(fieldEl(st, f)));
+  return card;
+}
+function fieldEl(st, f) {
+  if (f.type === "steps") {
+    const br = document.createElement("div"); br.className = "branch";
+    br.innerHTML = `<span>${esc(f.label || f.name)}</span>`;
+    st[f.name] = st[f.name] || [];
+    br.appendChild(stepList(st[f.name]));
+    return br;
+  }
+  const wrap = document.createElement("label"); wrap.className = "f" + (f.type === "text" && !["top", "bottom", "title"].includes(f.name) ? " wide" : "");
+  wrap.innerHTML = `<span>${esc(f.label || FLABEL[f.name] || f.name)}</span>`;
+  let el;
+  const select = (pairs, val) => { el = document.createElement("select");
+    el.innerHTML = pairs.map(([v, t]) => `<option value="${esc(String(v))}">${esc(t)}</option>`).join(""); el.value = String(val); };
+  if (f.type === "select") select(f.options.map(o => [o, f.name === "color" ? (o === "off" ? "Off" : pretty(o)) : (OPT[o] || o[0].toUpperCase() + o.slice(1))]), st[f.name]);
+  else if (f.type === "var") {
+    const names = Object.keys(VARDEF);
+    select(names.length ? names.map(n => [n, n]) : [["", "No variables yet: add one on the left"]], st[f.name]);
+    if (!names.includes(st[f.name])) el.value = names.length ? "" : "";
+  } else if (f.type === "action") {
+    const ids = Object.keys(ACTIONS).filter(id => id !== curAction);
+    select(ids.length ? ids.map(id => [id, ACTIONS[id].name || id]) : [["", "No other actions yet"]], st[f.name]);
+  } else if (f.type === "value") {
+    const kind = varKind(VARDEF[st.var] ?? true);
+    if (kind === "bool") select([["true", "On"], ["false", "Off"]], String(!!st.value === true && st.value !== "false"));
+    else { el = document.createElement("input"); el.type = kind === "number" ? "number" : "text"; el.value = st.value ?? ""; }
+  } else {
+    el = document.createElement("input");
+    el.type = f.type === "number" ? "number" : "text";
+    if (f.min !== undefined) { el.min = f.min; el.max = f.max; }
+    if (f.mono) { el.className = "cmd"; el.spellcheck = false; }
+    if (f.placeholder) el.placeholder = f.placeholder;
+    el.value = st[f.name] ?? "";
+  }
+  const read = () => {
+    if (f.type === "number") return el.value === "" ? 0 : +el.value;
+    if (f.type === "value") { const k = varKind(VARDEF[st.var] ?? true); return k === "bool" ? el.value === "true" : k === "number" ? +el.value : el.value; }
+    return el.value;
+  };
+  el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
+    st[f.name] = read();
+    if (f.type === "var") { st.value = coerceTo(st.value, st.var); drawAction(); }
+    saveActions();
+  });
+  wrap.appendChild(el);
+  return wrap;
+}
+function coerceTo(v, name) {
+  const k = varKind(VARDEF[name] ?? true);
+  return k === "bool" ? (v === true || v === "true") : k === "number" ? (+v || 0) : String(v ?? "");
 }
 
 function render(s) {
@@ -657,7 +970,9 @@ function render(s) {
   const since = i.powered_on_at ? new Date(i.powered_on_at * 1000).toLocaleString() : "?";
   $("info").innerHTML = `<dt>Model</dt><dd>${esc(i.product || "?")}</dd><dt>Serial</dt><dd>${esc(i.serial || "?")}</dd>
     <dt>Firmware</dt><dd>${esc(i.firmware || "?")}</dd><dt>On since</dt><dd>${since}</dd>`;
+  if (loaded) { VARVAL = {...(s.variables || {}).values}; updateVarValues(); }
   if (!loaded) {
+    initActions(s);
     loaded = true;
     buildKeys(s.events, s.config.keys);
     const d = s.config.display;
@@ -730,6 +1045,7 @@ function feed(html) {
   while (ul.children.length > 150) ul.lastChild.remove();
 }
 $("feed-clear").onclick = () => { $("feed").innerHTML = '<li id="feed-empty">Press a key or lift the handset.</li>'; };
+const niceCmd = c => c.startsWith("@") ? "action: " + ((ACTIONS[c.slice(1)] || {}).name || c.slice(1)) : c;
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
 function addLog(line) {
   const box = $("log"), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
@@ -748,25 +1064,27 @@ function listen() {
   es.onmessage = m => {
     const d = JSON.parse(m.data);
     if (d.type === "event") {
-      feed(`<time>${d.time}</time><span>${esc(label(d.name)[0])}</span>${d.command ? `<small>${esc(d.command)}</small>` : ""}`);
+      feed(`<time>${d.time}</time><span>${esc(label(d.name)[0])}</span>${d.command ? `<small>${esc(niceCmd(d.command))}</small>` : ""}`);
       const key = document.querySelector(`[data-target="${TARGET_OF[d.name]}"]`);
       if (key) { key.classList.remove("flash"); void key.offsetWidth; key.classList.add("flash"); }
       refresh();
     } else if (d.type === "log") { addLog(d.line); }
+    else if (d.type === "variables") { refresh(); }
     else { feed(`<time>${d.time}</time><span>${d.type === "connected" ? "Phone connected" : "Phone disconnected"}</span>`); refresh(); }
   };
 }
 
 const now = () => new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false});
-$("save-keys").onclick = () => {
+function saveKeys() {
   const keys = {};
   Object.entries(MAP).forEach(([e, v]) => { if (v && v.trim()) keys[e] = v.trim(); });
-  act({action: "save", config: {keys}}).then(r => { if (r.ok) { $("keys-saved").textContent = "Saved " + now(); drawEditor(); } });
-};
+  return act({action: "save", config: {keys}}).then(r => { if (r.ok) { $("keys-saved").textContent = "Saved " + now(); drawEditor(); } });
+}
+$("save-keys").onclick = saveKeys;
 document.addEventListener("click", e => {
   const ev = e.target.dataset?.test; if (!ev) return;
-  const v = ($("cmd-" + ev)?.value || "").trim();
-  if (v) act({action: "test_command", command: v}).then(() => feed(`<time>${now()}</time><span>Test</span><small>${esc(v)}</small>`));
+  const v = (MAP[ev] || "").trim();
+  if (v) act({action: "test_command", command: v}).then(() => feed(`<time>${now()}</time><span>Test</span><small>${esc(niceCmd(v))}</small>`));
 });
 $("save-display").onclick = () => act({action: "save", config: {display: {
   idle: [$("idle1").value, $("idle2").value], active: [$("act1").value, $("act2").value]}}})
@@ -801,6 +1119,7 @@ document.querySelectorAll("[role=tablist]").forEach(list => {
     if (t.id === "t-log") { const l = $("log"); l.scrollTop = l.scrollHeight; }
     try { localStorage.setItem(key, t.id); } catch (e) {}
   };
+  if (list.id === "main-tabs") window.pickTab = id => pick($(id));
   tabs.forEach((b, i) => {
     b.onclick = () => pick(b);
     b.onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) pick(tabs[(i + d + tabs.length) % tabs.length], true); };
