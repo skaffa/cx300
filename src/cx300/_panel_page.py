@@ -19,11 +19,11 @@ PAGE = r"""<!DOCTYPE html>
   --text: #ededf0;
   --muted: #8b919b;
   --faint: #5c626c;
-  --accent: #3ddc97;
-  --accent-dim: rgba(61,220,151,.16);
+  --accent: #f2a83c;                /* the amber of the phone's lit keys */
+  --accent-dim: rgba(242,168,60,.2);
   --green: #3ddc97; --red: #ff5d52; --orange: #ff9a3c; --yellow: #f4d03f; --lime: #b5e35a;
   --mono: "JetBrains Mono", "DejaVu Sans Mono", "Noto Sans Mono", ui-monospace, monospace;
-  font: 13px/1.45 "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Cantarell, "Noto Sans", sans-serif;
+  font: 13px/1.5 system-ui, Cantarell, "Noto Sans", "Segoe UI", sans-serif;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
@@ -76,7 +76,7 @@ code { font: 12px var(--mono); padding: 1px 5px; border-radius: 4px; background:
 .conn { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 10px;
   border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; }
 .conn i { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
-.conn.on i { background: var(--green); box-shadow: 0 0 0 3px rgba(61,220,151,.15); }
+.conn.on i { background: var(--green); }
 .conn.on { color: var(--text); }
 
 .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 0; }
@@ -144,16 +144,17 @@ code { font: 12px var(--mono); padding: 1px 5px; border-radius: 4px; background:
 .pane-h p { color: var(--muted); margin-top: 4px; max-width: 60ch; }
 .pane-h .end { display: flex; align-items: center; gap: 10px; flex: none; }
 
-.group { margin-bottom: 30px; }
-.group > h3 { font-size: 13px; margin-bottom: 4px; }
-.group > .hint { margin-bottom: 10px; }
-.field { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; align-items: center;
-  padding: 12px 0; border-top: 1px solid var(--line); }
+.group { margin-bottom: 36px; }
+.group > h3, .list-h h3 { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+.group > .hint { margin: -4px 0 12px; max-width: 64ch; }
+.toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; min-height: 32px; margin: -8px 0 8px; }
+.field { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: center; padding: 6px 0; }
 .field > label, .field > .lbl { color: var(--muted); }
+.field:has(.prev) { align-items: start; }
+.field:has(.prev) > .lbl { padding-top: 7px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-label.tog { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 13px 0;
-  border-top: 1px solid var(--line); cursor: pointer; }
+label.tog { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 8px 0; cursor: pointer; max-width: 620px; }
 label.tog small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 input.sw { appearance: none; -webkit-appearance: none; margin: 0; flex: none; cursor: pointer;
   width: 32px; height: 18px; border-radius: 9px; background: #2a2e35; position: relative; transition: background .15s; }
@@ -162,11 +163,11 @@ input.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 1
 input.sw:checked { background: var(--accent); }
 input.sw:checked::after { transform: translateX(14px); background: #fff; }
 dl { display: grid; grid-template-columns: 170px minmax(0, 1fr); margin: 0; }
-dt, dd { padding: 10px 0; border-top: 1px solid var(--line); }
+dt, dd { padding: 5px 0; }
 dt { color: var(--muted); }
 dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .tag { padding: 1px 7px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line-2); color: var(--muted); white-space: nowrap; }
-.tag.on { border-color: rgba(61,220,151,.35); color: var(--accent); background: rgba(61,220,151,.07); }
+.tag.on { border-color: rgba(61,220,151,.35); color: var(--green); background: rgba(61,220,151,.07); }
 
 /* ---- keys ---- */
 .mapper { display: grid; grid-template-columns: 318px minmax(0, 1fr); gap: 40px; align-items: start; }
@@ -211,8 +212,9 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 .vkey { grid-column: 1 / -1; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: space-between;
   padding: 0 12px; font-size: 15px; }
 .vkey svg { width: 120px; height: 14px; stroke-width: 1.3; }
-.key[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim), 0 2px 0 #25282c; }
-.handset[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+/* selection is panel chrome (white), so it never looks like one of the phone's amber lights */
+.key[aria-pressed=true] { border-color: rgba(255,255,255,.9); box-shadow: 0 0 0 3px rgba(255,255,255,.16), 0 2px 0 #25282c; }
+.handset[aria-pressed=true] { border-color: rgba(255,255,255,.9); box-shadow: 0 0 0 3px rgba(255,255,255,.16); }
 .cradle { flex-direction: column; gap: 10px; }
 .presence { height: 50px; display: grid; place-items: center; }
 .presence svg { width: 50px; height: 50px; }
@@ -224,7 +226,7 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 .presence.lit .head { fill: var(--lc); stroke: var(--lc); }
 .presence.lit .arrows { filter: drop-shadow(0 0 3px var(--glow, transparent)); }
 .badge { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 50%; z-index: 2;
-  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9 2.5L4.5 9h3l-.8 4.5L11.5 7h-3z' fill='%230b0c0e'/%3E%3C/svg%3E") center / 12px no-repeat;
+  background: var(--text) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9 2.5L4.5 9h3l-.8 4.5L11.5 7h-3z' fill='%230b0c0e'/%3E%3C/svg%3E") center / 12px no-repeat;
   box-shadow: 0 0 0 2px var(--bg), 0 2px 6px rgba(0,0,0,.5); display: none; pointer-events: none; }
 .mapped > .badge { display: block; }
 /* keypad keys: morse, a dot for a tap command and a dash for a held command */
@@ -241,10 +243,10 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 .extra { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--faint); font-size: 12px; }
 .extra .key { height: 28px; padding: 0 12px; font-size: 12px; color: var(--muted); }
 .key.flash, .handset.flash { animation: flash .9s ease-out; }
-@keyframes flash { from { background: #2f6b53; } }
+@keyframes flash { from { background: #5b6068; } }
 .editor h3 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 4px; }
-.erow { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; padding: 14px 0; border-top: 1px solid var(--line); }
-.erow:first-of-type { margin-top: 14px; }
+.erow { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; padding: 10px 0; }
+.erow:first-of-type { margin-top: 10px; }
 .erow label { grid-column: 1 / -1; font-weight: 500; }
 .erow label small { margin-left: 8px; color: var(--faint); font-size: 12px; font-weight: 400; }
 .editor + .hint { margin-top: 14px; max-width: 60ch; }
@@ -253,7 +255,7 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 .pane > .wrap.wide { max-width: 1060px; }
 .act-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 36px; align-items: start; }
 .list-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.list-h h3 { font-size: 12px; font-weight: 600; color: var(--muted); }
+.list-h h3 { margin-bottom: 0; }
 .act-list ul { list-style: none; margin: 0 0 26px; padding: 0; display: grid; gap: 2px; }
 .act-list li.empty { color: var(--faint); font-size: 12px; padding: 6px 0; }
 .item { width: 100%; height: auto; min-height: 36px; padding: 7px 10px; display: flex; align-items: center; justify-content: space-between;
@@ -279,7 +281,7 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 /* ---- blocks ---- */
 .pane > .wrap.full { max-width: none; }
 .act-layout.blocks { grid-template-columns: 200px 250px minmax(0, 1fr); gap: 28px; }
-.palette { position: sticky; top: 0; align-self: start; max-height: calc(100vh - 140px); overflow: auto; display: grid; gap: 7px;
+.palette { position: sticky; top: 0; align-self: start; max-height: calc(100vh - 140px); overflow: auto; display: grid; gap: 12px;
   align-content: start; padding: 2px 6px 12px 2px; border-radius: 12px; transition: background .15s, box-shadow .15s; --ws: var(--bg); }
 .palette.trash { background: rgba(255,93,82,.08); box-shadow: inset 0 0 0 1px rgba(255,93,82,.4); }
 .palette.trash::before { content: "Drop to remove"; position: sticky; top: 0; z-index: 5; padding: 6px 10px; border-radius: 8px;
@@ -287,12 +289,14 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 .pal-g { display: flex; align-items: center; gap: 7px; margin: 10px 0 1px; font-size: 11px; font-weight: 600; color: var(--muted); }
 .pal-g:first-child { margin-top: 0; }
 .pal-g i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
-.blk { --c: var(--accent); position: relative; border-radius: 8px; color: #f1f2f4;
-  background: color-mix(in srgb, var(--c) 24%, #121418); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); }
-.blk::before, .blk::after { content: ""; position: absolute; left: 16px; width: 22px; height: 7px; border: inherit; border-top: 0;
-  border-radius: 0 0 6px 6px; pointer-events: none; }
-.blk::before { top: -1px; background: var(--ws, var(--bg)); z-index: 1; }
-.blk::after { bottom: -7px; background: inherit; z-index: 3; }
+/* Blocks are solid shapes without outlines. The tab under a block and the notch in the top of
+   the next one are the same trapezoid, so they fit exactly. */
+.blk { --c: var(--accent); --fill: color-mix(in srgb, var(--c) 34%, #14171b); position: relative; border-radius: 7px;
+  color: #f3f4f6; background: var(--fill); box-shadow: inset 0 -2px 0 rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.06); }
+.blk::before, .blk::after { content: ""; position: absolute; left: 14px; width: 26px; height: 6px; pointer-events: none;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 6px 100%); }
+.blk::before { top: 0; background: var(--ws, var(--bg)); z-index: 1; }
+.blk::after { top: 100%; background: var(--fill); z-index: 3; }
 .blk.hat { border-radius: 18px 18px 8px 8px; }
 .blk.hat::before { display: none; }
 .blk-h { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 7px; min-height: 40px; padding: 7px 34px 7px 12px;
@@ -300,8 +304,9 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 .blk.hat .blk-h { cursor: default; padding-top: 10px; }
 .blk.hat b { font-weight: 600; }
 .blk-h:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; box-shadow: none; }
-.blk-h select, .blk-h input { height: 26px; padding: 0 8px; border-radius: 6px; font-size: 12px; width: auto; max-width: 100%;
-  background-color: rgba(0,0,0,.38); border-color: rgba(255,255,255,.14); color: #fff; }
+.blk-h select, .blk-h input { height: 26px; padding: 0 8px; border-radius: 5px; font-size: 12px; width: auto; max-width: 100%;
+  background-color: rgba(0,0,0,.3); border-color: transparent; color: #fff; }
+.blk-h select:hover, .blk-h input:hover { border-color: rgba(255,255,255,.18); }
 .blk-h select { padding-right: 24px; background-position: right 8px center; }
 .blk-h .ins { display: inline-block; }
 .blk-h .ins > input { padding-right: 32px; }
@@ -311,11 +316,11 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 .blk-h:hover .blk-x, .blk-h:focus-within .blk-x { opacity: 1; }
 .blk-x:hover { color: #fff; background: rgba(0,0,0,.25); }
 .blk-x svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.chip { padding: 2px 8px; border-radius: 6px; background: rgba(0,0,0,.32); font-size: 11.5px; color: rgba(255,255,255,.85);
+.chip { padding: 2px 8px; border-radius: 5px; background: rgba(0,0,0,.28); font-size: 11.5px; color: rgba(255,255,255,.85);
   max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .blk.pal { cursor: grab; }
 .blk.pal .blk-h { min-height: 34px; padding: 5px 10px; font-size: 12px; }
-.blk.pal:hover { filter: brightness(1.15); }
+.blk.pal:hover { --fill: color-mix(in srgb, var(--c) 44%, #14171b); }
 .blk.pal:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; box-shadow: none; }
 .script { --ws: var(--bg); padding: 22px 24px 40px; border-radius: 14px; border: 1px solid var(--line); min-height: 320px;
   background: var(--bg) radial-gradient(circle, rgba(255,255,255,.06) 1px, transparent 1.3px) 0 0 / 18px 18px; }
@@ -323,19 +328,23 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 .slot { display: grid; gap: 0; min-height: 10px; }
 .slot.main { padding-bottom: 14px; }
 .slot-empty { margin: 10px 0 0; padding: 12px; border: 1px dashed var(--line-2); border-radius: 8px; color: var(--faint); font-size: 12px; max-width: 320px; }
+/* If blocks: a mouth for blocks of their own. Inside it the first block has no notch and the
+   last no tab, so nothing pokes into the "otherwise" bar or the bottom of the If. */
 .blk.c { padding-bottom: 0; }
-.c-body { margin-left: 14px; padding: 7px 0 7px 0; min-height: 24px; position: relative; z-index: 2;
-  border-left: 0; background: var(--ws); border-radius: 0 6px 6px 0; }
-.c-body .slot { padding-left: 2px; }
-.c-body .slot-empty { margin: 0; padding: 7px 10px; }
-.c-mid { padding: 6px 12px; font-size: 12px; color: rgba(255,255,255,.75); position: relative; z-index: 2; }
-.c-foot { height: 14px; }
+.c-body { margin-left: 16px; min-height: 30px; position: relative; z-index: 2; background: var(--ws); }
+.c-body + .c-mid, .c-body + .c-foot { border-top-left-radius: 6px; }
+.c-body .slot > .blk:first-child::before, .c-body .slot > .blk:last-child::after { display: none; }
+.c-body .slot > .blk:first-child { border-top-left-radius: 0; }
+.c-body .slot > .blk:last-child { border-bottom-left-radius: 0; }
+.c-body .slot-empty { margin: 0; padding: 8px 12px; border: 0; color: rgba(255,255,255,.35); }
+.c-mid { padding: 7px 12px; font-size: 12px; color: rgba(255,255,255,.7); position: relative; z-index: 2; }
+.c-foot { height: 16px; }
 .blk.dragging { opacity: .3; }
 .blk.ghost { position: fixed; z-index: 100; pointer-events: none; opacity: .95; transform: rotate(1.2deg);
   box-shadow: 0 18px 40px -8px rgba(0,0,0,.8); --ws: var(--panel); }
 body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
 #drop-ind { position: fixed; z-index: 90; height: 4px; border-radius: 2px; background: var(--accent);
-  box-shadow: 0 0 10px var(--accent); pointer-events: none; }
+  pointer-events: none; }
 @media (max-width: 1280px) {
   .act-layout.blocks { grid-template-columns: 220px minmax(0, 1fr); }
   .act-layout.blocks .act-list { grid-column: 1; grid-row: 1; }
@@ -382,7 +391,7 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
   font-size: 12px; line-height: 1.25; color: var(--muted); background: transparent; border-color: var(--line); white-space: normal; }
 .swatch:hover { color: var(--text); }
 .swatch span.d { width: 16px; height: 16px; border-radius: 50%; background: #2a2e35; flex: none; }
-.swatch[aria-pressed=true] { border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 3px var(--accent-dim); background: var(--raised); }
+.swatch[aria-pressed=true] { border-color: rgba(255,255,255,.85); color: var(--text); box-shadow: 0 0 0 3px rgba(255,255,255,.12); background: var(--raised); }
 
 /* ---- log ---- */
 .pane.logpane { padding: 0; position: relative; }
@@ -478,10 +487,7 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
 
       <section class="pane" role="tabpanel" id="p-keys" aria-labelledby="t-keys">
         <div class="wrap">
-          <div class="pane-h">
-            <div><h2>Keys</h2><p>Click a key on the phone, then choose what it does: one of your actions, or a command as you would type it in a terminal.</p></div>
-            <div class="end"><span class="saved" id="keys-saved"></span><button class="primary" id="save-keys">Save</button></div>
-          </div>
+          <div class="toolbar"><span class="saved" id="keys-saved"></span><button class="primary" id="save-keys">Save</button></div>
           <div class="mapper">
             <div>
               <div class="phone">
@@ -520,10 +526,7 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
 
       <section class="pane" role="tabpanel" id="p-actions" aria-labelledby="t-actions">
         <div class="wrap full">
-          <div class="pane-h">
-            <div><h2>Actions</h2><p>Build what a key does from blocks: drag them from the middle into the script and they snap together. Drag a block back to remove it. Then pick the action for a key under Keys.</p></div>
-            <div class="end"><span class="saved" id="actions-saved"></span></div>
-          </div>
+          <div class="toolbar"><span class="saved" id="actions-saved"></span></div>
           <div class="act-layout blocks">
             <div class="act-list">
               <div class="list-h"><h3>Actions</h3><button class="quiet" id="new-action">+ New</button></div>
@@ -538,13 +541,10 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
 
       <section class="pane" role="tabpanel" id="p-vars" aria-labelledby="t-vars">
         <div class="wrap wide">
-          <div class="pane-h">
-            <div><h2>Variables</h2><p>Put <code>{name}</code> in a display text, notification or command and it's filled in with the value. Text fields have a <code>{ }</code> button to pick one; click a name here to copy it.</p></div>
-            <div class="end"><span class="saved" id="vars-saved"></span></div>
-          </div>
+          <div class="toolbar"><span class="saved" id="vars-saved"></span></div>
           <div class="group">
             <div class="list-h"><h3>Your variables</h3><button class="quiet" id="new-var">+ New</button></div>
-            <p class="hint">On/off switches, numbers and texts that your actions can switch, count and test. A command variable shows the output of a command, run again every so many seconds.</p>
+            <p class="hint">Switch, count and test them in actions; show them anywhere as <code>{name}</code>. A command variable shows a command's output.</p>
             <div class="var-add" id="var-add" hidden>
               <input type="text" id="var-name" placeholder="Name, e.g. busy" aria-label="Variable name">
               <select id="var-type" aria-label="Kind"><option value="bool">On/off</option><option value="number">Number</option><option value="text">Text</option><option value="command">From a command</option></select>
@@ -556,7 +556,6 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
           </div>
           <div class="group">
             <h3>Built in</h3>
-            <p class="hint">Read live by the daemon. Days and months follow the phone's language.</p>
             <div id="builtin-list"></div>
           </div>
         </div>
@@ -564,8 +563,9 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
 
       <section class="pane" role="tabpanel" id="p-display" aria-labelledby="t-display">
         <div class="wrap">
-          <div class="pane-h"><div><h2>Display</h2><p>What the screen shows. <code>{device}</code> becomes Handset, Speaker or Headset; <code>{name}</code> shows a value from the Variables tab.</p></div></div>
           <div class="group">
+            <h3>Screen text</h3>
+            <p class="hint">Click <code>{ }</code> to put in a live value, like <code>{time}</code>, <code>{device}</code> or <code>{call_time}</code>.</p>
             <div class="field"><span class="lbl">Idle</span>
               <div><div class="pair"><input type="text" id="idle1" aria-label="Idle, top line" placeholder="Top line"><input type="text" id="idle2" aria-label="Idle, bottom line" placeholder="Bottom line"></div>
               <div class="prev" id="prev-idle" title="Preview"><div></div><div></div></div></div></div>
@@ -586,30 +586,28 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
 
       <section class="pane" role="tabpanel" id="p-lights" aria-labelledby="t-lights">
         <div class="wrap">
-          <div class="pane-h"><div><h2>Lights</h2><p>The round presence light, and the red light on the 1 key.</p></div></div>
-          <div class="swatches" id="swatches"></div>
-          <label class="tog"><span>Red light on the 1 key<small>For example as a voicemail or "busy" sign</small></span><input type="checkbox" class="sw" id="msg-led"></label>
+          <div class="group"><h3>Presence light</h3><div class="swatches" id="swatches"></div></div>
+          <label class="tog"><span>Red light on key 1</span><input type="checkbox" class="sw" id="msg-led"></label>
         </div>
       </section>
 
       <section class="pane" role="tabpanel" id="p-audio" aria-labelledby="t-audio">
         <div class="wrap">
-          <div class="pane-h"><div><h2>Audio</h2><p>While the handset is down and the speaker is off, nothing passes through the phone. The rest of the computer is left alone.</p></div></div>
           <div class="group">
+            <h3>While the phone is idle</h3>
             <label class="tog"><span>Mute the phone while it's idle<small>Its microphone is off unless the handset, speaker or headset is in use</small></span><input type="checkbox" class="sw" id="a-control"></label>
             <label class="tog"><span>Also mute its speaker while idle</span><input type="checkbox" class="sw" id="a-hook"></label>
             <label class="tog"><span>Keep the phone off the system defaults<small>So muting the idle phone never silences other programs</small></span><input type="checkbox" class="sw" id="a-default"></label>
             <label class="tog"><span>Send browser sound to the phone<small>Makes Discord in Firefox play on the phone; the computer's sound pauses for 2 s when a sound device comes or goes</small></span><input type="checkbox" class="sw" id="a-teach"></label>
           </div>
           <div class="group">
-            <h3>Computer</h3>
-            <p class="hint">Where the rest of the computer plays and records.</p>
-            <div class="field"><label for="out-dev">Output</label><select id="out-dev"></select></div>
-            <div class="field"><label for="in-dev">Input</label><select id="in-dev"></select></div>
+            <h3>The rest of the computer</h3>
+            <div class="field"><label for="out-dev">Plays on</label><select id="out-dev"></select></div>
+            <div class="field"><label for="in-dev">Records from</label><select id="in-dev"></select></div>
           </div>
           <div class="group">
             <h3>Play on the phone</h3>
-            <p class="hint">Programs or tab titles, separated by commas. Their sound moves to the phone while it's in use and back when you hang up.</p>
+            <p class="hint">Programs or tab titles, separated by commas, whose sound moves to the phone while it's in use.</p>
             <div class="field"><label for="route">Names</label><input type="text" id="route" placeholder="Discord"></div>
           </div>
           <div class="group">
@@ -621,8 +619,8 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
 
       <section class="pane" role="tabpanel" id="p-phone" aria-labelledby="t-phone">
         <div class="wrap">
-          <div class="pane-h"><div><h2>Phone</h2><p>Which phone the daemon uses, and its own settings.</p></div></div>
           <div class="group">
+            <h3>Connection</h3>
             <div class="field"><label for="phone-sel">Phone</label><select id="phone-sel"></select></div>
             <div class="field"><label for="spk-sel">Phone speaker</label><select id="spk-sel"></select></div>
             <div class="field"><label for="mic-sel">Phone mic</label><select id="mic-sel"></select></div>
