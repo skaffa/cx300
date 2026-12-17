@@ -89,12 +89,13 @@ code { font: 12px var(--mono); padding: 1px 5px; border-radius: 4px; background:
 
 /* ---- device ---- */
 .device { padding: 20px; display: grid; gap: 18px; border-bottom: 1px solid var(--line); }
-.bezel { padding: 7px; border-radius: 12px; background: #050607; border: 1px solid var(--line-2); }
-.lcd { padding: 9px 12px; border-radius: 6px; background: linear-gradient(180deg, #c8d2b6, #b3bf9f);
-  color: #263020; font: 500 15px/1.55 var(--mono); letter-spacing: .02em;
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.2), inset 0 2px 6px rgba(0,0,0,.22); }
-.lcd div { white-space: pre; min-height: 1.55em; overflow: hidden; }
-.lcd.off { background: #161916; color: transparent; box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
+.bezel { padding: 6px; border-radius: 10px; background: #1a1c1f; border: 1px solid #2f3338;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.6); }
+.lcd { padding: 8px 12px; border-radius: 3px; background: linear-gradient(180deg, #f7f9fd, #e6ebf3);
+  color: #3b4a7a; font: 400 17px/1.45 "DejaVu Sans", "Noto Sans", "Verdana", sans-serif; letter-spacing: .01em;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.18), inset 0 2px 5px rgba(0,0,0,.15), 0 0 22px -6px rgba(220,230,255,.45); }
+.lcd div { white-space: pre; min-height: 1.45em; overflow: hidden; }
+.lcd.off { background: #22252a; color: transparent; box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
 .status { display: flex; align-items: center; gap: 12px; }
 .dome { width: 14px; height: 14px; flex: none; border-radius: 50%; background: #2a2e35;
   box-shadow: inset 0 1px 1px rgba(255,255,255,.08); }
@@ -168,23 +169,62 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 .tag.on { border-color: rgba(61,220,151,.35); color: var(--accent); background: rgba(61,220,151,.07); }
 
 /* ---- keys ---- */
-.mapper { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 36px; align-items: start; }
-.pad { display: grid; gap: 12px; padding: 14px; border-radius: 14px; border: 1px solid var(--line);
-  background: linear-gradient(180deg, var(--panel), var(--bg)); }
-.keys, .fkeys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-.key { position: relative; height: 34px; padding: 0 4px; border-radius: 8px; font-size: 11.5px; color: var(--muted);
-  background: linear-gradient(180deg, #1c1f24, #15181c); border-color: var(--line-2);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 1px 2px rgba(0,0,0,.5);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.key:hover { color: var(--text); background: linear-gradient(180deg, #22262c, #191c21); }
-.keys .key { height: 46px; color: var(--text); }
-.key b { font-size: 18px; font-weight: 500; line-height: 1; }
-.key small { font-size: 8.5px; letter-spacing: .14em; color: var(--faint); margin-top: 3px; line-height: 1; }
-.key[aria-pressed=true] { border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 3px var(--accent-dim); }
-.key.mapped::after { content: ""; position: absolute; top: 5px; right: 6px; width: 5px; height: 5px;
-  border-radius: 50%; background: var(--accent); }
-.key.flash { animation: flash .9s ease-out; }
-@keyframes flash { from { background: rgba(61,220,151,.35); } }
+.mapper { display: grid; grid-template-columns: 318px minmax(0, 1fr); gap: 40px; align-items: start; }
+/* The CX300 itself: handset on the left, slate face with pillow keys (see the photos in the README). */
+.phone { display: flex; align-items: stretch; width: 318px; border-radius: 20px; padding: 14px 16px 16px 10px;
+  background: linear-gradient(160deg, #50555b, #44494f 45%, #3d4247);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.25), 0 18px 40px -18px rgba(0,0,0,.9); }
+.cradle { width: 62px; flex: none; margin-right: 12px; display: flex; }
+.handset { flex: 1; height: auto; padding: 0; border-radius: 16px 16px 14px 14px; border: 1px solid #2c3035;
+  background: linear-gradient(90deg, #3c4146, #484d53 55%, #3a3f44); position: relative; overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 4px 6px 12px -4px rgba(0,0,0,.6);
+  transition: transform .25s, box-shadow .25s; }
+.handset:hover { background: linear-gradient(90deg, #40454a, #4d5258 55%, #3e4348); }
+.handset::before { content: ""; position: absolute; left: 12px; right: 12px; top: 34%; height: 25%; border-radius: 10px;
+  background: repeating-linear-gradient(0deg, #2b2f33 0 3px, transparent 3px 6px),
+              repeating-linear-gradient(90deg, #2b2f33 0 3px, #3a3e43 3px 6px);
+  box-shadow: inset 0 0 0 3px #3f444a, inset 0 2px 6px rgba(0,0,0,.5); }
+.handset::after { content: ""; position: absolute; left: 8px; right: 8px; top: 30%; bottom: 18%; border-radius: 12px;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.06); }
+.handset.up { transform: translate(-5px, -9px) rotate(-3deg); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 10px 16px 22px -6px rgba(0,0,0,.75); }
+.face { flex: 1; display: grid; gap: 14px; align-content: start; position: relative; padding-left: 14px; }
+.face::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; border-radius: 3px; opacity: .55;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 5px),
+              repeating-linear-gradient(90deg, rgba(0,0,0,.35) 0 1px, transparent 1px 4px); }
+.keys, .fkeys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px 10px; }
+.key { position: relative; height: 34px; padding: 0; border-radius: 9px; color: #e4e7ea;
+  border: 1px solid #2b2f34; background: linear-gradient(180deg, #43484e, #373b41);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 2px 0 #25282c, 0 4px 8px -2px rgba(0,0,0,.45);
+  display: grid; place-items: center; transition: transform .06s, box-shadow .06s, color .2s; }
+.key:hover { background: linear-gradient(180deg, #484d53, #3b4046); }
+.key:active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 1px 0 #25282c, 0 2px 4px -2px rgba(0,0,0,.45); }
+.key svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.keys .key { height: 50px; }
+.keys .key b { position: absolute; left: 10px; top: 5px; font-size: 21px; font-weight: 400; line-height: 1.1; }
+.keys .key small { position: absolute; right: 8px; bottom: 5px; font-size: 9px; letter-spacing: .02em; color: #cfd3d8; line-height: 1; }
+.keys .key small svg { width: 14px; height: 8px; stroke-width: 1.3; }
+.keys .key.sym b { left: 0; right: 0; text-align: center; top: 11px; }
+.key.lit { color: #ffb84d; }
+.key.lit svg { filter: drop-shadow(0 0 4px rgba(255,170,60,.9)); }
+.key .msg { position: absolute; left: 25px; top: 14px; width: 7px; height: 7px; border-radius: 50%; background: #ff3b2f;
+  box-shadow: 0 0 6px 2px rgba(255,59,47,.85), 0 0 18px 6px rgba(255,59,47,.35); display: none; }
+.key.msgon .msg { display: block; }
+.vkey { grid-column: 1 / -1; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 12px; font-size: 15px; }
+.vkey svg { width: 120px; height: 14px; stroke-width: 1.3; }
+.key[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim), 0 2px 0 #25282c; }
+.handset[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+.key.mapped::after, .handset.mapped::after { content: ""; position: absolute; top: 5px; right: 6px; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.handset.mapped::after { top: 8px; right: auto; left: 50%; margin-left: -2.5px; bottom: auto; inset-inline: auto; }
+.foot { display: flex; align-items: center; height: 34px; margin-top: 2px; }
+.presence { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; }
+.presence svg { width: 30px; height: 30px; fill: none; stroke: #2e3237; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.presence.lit svg { stroke: url(#led-grad); filter: drop-shadow(0 0 5px var(--glow, transparent)); }
+.extra { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--faint); font-size: 12px; }
+.extra .key { height: 28px; padding: 0 12px; font-size: 12px; color: var(--muted); }
+.key.flash, .handset.flash { animation: flash .9s ease-out; }
+@keyframes flash { from { background: #2f6b53; } }
 .editor h3 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 4px; }
 .erow { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; padding: 14px 0; border-top: 1px solid var(--line); }
 .erow:first-of-type { margin-top: 14px; }
@@ -290,10 +330,22 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
             <div class="end"><span class="saved" id="keys-saved"></span><button class="primary" id="save-keys">Save</button></div>
           </div>
           <div class="mapper">
-            <div class="pad">
-              <div class="fkeys" id="fkeys"></div>
-              <div class="keys" id="keypad"></div>
-              <div class="fkeys" id="xkeys"></div>
+            <div>
+              <div class="phone">
+                <div class="cradle" id="cradle"></div>
+                <div class="face">
+                  <div class="fkeys" id="fkeys"></div>
+                  <div class="keys" id="keypad"></div>
+                  <div class="fkeys" id="xkeys"></div>
+                  <div class="fkeys" id="vrow"></div>
+                  <div class="foot"><span class="presence" id="presence-icon" title="Presence light">
+                    <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="led-grad" x1="0" y1="0" x2="1" y2="0">
+                      <stop id="led-a" offset="0"/><stop id="led-a2" offset=".5"/><stop id="led-b" offset=".5"/><stop id="led-b2" offset="1"/></linearGradient></defs>
+                      <path d="M7 13a9 9 0 0 1 15.5-5.3L25 10"/><path d="M25 4.5V10h-5.5"/>
+                      <path d="M25 19a9 9 0 0 1-15.5 5.3L7 22"/><path d="M7 27.5V22h5.5"/></svg></span></div>
+                </div>
+              </div>
+              <div class="extra" id="extra">Not a key:</div>
             </div>
             <div class="editor" id="editor"></div>
           </div>
@@ -438,29 +490,67 @@ const TARGET_OF = {};
 Object.entries(TARGETS).forEach(([t, [, evs]]) => evs.forEach(e => TARGET_OF[e] = t));
 let current = "k1";
 
-function keyButton(t) {
+const ICON = {
+  redial: '<svg viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="4" cy="5" r="1.2"/><circle cx="8" cy="5" r="1.2"/><circle cx="12" cy="5" r="1.2"/><circle cx="4" cy="9" r="1.2"/><circle cx="8" cy="9" r="1.2"/><circle cx="12" cy="9" r="1.2"/><circle cx="4" cy="13" r="1.2"/><circle cx="8" cy="13" r="1.2"/></g><path d="M20 15.5a4.5 4.5 0 1 1-4.5-4.5h2"/><path d="M16 9l2 2-2 2"/></svg>',
+  hold: '<svg viewBox="0 0 24 24"><path d="M4.5 4.5l3-.5 1.6 4-2 1.3c.8 2.2 2.6 4 4.8 4.8l1.3-2 4 1.6-.5 3C14 17.5 5.5 11.5 4.5 4.5z"/><path d="M17 4v6M20.5 4v6"/></svg>',
+  delete: '<svg viewBox="0 0 24 24"><path d="M8.5 6H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18H8.5L3.5 12z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/></svg>',
+  speaker: '<svg viewBox="0 0 24 24"><path d="M5 9.5h3l5-4.5v14l-5-4.5H5z"/></svg>',
+  headset: '<svg viewBox="0 0 24 24"><path d="M5 14.5V12a7 7 0 0 1 14 0v2.5"/><rect x="4" y="13.5" width="3.4" height="5.5" rx="1.4"/><rect x="16.6" y="13.5" width="3.4" height="5.5" rx="1.4"/><path d="M18.3 19c0 1.6-1.8 2.5-4.8 2.5"/></svg>',
+  mute: '<svg viewBox="0 0 24 24"><rect x="9.5" y="3" width="5" height="10.5" rx="2.5"/><path d="M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20M9 20.5h6M5 3.5l14 17"/></svg>',
+};
+const VOICEMAIL = '<svg viewBox="0 0 14 8"><circle cx="3.5" cy="4" r="2.3"/><circle cx="10.5" cy="4" r="2.3"/><path d="M3.5 6.3h7"/></svg>';
+function keyButton(t, cls) {
   const b = document.createElement("button");
-  b.className = "key"; b.dataset.target = t;
+  b.className = cls || "key"; b.dataset.target = t;
   const name = TARGETS[t][0];
-  if (t.startsWith("k")) b.innerHTML = `<b>${esc(name)}</b>` + (LETTERS[name] ? `<small>${LETTERS[name]}</small>` : "");
-  else b.textContent = name;
+  if (t.startsWith("k")) {
+    const sym = name === "*" || name === "#";
+    if (sym) b.classList.add("sym");
+    b.innerHTML = `<b>${esc(name === "*" ? "∗" : name)}</b>` +
+      (name === "1" ? `<small>${VOICEMAIL}</small><i class="msg"></i>` : LETTERS[name] ? `<small>${LETTERS[name]}</small>` : "");
+  } else if (ICON[t]) b.innerHTML = ICON[t];
+  else if (t === "volume") b.innerHTML = '<span>−</span><svg viewBox="0 0 120 14"><path d="M3 12L117 2v10z"/></svg><span>+</span>';
+  else if (t !== "handset") b.textContent = name;
   b.setAttribute("aria-label", t.startsWith("k") ? "Key " + name : name);
+  b.title = t.startsWith("k") ? "Key " + name : name;
   b.onclick = () => { current = t; drawEditor(); markKeys(); };
   return b;
 }
 function buildKeys(events, keys) {
   Object.assign(MAP, keys);
+  $("cradle").appendChild(keyButton("handset", "handset"));
   ["redial", "hold", "delete"].forEach(t => $("fkeys").appendChild(keyButton(t)));
   ["1","2","3","4","5","6","7","8","9","star","0","hash"].forEach(k => $("keypad").appendChild(keyButton("k" + k)));
-  ["mute", "speaker", "headset", "handset", "volume", "mic"].forEach(t => $("xkeys").appendChild(keyButton(t)));
+  ["speaker", "headset", "mute"].forEach(t => $("xkeys").appendChild(keyButton(t)));
+  $("vrow").appendChild(keyButton("volume", "key vkey"));
+  $("extra").appendChild(keyButton("mic"));
   drawEditor(); markKeys();
 }
 function markKeys() {
-  document.querySelectorAll(".key").forEach(b => {
+  document.querySelectorAll("[data-target]").forEach(b => {
     const evs = TARGETS[b.dataset.target][1];
     b.classList.toggle("mapped", evs.some(e => MAP[e]));
     b.setAttribute("aria-pressed", b.dataset.target === current);
   });
+}
+function phoneLights(s) {          // mirror the phone's own lights on the drawn phone
+  const q = t => document.querySelector(`[data-target="${t}"]`);
+  if (!q("speaker")) return;
+  const on = s.connected && s.active;
+  q("speaker").classList.toggle("lit", on && s.route === "speaker");
+  q("headset").classList.toggle("lit", on && s.route === "headset");
+  q("mute").classList.toggle("lit", s.connected && s.muted);
+  q("handset").classList.toggle("up", on && s.route === "handset");
+  q("k1").classList.toggle("msgon", s.connected && s.message_led);
+  const led = LED[s.presence], icon = $("presence-icon");
+  icon.classList.toggle("lit", s.connected && !!led);
+  if (led) {
+    const [c1, c2] = [C[led[0]], C[led[1]]], fade = !!led[2];
+    // fades blend from one colour to the other, two-colour patterns are split in halves
+    [["led-a", c1, 0], ["led-a2", c1, fade ? 0 : .5], ["led-b", fade ? c1 : c2, fade ? 0 : .5], ["led-b2", c2, 1]]
+      .forEach(([id, c, o]) => { $(id).style.stopColor = c; $(id).setAttribute("offset", o); });
+    icon.style.setProperty("--glow", c1);
+  }
 }
 function drawEditor() {
   const [name, evs] = TARGETS[current];
@@ -500,6 +590,7 @@ function render(s) {
   $("lamp-mute").classList.toggle("on", s.muted);
   $("lamp-mic").classList.toggle("on", s.mic_open);
   $("lamp-msg").classList.toggle("on", s.message_led);
+  phoneLights(s);
   const v = Math.round((s.volume || 0) * 100);
   $("vol").style.width = v + "%"; $("vol-n").textContent = connected ? v + "%" : "–";
   inCall = s.active && s.route === "speaker";
@@ -618,7 +709,7 @@ function listen() {
     const d = JSON.parse(m.data);
     if (d.type === "event") {
       feed(`<time>${d.time}</time><span>${esc(label(d.name)[0])}</span>${d.command ? `<small>${esc(d.command)}</small>` : ""}`);
-      const key = document.querySelector(`.key[data-target="${TARGET_OF[d.name]}"]`);
+      const key = document.querySelector(`[data-target="${TARGET_OF[d.name]}"]`);
       if (key) { key.classList.remove("flash"); void key.offsetWidth; key.classList.add("flash"); }
       refresh();
     } else if (d.type === "log") { addLog(d.line); }
