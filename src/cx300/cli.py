@@ -11,7 +11,6 @@
   cx300 info                            firmware, serial, uptime, language
   cx300 log                             the phone's internal event log (slow: ~1 s per 6 entries)
   cx300 charset [--wait] [seconds]      show every character the display can draw
-  cx300 vu [--bar]                      live level meter: your voice and the other side
   cx300 language [code|LCID]            show or set the language of the phone's own screens
   cx300 language --scan [codes...]      measure which languages the phone has
   cx300 install-udev                    print the udev rule (access without sudo)
@@ -84,9 +83,6 @@ def main(argv: list[str] | None = None) -> None:
                 print(f"uptime    {up // 3600}h {up % 3600 // 60}m {up % 60}s")
                 print(f"language  {i['language']}")
                 print(f"state     active={p.active} device={p.route or 'none'} muted={p.muted}")
-        elif cmd == "vu":
-            from . import vu
-            vu.main(rest)
         elif cmd == "charset":
             from . import charset
             wait = "--wait" in rest
