@@ -92,6 +92,7 @@ Turn it off with `[panel] enabled = false`.
 | `key_star` | `*` key | `.key` is `"star"` |
 | `key_hash` | `#` key | `.key` is `"hash"` |
 | `key_1_long` … `key_hash_long` | A keypad key held down for 1.5 s | Fires after the normal `key_…` event of the same press; `.long` is `True` |
+| `key_1_up` … `key_hash_up` | A keypad key let go | Byte 2 goes back to 0; `.released` is `True`. In cx300d a key that has a `_long` command runs its normal command here instead of on press, so holding it runs only the `_long` command |
 | `volume` | Volume rocker pressed | `.volume` is 0.0–1.0. The first press only shows the volume screen, so no event; the next presses change it. The phone changes its own volume, this only reports it. Not sent when switching devices (each device keeps its own volume) |
 | `mic_open` | An app on the computer starts recording from the phone (Discord, a recorder, ...) | `.mic_open` becomes `True` |
 | `mic_closed` | No app records any more | `.mic_open` becomes `False`. Comes when the sound server closes the device: with PulseAudio about 5 s after the app stops |
@@ -99,7 +100,7 @@ Turn it off with `[panel] enabled = false`.
 Every event also carries the current state: `.active`, `.offhook`, `.route`, `.muted`,
 `.volume` and `.mic_open` (also available as properties of the phone).
 On `open()` the library reads the phone's current state, so starting with the handset already
-lifted works. Key events fire on press, not on release. Pressing two keys at once only
+lifted works. Key events fire on press; `key_…_up` fires on release. Pressing two keys at once only
 reports one of them; Speaker and Headset pressed together do nothing at all.
 
 The full list is also available in code as `cx300.ALL_EVENTS`.

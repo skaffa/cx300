@@ -98,7 +98,7 @@ class RecordedLeftoversTests(unittest.TestCase):
         p.prime(b("01 00 00 02 00 4e 40 00"))
         evs, _ = run(p, ["01 00 02 02 00 4e 40 00", "01 08 02 02 00 4e 40 00",
                          "01 00 00 02 00 4e 40 00"])
-        self.assertEqual(evs, [["key_1"], ["key_1_long"], []])
+        self.assertEqual(evs, [["key_1"], ["key_1_long"], ["key_1_up"]])
 
     def test_long_event_key(self):
         p = ReportParser(host_expected=True)
@@ -211,7 +211,7 @@ class LegacyModeTests(unittest.TestCase):
         codes = {"02": "key_1", "0A": "key_9", "01": "key_0", "0B": "key_star", "0C": "key_hash"}
         for code, name in codes.items():
             evs, _ = run(p, [f"01 00 {code} 00 00 3C B5 00", "01 00 00 00 00 3C B5 00"])
-            self.assertEqual(evs, [[name], []])
+            self.assertEqual(evs, [[name], [name + "_up"]])
 
     def test_redial_delete(self):
         p = ReportParser()
@@ -352,3 +352,43 @@ class TeachBrowsersTests(unittest.TestCase):
         done, calls, _ = self.run_teach("cx300_uit")
         self.assertFalse(done)
         self.assertEqual(calls, [])
+
+
+class HeldKeyTests(unittest.TestCase):
+    """A key with a held command: the normal command waits for release."""
+
+    def setUp(self):
+        import types
+        from unittest import mock
+        from cx300 import daemon
+        from cx300.protocol import Event
+        self.ran = []
+        self.p = [mock.patch.object(daemon, "run_cmd", lambda c: c and self.ran.append(c)),
+                  mock.patch.object(daemon, "log", lambda m: None)]
+        for x in self.p:
+            x.start()
+        self.d = types.SimpleNamespace(panel=None, keys={"key_1": "short", "key_1_long": "long", "key_2": "two"},
+                                       apply_audio=lambda: None, show_state=lambda: None,
+                                       _route_evt=types.SimpleNamespace(set=lambda: None))
+        self.handle = lambda name: daemon.Daemon.handle(self.d, Event(name, False, False, False, None))
+
+    def tearDown(self):
+        for x in self.p:
+            x.stop()
+
+    def test_short_press_runs_on_release(self):
+        self.handle("key_1")
+        self.assertEqual(self.ran, [])
+        self.handle("key_1_up")
+        self.assertEqual(self.ran, ["short"])
+
+    def test_hold_runs_only_long(self):
+        for n in ("key_1", "key_1_long", "key_1_up"):
+            self.handle(n)
+        self.assertEqual(self.ran, ["long"])
+
+    def test_key_without_long_runs_on_press(self):
+        self.handle("key_2")
+        self.assertEqual(self.ran, ["two"])
+        self.handle("key_2_up")
+        self.assertEqual(self.ran, ["two"])

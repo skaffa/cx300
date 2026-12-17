@@ -146,7 +146,8 @@ ALL_EVENTS = (["hook_up", "hook_down", "active_on", "active_off", "mute_on", "mu
                "hold", "redial", "delete", "speaker", "headset", "volume",
                "mic_open", "mic_closed"]
               + [f"key_{k}" for k in KEYPAD.values()]
-              + [f"key_{k}_long" for k in KEYPAD.values()])
+              + [f"key_{k}_long" for k in KEYPAD.values()]
+              + [f"key_{k}_up" for k in KEYPAD.values()])
 
 
 @dataclass
@@ -163,15 +164,20 @@ class Event:
 
     @property
     def key(self) -> str | None:
-        """For keypad events ('key_5', 'key_5_long'): '0'..'9', 'star' or 'hash'."""
+        """For keypad events ('key_5', 'key_5_long', 'key_5_up'): '0'..'9', 'star' or 'hash'."""
         if not self.name.startswith("key_"):
             return None
-        return self.name[4:].removesuffix("_long")
+        return self.name[4:].removesuffix("_long").removesuffix("_up")
 
     @property
     def long(self) -> bool:
         """True for a long press (key held ~1 s or more)."""
         return self.name.endswith("_long")
+
+    @property
+    def released(self) -> bool:
+        """True when a keypad key is let go ('key_5_up')."""
+        return self.name.startswith("key_") and self.name.endswith("_up")
 
 
 def _volume(r: bytes) -> float:
@@ -275,6 +281,8 @@ class ReportParser:
             out.append(self._ev("mic_open" if mic_open else "mic_closed", r))
 
         if prev is not None:
+            if prev[2] in KEYPAD and r[2] != prev[2]:          # byte 2 back to 0: let go
+                out.append(self._ev("key_" + KEYPAD[prev[2]] + "_up", r))
             if r[2] and r[2] != prev[2] and r[2] in KEYPAD:
                 out.append(self._ev("key_" + KEYPAD[r[2]], r))
             if r[1] & BIT_LONG and not prev[1] & BIT_LONG and r[2] in KEYPAD:

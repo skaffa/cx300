@@ -560,7 +560,7 @@ function drawEditor() {
     <p class="hint">${n ? `${n} of ${evs.length} action${evs.length > 1 ? "s" : ""} set` : "Does nothing yet"}</p>`;
   evs.forEach(ev => {
     let [lbl, note] = label(ev);
-    if (/^key_.+_long$/.test(ev)) [lbl, note] = ["Held for 1.5 s", "also runs the command above first"];
+    if (/^key_.+_long$/.test(ev)) [lbl, note] = ["Held for 1.5 s", "when set, Pressed runs on release instead, so holding runs only this"];
     else if (/^key_/.test(ev)) [lbl, note] = ["Pressed", ""];
     const row = document.createElement("div"); row.className = "erow";
     row.innerHTML = `<label for="cmd-${ev}">${esc(lbl)}${note ? `<small>${esc(note)}</small>` : ""}</label>

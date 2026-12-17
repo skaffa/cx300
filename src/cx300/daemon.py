@@ -58,7 +58,9 @@ port = 8300
 [keys]
 # Event names: hook_up hook_down active_on active_off mute_on mute_off hold redial
 #              delete speaker headset volume mic_open mic_closed
-#              key_0..key_9 key_star key_hash, and key_1_long etc. (held 1.5 s)
+#              key_0..key_9 key_star key_hash, key_1_long etc. (held 1.5 s) and key_1_up
+#              etc. (let go). A key with a _long command runs its normal command when you
+#              let go instead of on press, so holding it runs only the _long command.
 # Shell syntax (|, &&, ;, >, $VAR) is allowed; such commands run via `sh -c`.
 hold    = "playerctl play-pause"
 redial  = "playerctl previous"
@@ -391,15 +393,34 @@ class Daemon:
                 pass
 
     def handle(self, ev) -> None:
-        log(f"[{ev.name}]" + (f"  raw={ev.raw.hex(' ')}" if DEBUG else ""))
+        key = ev.key
+        if key and ev.released:
+            # A key that also has a "held" command runs its normal command on release,
+            # so holding it runs only the held command.
+            if getattr(self, "_held", None) == key:
+                self._held = None
+                cmd = self.keys.get(f"key_{key}")
+                log(f"  key_{key} let go before 1.5 s: running its command")
+                if self.panel and cmd:
+                    self.panel.broadcast("event", name=f"key_{key}", command=str(cmd))
+                run_cmd(cmd)
+            run_cmd(self.keys.get(ev.name))
+            return
+        wait = bool(key and not ev.long and self.keys.get(f"key_{key}_long"))
+        if key:
+            self._held = key if wait else None
+        log(f"[{ev.name}]" + ("  (waits: runs on release, or key_" + key + "_long when held)" if wait else "")
+            + (f"  raw={ev.raw.hex(' ')}" if DEBUG else ""))
         if self.panel:
-            self.panel.broadcast("event", name=ev.name, command=str(self.keys.get(ev.name) or ""))
+            self.panel.broadcast("event", name=ev.name,
+                                 command="" if wait else str(self.keys.get(ev.name) or ""))
         if ev.name in ("active_on", "active_off", "mute_on", "mute_off"):
             self.apply_audio()
         if ev.name in ("active_on", "active_off"):
             self.show_state()
             self._route_evt.set()
-        run_cmd(self.keys.get(ev.name))
+        if not wait:
+            run_cmd(self.keys.get(ev.name))
 
     def run(self) -> None:
         log("cx300d started")
