@@ -176,7 +176,7 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
   box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.25), 0 18px 40px -18px rgba(0,0,0,.9); }
 .cradle { width: 62px; flex: none; margin-right: 12px; display: flex; }
 .handset { flex: 1; height: auto; padding: 0; border-radius: 16px 16px 14px 14px; border: 1px solid #2c3035;
-  background: linear-gradient(90deg, #3c4146, #484d53 55%, #3a3f44); position: relative; overflow: hidden;
+  background: linear-gradient(90deg, #3c4146, #484d53 55%, #3a3f44); position: relative;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 4px 6px 12px -4px rgba(0,0,0,.6);
   transition: transform .25s, box-shadow .25s; }
 .handset:hover { background: linear-gradient(90deg, #40454a, #4d5258 55%, #3e4348); }
@@ -223,6 +223,13 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 .presence.lit .arc { stroke: var(--lc); }
 .presence.lit .head { fill: var(--lc); stroke: var(--lc); }
 .presence.lit .arrows { filter: drop-shadow(0 0 3px var(--glow, transparent)); }
+.badge { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 50%; z-index: 2;
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9 2.5L4.5 9h3l-.8 4.5L11.5 7h-3z' fill='%230b0c0e'/%3E%3C/svg%3E") center / 12px no-repeat;
+  box-shadow: 0 0 0 2px var(--bg), 0 2px 6px rgba(0,0,0,.5); display: none; pointer-events: none; }
+.mapped > .badge { display: block; }
+.handset > .badge { top: -6px; right: -6px; }
+.legend { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--faint); font-size: 12px; }
+.legend .badge { position: static; display: block; box-shadow: none; flex: none; }
 .extra { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--faint); font-size: 12px; }
 .extra .key { height: 28px; padding: 0 12px; font-size: 12px; color: var(--muted); }
 .key.flash, .handset.flash { animation: flash .9s ease-out; }
@@ -354,6 +361,7 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
                   <div class="fkeys" id="vrow"></div>
                 </div>
               </div>
+              <div class="legend"><span class="badge"></span>Runs a command</div>
               <div class="extra" id="extra">Not a key:</div>
             </div>
             <div class="editor" id="editor"></div>
@@ -521,7 +529,7 @@ function keyButton(t, cls) {
   else if (t === "volume") b.innerHTML = '<span>−</span><svg viewBox="0 0 120 14"><path d="M3 12L117 2v10z"/></svg><span>+</span>';
   else if (t !== "handset") b.textContent = name;
   b.setAttribute("aria-label", t.startsWith("k") ? "Key " + name : name);
-  b.title = t.startsWith("k") ? "Key " + name : name;
+  b.insertAdjacentHTML("beforeend", '<span class="badge"></span>');
   b.onclick = () => { current = t; drawEditor(); markKeys(); };
   return b;
 }
