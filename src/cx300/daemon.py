@@ -138,7 +138,16 @@ class Daemon:
         mic_off = idle or self.phone.muted
         speaker_off = idle if self.audio.get("mute_sink_on_hook", True) else None
         self._names = (src, sink)
-        audio.set_mute(src, sink, mic_off, speaker_off)
+        # Only touch what changed: a mute press while idle must not re-mute the speaker
+        # (and undo a change you made yourself in the meantime).
+        last = getattr(self, "_applied", None)
+        mic_changed = last is None or last[0] != mic_off
+        spk_changed = speaker_off is not None and (last is None or last[1] != speaker_off)
+        self._applied = (mic_off, speaker_off)
+        if not (mic_changed or spk_changed):
+            return
+        audio.set_mute(src if mic_changed else None, sink if spk_changed else None,
+                       mic_off, speaker_off)
         log(f"  audio: mic {'OFF' if mic_off else 'ON'}, speaker {'OFF' if idle else 'ON'}"
             f"  (device: {self.phone.route or 'none'})")
 
@@ -176,6 +185,7 @@ class Daemon:
                 raw = getattr(self.phone, "startup_report", None)
                 log(f"Connected to {self.phone.path}  (device: {self.phone.route or 'none'}, "
                     f"start report: {raw.hex(' ') if raw else 'none'})")
+                self._applied = None                      # set everything once on connect
                 self.apply_audio()
                 self.show_state()
                 for ev in self.phone.events():
@@ -189,6 +199,7 @@ class Daemon:
                 self.phone.close()
             # Phone gone: treat as on hook so nothing stays live.
             self.phone.parser.reset()
+            self._applied = None
             self.apply_audio()
             time.sleep(1)
 
