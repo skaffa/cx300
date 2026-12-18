@@ -20,6 +20,7 @@ PAGE = r"""<!DOCTYPE html>
   --field: #242424;
   --line: #363636;
   --line-2: #454545;
+  --stripe: rgba(255,255,255,.035);  /* every other row of a list */
   --text: #ececec;
   --muted: #a3a3a3;
   --faint: #757575;
@@ -161,7 +162,9 @@ code { font: 12.5px var(--mono); padding: 1px 6px; border-radius: var(--r-s); ba
 .card.live .card-h { margin-bottom: 4px; }
 .feedwrap { position: relative; height: 320px; }
 .feed { position: absolute; inset: 0; overflow: auto; list-style: none; margin: 0; padding: 0; }
-.feed li { display: grid; grid-template-columns: 86px 1fr; gap: 0 8px; padding: 11px 0; border-top: 1px solid var(--line); }
+.feed li { display: grid; grid-template-columns: 86px 1fr; gap: 0 8px; padding: 9px 12px; margin: 0 -12px; border-radius: 6px; }
+/* zebra stripes instead of rules between rows */
+.feed li:nth-child(even), .vrow:nth-child(odd of .vrow), .log div:nth-child(even) { background: var(--stripe); }
 .feed li:first-child { animation: in .4s var(--ease); }
 @keyframes in { from { background: rgba(255,255,255,.05); } }
 .feed li#feed-empty { display: block; color: var(--faint); border: 0; animation: none; padding-top: 10px; }
@@ -384,7 +387,7 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
 }
 
 /* ---- variables ---- */
-.vrow { display: grid; grid-template-columns: var(--col) minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); }
+.vrow { display: grid; grid-template-columns: var(--col) minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 9px 12px; margin: 0 -12px; border-radius: 6px; }
 .vname { height: auto; padding: 2px 0; border: 0; background: none; font: 12px var(--mono); color: var(--text); text-align: left; justify-self: start; }
 .vname:hover { background: none; color: var(--accent); }
 .vdesc { color: var(--muted); min-width: 0; }
@@ -442,7 +445,7 @@ button.x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stro
 /* ---- log ---- */
 .logcard { position: relative; height: calc(100vh - 210px); min-height: 360px; padding: 0; }
 .log { position: absolute; inset: 0; overflow: auto; padding: 16px 20px; font: 12px/1.7 var(--mono); color: var(--muted); }
-.log div { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 74px; text-indent: -74px; }
+.log div { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0 8px 0 82px; text-indent: -74px; margin: 0 -8px; border-radius: 4px; }
 .log .ts { color: var(--faint); display: inline-block; width: 74px; text-indent: 0; }
 .log .ev { color: var(--text); }
 
