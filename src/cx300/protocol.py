@@ -48,7 +48,9 @@ FEATURE_SIZES = {0x03: 63, 0x04: 7, 0x0A: 46, 0x11: 4, 0x12: 4, 0x17: 4, 0x18: 3
 #   04 02 | 00 f0                                  type 2: 0x00f0 = 240 (likely the display width in px)
 #   17 03 | 04 00 00 00 ec 00 14 | 05 00 0b 00 ec 00 14 | 06 00 0a 00 ec 00 14
 #                                                  type 3: three 7-byte records (id, then values;
-#                                                  0x00ec = 236 and 0x14 = 20 repeat: a 236 x 20 area?)
+#                                                  0x00ec = 236 and 0x14 = 20 repeat: a 236 x 20 area?
+#                                                  236 px matches a text line: what the phone fits at
+#                                                  its normal font size measures 225-236 px in DejaVu Sans 13px)
 #   0b 04 | 04 00 20 | 05 00 08 | 06 00 29         type 4: three (id, value) pairs: 4 -> 32, 5 -> 8, 6 -> 41
 # The block structure is certain (the lengths add up to 46); what the values mean is a guess.
 # Report 0x12 = 02 30 ff 07: 2 text rows, 0x30 = 48, ?, and 7 = the number of layouts (1-7).

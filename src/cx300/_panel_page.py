@@ -98,7 +98,7 @@ code { font: 12px var(--mono); padding: 1px 5px; border-radius: 4px; background:
 .lcd { padding: 8px 12px; border-radius: 3px; background: linear-gradient(180deg, #f7f9fd, #e6ebf3);
   color: #3b4a7a; font: 400 17px/1.45 "DejaVu Sans", "Noto Sans", "Verdana", sans-serif; letter-spacing: .01em;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.18), inset 0 2px 5px rgba(0,0,0,.15), 0 0 22px -6px rgba(220,230,255,.45); }
-.lcd div { white-space: pre; min-height: 1.45em; overflow: hidden; }
+.lcd div { white-space: pre; min-height: 1.45em; overflow: hidden; text-overflow: ellipsis; }
 .lcd.off { background: #22252a; color: transparent; box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
 .status { display: flex; align-items: center; gap: 12px; }
 .dome { width: 14px; height: 14px; flex: none; border-radius: 50%; background: #2a2e35;
@@ -389,9 +389,11 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
 #var-pop button:hover, #var-pop button.on { background: var(--raised); }
 #var-pop button code { background: none; padding: 0; }
 #var-pop button span { color: var(--faint); font: 11.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.prev { margin-top: 8px; display: inline-grid; padding: 5px 10px; border-radius: 4px; min-width: 190px;
+/* as wide as a line on the phone: 236 px (report 0x0A), which in this font holds what the phone
+   holds at its normal font size, ~30 lowercase letters; longer text ends in "…" like there */
+.prev { margin-top: 8px; display: grid; padding: 5px 10px; border-radius: 4px; width: 256px; box-sizing: border-box;
   background: linear-gradient(180deg, #f2f5fb, #e2e7f0); color: #3b4a7a; font: 13px/1.4 "DejaVu Sans", "Noto Sans", sans-serif; }
-.prev div { white-space: pre; min-height: 1.4em; }
+.prev div { white-space: pre; min-height: 1.4em; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---- triggers ---- */
 .trig-intro { margin: -4px 0 16px; max-width: 70ch; }
@@ -436,6 +438,7 @@ button.x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stro
 @media (max-width: 680px) {
   .top, .device, .nav { padding-left: 16px; padding-right: 16px; }
   .live > header, .feed { padding-left: 16px; padding-right: 16px; }
+  .feedwrap { height: 132px; }
   .pane { padding: 22px 16px; }
   .log { padding: 14px 16px; }
   .banner { margin: 12px 16px 0; }
@@ -817,7 +820,7 @@ function drawEditor() {
   sum();
   evs.forEach(ev => {
     let [lbl, note] = label(ev);
-    if (/^key_.+_long$/.test(ev)) [lbl, note] = ["Held for 1.5 s", "when set, Pressed runs on release instead, so holding runs only this"];
+    if (/^key_.+_long$/.test(ev)) [lbl, note] = ["Held for 1.5 s", "with this set, a short press runs when you let go, so holding runs only this"];
     else if (/^key_/.test(ev)) [lbl, note] = ["Pressed", ""];
     const row = document.createElement("div"); row.className = "erow";
     row.innerHTML = `<label for="bind-${ev}">${esc(lbl)}${note ? `<small>${esc(note)}</small>` : ""}</label>
@@ -1528,7 +1531,7 @@ function render(s) {
     <dt>Phone speaker</dt><dd>${st(a.sink, a.speaker_muted)}</dd>` +
     (a.streams || []).map(x => `<dt>${esc(x.app || "?")}</dt><dd>${esc(x.name)}<span class="tag${x.phone ? " on" : ""}">${x.phone ? "on the phone" : "on the computer"}</span></dd>`).join("");
   fillDevices($("out-dev"), a.sinks || [], a.default_sink, s.config.audio.keep_system_default);
-  fillDevices($("in-dev"), a.sources || [], a.default_source, s.config.audio.keep_system_default);
+  fillDevices($("in-dev"), a.sources || [], a.default_source, s.config.audio.keep_system_default, a.sinks);
   fillSelect($("phone-sel"), [["auto", "Automatic (first phone found)"],
     ...s.phones.map(p => [p.path, `${p.product || "CX300"} ${p.serial ? "#" + p.serial : ""} (${p.path})`])], s.phone_choice);
   fillSelect($("spk-sel"), [["auto", "Automatic"], ...(a.sinks || []).map(d => [d.name, d.description || d.name])], a.phone_sink);
@@ -1536,7 +1539,8 @@ function render(s) {
   $("card-hint").textContent = a.card ? (a.sink && a.source ? "" : "The sound card is there, but not in the sound server yet: press Reconnect phone audio.")
     : "The computer doesn't see the phone's sound card. Check the USB cable.";
   const i = s.info || {};
-  const since = i.powered_on_at ? new Date(i.powered_on_at * 1000).toLocaleString() : "?";
+  const two = n => String(n).padStart(2, "0"), on = new Date((i.powered_on_at || 0) * 1000);
+  const since = i.powered_on_at ? `${two(on.getDate())}-${two(on.getMonth() + 1)}-${on.getFullYear()} ${two(on.getHours())}:${two(on.getMinutes())}` : "?";
   $("info").innerHTML = `<dt>Model</dt><dd>${esc(i.product || "?")}</dd><dt>Serial</dt><dd>${esc(i.serial || "?")}</dd>
     <dt>Firmware</dt><dd>${esc(i.firmware || "?")}</dd><dt>On since</dt><dd>${since}</dd>`;
   drawTriggersStatus(s);
@@ -1585,7 +1589,7 @@ function render(s) {
   }
 }
 
-function fillDevices(sel, devs, current, keepOff) {
+function fillDevices(sel, devs, current, keepOff, sinks) {
   if (document.activeElement === sel) return;        // don't redraw while someone picks
   const sig = JSON.stringify([devs, current, keepOff]);
   if (sel.dataset.sig === sig) return;
@@ -1598,7 +1602,10 @@ function fillDevices(sel, devs, current, keepOff) {
     sel.appendChild(o);
   });
   if (!devs.some(d => d.name === current)) {
-    const o = document.createElement("option"); o.value = current; o.textContent = current || "?"; sel.prepend(o);
+    const mon = (current || "").endsWith(".monitor") && (sinks || []).find(d => d.name + ".monitor" === current);
+    const o = document.createElement("option"); o.value = current;
+    o.textContent = mon ? `What ${mon.description || mon.name} plays (no microphone)` : current || "?";
+    sel.prepend(o);
   }
   sel.value = current;
 }
