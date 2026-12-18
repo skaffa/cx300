@@ -1,0 +1,2 @@
+# Polycom CX300: let the logged-in user use the phone's HID interface (keys, display, lights).
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="095d", MODE="0660", TAG+="uaccess"

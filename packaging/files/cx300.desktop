@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=CX300
+Comment=Control panel and tray icon for the Polycom CX300 desk phone
+Exec=@BIN@/cx300 app
+Icon=phone
+Terminal=false
+Categories=Utility;Settings;
+StartupWMClass=cx300

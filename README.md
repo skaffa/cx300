@@ -12,11 +12,28 @@ with PulseAudio or PipeWire.
 
 ```bash
 git clone https://github.com/skaffa/cx300
-bash cx300/install.sh      # installs `cx300` + `cx300d`, udev rule, autostart service
+bash cx300/install.sh
 ```
 
-Requires [uv](https://docs.astral.sh/uv/). To use only the library in your own project:
-`uv add ./cx300` (or `pip install ./cx300`).
+`install.sh` works on Debian/Ubuntu/Mint, Fedora, Arch/CachyOS/Manjaro and openSUSE. It
+installs the tools cx300 uses if they're missing (pactl and paplay, notify-send, xprop,
+dbus-monitor, curl) with apt, dnf, pacman or zypper; installs [uv](https://docs.astral.sh/uv/)
+if you agree (cx300 runs on uv's own Python, so a broken or missing system Python doesn't
+matter); installs `cx300` and `cx300d` with the Qt app; adds the udev rules for the phone and
+for the virtual keyboard (asks for your password, `sudo` or `doas`); and starts `cx300d` as a
+systemd user service, or at login on systems without systemd. Run it again to update.
+`CX300_NO_APP=1` leaves out the Qt app (~670 MB), `DRY_RUN=1` only prints what it would do.
+
+**Arch Linux / CachyOS:** `packaging/arch/` has a PKGBUILD (`cx300-git`) that installs
+everything the system way (udev rules, the user service, the menu entry; Qt from the Arch
+packages `pyside6` and `qt6-webengine`):
+
+```bash
+cd cx300/packaging/arch && makepkg -si
+systemctl --user enable --now cx300d
+```
+
+To use only the library in your own project: `uv add ./cx300` (or `pip install ./cx300`).
 
 ## Command line
 

@@ -1,0 +1,11 @@
+[Unit]
+Description=Polycom CX300 handset daemon
+After=pipewire-pulse.service pulseaudio.service
+
+[Service]
+ExecStart=@BIN@/cx300d
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,45 @@
+# Maintainer: Skaffa <59300989+skaffa@users.noreply.github.com>
+pkgname=cx300-git
+_pkgname=cx300
+pkgver=r0.0000000
+pkgrel=1
+pkgdesc="Use a Polycom CX300 USB desk phone on Linux: handset, keys, display, lights, and ringing for Discord and other apps"
+arch=('any')
+url="https://github.com/skaffa/cx300"
+license=('MIT')
+depends=('python' 'python-jeepney' 'libpulse' 'dbus')
+makedepends=('git' 'python-build' 'python-installer' 'python-hatchling')
+optdepends=('pyside6: the CX300 app (own window and tray icon)'
+            'qt6-webengine: needed by the CX300 app'
+            'libnotify: desktop notifications from actions'
+            'xorg-xprop: window titles and answering calls on X11')
+provides=('cx300')
+conflicts=('cx300')
+install=cx300.install
+source=("git+https://github.com/skaffa/cx300.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$_pkgname"
+  printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+build() {
+  cd "$_pkgname"
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd "$_pkgname"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  local f=packaging/files
+  install -Dm644 "$f/70-polycom-cx300.rules" "$pkgdir/usr/lib/udev/rules.d/70-polycom-cx300.rules"
+  install -Dm644 "$f/71-cx300-uinput.rules" "$pkgdir/usr/lib/udev/rules.d/71-cx300-uinput.rules"
+  install -Dm644 "$f/cx300-uinput.conf" "$pkgdir/usr/lib/modules-load.d/cx300-uinput.conf"
+  install -d "$pkgdir/usr/lib/systemd/user" "$pkgdir/usr/share/applications"
+  sed 's|@BIN@|/usr/bin|g' "$f/cx300d.service" > "$pkgdir/usr/lib/systemd/user/cx300d.service"
+  sed 's|@BIN@|/usr/bin|g' "$f/cx300.desktop" > "$pkgdir/usr/share/applications/cx300.desktop"
+  chmod 644 "$pkgdir/usr/lib/systemd/user/cx300d.service" "$pkgdir/usr/share/applications/cx300.desktop"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

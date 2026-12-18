@@ -1,0 +1,26 @@
+pkgbase = cx300-git
+	pkgdesc = Use a Polycom CX300 USB desk phone on Linux: handset, keys, display, lights, and ringing for Discord and other apps
+	pkgver = r0.0000000
+	pkgrel = 1
+	url = https://github.com/skaffa/cx300
+	install = cx300.install
+	arch = any
+	license = MIT
+	makedepends = git
+	makedepends = python-build
+	makedepends = python-installer
+	makedepends = python-hatchling
+	depends = python
+	depends = python-jeepney
+	depends = libpulse
+	depends = dbus
+	optdepends = pyside6: the CX300 app (own window and tray icon)
+	optdepends = qt6-webengine: needed by the CX300 app
+	optdepends = libnotify: desktop notifications from actions
+	optdepends = xorg-xprop: window titles and answering calls on X11
+	provides = cx300
+	conflicts = cx300
+	source = git+https://github.com/skaffa/cx300.git
+	sha256sums = SKIP
+
+pkgname = cx300-git

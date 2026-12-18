@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=cx300d
+Comment=Polycom CX300 handset daemon (for systems without systemd)
+Exec=@BIN@/cx300d
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

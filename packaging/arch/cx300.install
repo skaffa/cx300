@@ -1,0 +1,20 @@
+post_install() {
+  modprobe uinput 2>/dev/null || true
+  udevadm control --reload-rules
+  udevadm trigger --subsystem-match=hidraw
+  udevadm trigger --subsystem-match=misc --sysname-match=uinput
+  echo "==> cx300: start the daemon for your user (not as root):"
+  echo "      systemctl --user enable --now cx300d"
+  echo "    then open \"CX300\" in the app menu, or run: cx300 app"
+}
+
+post_upgrade() {
+  modprobe uinput 2>/dev/null || true
+  udevadm control --reload-rules
+  echo "==> cx300 updated: systemctl --user restart cx300d"
+}
+
+post_remove() {
+  udevadm control --reload-rules
+  echo "==> cx300 removed. Your settings stay in ~/.config/cx300."
+}

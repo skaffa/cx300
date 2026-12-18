@@ -1,0 +1,2 @@
+# cx300: answering calls in an app on Wayland types through a virtual keyboard.
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
