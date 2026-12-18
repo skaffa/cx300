@@ -172,15 +172,23 @@ tab, config `[triggers.<id>]`). It watches one source:
 
 - **sound**: the title of a program's sound. Firefox names each sound after its tab, so this
   sees browser tabs that make sound.
-- **window**: a window title, also for programs without sound (X11).
+- **window**: a window title, also for programs without sound (X11; on Wayland KDE Plasma,
+  Hyprland and Sway).
 - **notification**: the summary or body of a desktop notification.
 
 It starts when the words appear (sound titles: as soon as PulseAudio reports the change, about
 30 ms; window titles: within 0.8 s) and stops when they have been gone for 3 s (a notification:
 after `seconds`). `start` and `stop` name the actions to run. A trigger with `call = true`
 rings until the phone is picked up: picking up stops it, stops sounds that ring "until picked
-up", and presses `answer_keys` in the window that shows the words (X11: the daemon focuses that
-window, presses the keys and gives focus back; the tab has to be the front tab of its window).
+up", and presses `answer_keys` in the window that shows the words, then gives focus back.
+The tab has to be the front tab of its window. On X11 the daemon asks the window manager and
+types through XTest. Wayland doesn't let programs focus or type into other windows, so there
+the keys go through a virtual keyboard in the kernel (`/dev/uinput`; install.sh adds a udev
+rule for the logged-in user) and the window comes to the front through the desktop: KDE
+Plasma (a KWin script over D-Bus that reports back), Hyprland (`hyprctl`), Sway (`swaymsg`)
+or GNOME with the extension "Activate Window By Title". Keys are only pressed once the desktop
+confirmed the right window is in front, so they never land in another window. Tested on X11
+(MATE); the Wayland desktops are untested so far.
 `silence` mutes the matching sound on the computer meanwhile. `{incoming_call}`, `{call_app}`
 and `{active_triggers}` show the state; the panel's Test button starts a trigger by hand.
 

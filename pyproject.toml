@@ -6,7 +6,9 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Skaffa" }]
-dependencies = []
+dependencies = [
+  "jeepney>=0.8",   # D-Bus in pure Python: focusing windows on KDE Plasma (Wayland)
+]
 
 [project.optional-dependencies]
 # `cx300 app`: the control panel in its own window with a tray icon (~670 MB of Qt)

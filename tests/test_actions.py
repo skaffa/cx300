@@ -293,8 +293,7 @@ class TriggerTests(unittest.TestCase):
         T, t, ran, _ = self.make()
         pressed = []
         t.seen("discord_call", "Firefox", "Incoming Call")
-        with mock.patch.object(T.x11, "available", lambda: True), \
-                mock.patch.object(T.x11, "press_in", lambda w, *k: pressed.append((w, k)) or True), \
+        with mock.patch.object(T.focus, "press_in", lambda w, k: pressed.append((w, tuple(k))) or (True, "test")), \
                 mock.patch.object(T.threading, "Thread", lambda target, args, daemon: types.SimpleNamespace(start=lambda: target(*args))):
             t.answered()
         self.assertEqual(pressed, [("Incoming Call", ("Control_L", "Return"))])
@@ -316,3 +315,62 @@ class TriggerTests(unittest.TestCase):
         cfg = {"triggers": T.clean_triggers(dict(T.PRESETS))}
         self.assertEqual(tomllib.loads(daemon.dump_config(cfg))["triggers"], cfg["triggers"])
 
+
+
+class FocusTests(unittest.TestCase):
+    """Answering in a window: X11 directly, Wayland via the desktop plus a virtual keyboard."""
+
+    def env(self, **kw):
+        base = {"XDG_SESSION_TYPE": "", "WAYLAND_DISPLAY": "", "DISPLAY": "", "XDG_CURRENT_DESKTOP": "",
+                "HYPRLAND_INSTANCE_SIGNATURE": "", "SWAYSOCK": ""}
+        base.update(kw)
+        return mock.patch.dict("os.environ", {k: v for k, v in base.items()}, clear=False)
+
+    def test_detects_session_and_desktop(self):
+        from cx300 import focus as F
+        with self.env(XDG_SESSION_TYPE="wayland", XDG_CURRENT_DESKTOP="KDE"):
+            self.assertEqual((F.session(), F.desktop()), ("wayland", "kde"))
+        with self.env(XDG_SESSION_TYPE="wayland", HYPRLAND_INSTANCE_SIGNATURE="x"):
+            self.assertEqual(F.desktop(), "hyprland")
+        with self.env(XDG_SESSION_TYPE="x11", DISPLAY=":0", XDG_CURRENT_DESKTOP="MATE"):
+            self.assertEqual(F.session(), "x11")
+
+    def test_wayland_presses_only_after_the_window_is_in_front(self):
+        from cx300 import focus as F
+        pressed = []
+        with self.env(XDG_SESSION_TYPE="wayland", XDG_CURRENT_DESKTOP="KDE"), \
+                mock.patch.object(F.uinput, "available", lambda: True), \
+                mock.patch.object(F.uinput, "press", lambda *k: pressed.append(k) or True), \
+                mock.patch.object(F.time, "sleep", lambda s: None), \
+                mock.patch.dict(F.BACKENDS, {"kde": lambda t: (False, "no window shows it", None)}):
+            ok, why = F.press_in("Incoming Call", ["Control_L", "Return"])
+        self.assertFalse(ok)
+        self.assertEqual(pressed, [])                       # never typed blind
+        with self.env(XDG_SESSION_TYPE="wayland", XDG_CURRENT_DESKTOP="KDE"), \
+                mock.patch.object(F.uinput, "available", lambda: True), \
+                mock.patch.object(F.uinput, "press", lambda *k: pressed.append(k) or True), \
+                mock.patch.object(F.time, "sleep", lambda s: None), \
+                mock.patch.object(F, "_kde_restore", lambda prev: None), \
+                mock.patch.dict(F.BACKENDS, {"kde": lambda t: (True, "KWin focused it", "42")}):
+            ok, why = F.press_in("Incoming Call", ["Control_L", "Return"])
+        self.assertTrue(ok)
+        self.assertEqual(pressed, [("Control_L", "Return")])
+
+    def test_unknown_wayland_desktop_says_so(self):
+        from cx300 import focus as F
+        with self.env(XDG_SESSION_TYPE="wayland", XDG_CURRENT_DESKTOP="Weston"):
+            ok, why = F.press_in("Incoming Call", ["Return"])
+        self.assertFalse(ok)
+        self.assertIn("weston", why)
+
+    def test_uinput_key_names(self):
+        from cx300 import uinput as U
+        self.assertEqual([U.code(k) for k in ("Control_L", "Return", "ctrl", "Escape", "q")], [29, 28, 29, 1, 16])
+        self.assertIsNone(U.code("NoSuchKey"))
+
+    def test_kwin_script_reports_back(self):
+        from cx300 import focus as F
+        js = F.KWIN_FIND % ('"incoming call"', F.BUS_NAME, F.BUS_NAME)
+        self.assertIn("callDBus", js)
+        self.assertIn("activeWindow", js)
+        self.assertIn("activeClient", js)              # Plasma 5 too

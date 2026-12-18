@@ -4,7 +4,8 @@ A trigger watches one source for its words:
 - "sound": the title of a program's sound. Firefox names each sound after its tab, so this
   sees browser tabs that make sound (Discord titles its tab "Incoming Call" while a call comes
   in, blinking about once a second; measured).
-- "window": the title of a window (also programs without sound). X11 only.
+- "window": the title of a window (also programs without sound): X11, and on Wayland KDE
+  Plasma, Hyprland and Sway.
 - "notification": the summary or body of a desktop notification.
 It starts when the words appear and stops when they have been gone for a few seconds (a
 notification: after `seconds`). Each start and stop can run an action.
@@ -20,7 +21,7 @@ import threading
 import time
 from typing import TYPE_CHECKING, Callable
 
-from . import audio, x11
+from . import audio, focus
 
 if TYPE_CHECKING:
     from .daemon import Daemon
@@ -131,9 +132,9 @@ class Triggers:
                                     audio._out(["pactl", "set-sink-input-mute", st["index"], "1"])
                                     self._silenced[tid].add(st["index"])
                 window = self._enabled("window")
-                if window and time.monotonic() - last_windows > 0.8 and x11.available():
+                if window and time.monotonic() - last_windows > 0.8:
                     last_windows = time.monotonic()
-                    for _, title in x11.windows():
+                    for title in focus.window_titles() or []:
                         for tid, t in window:
                             w = self.find(t["match"], title)
                             if w:
@@ -241,9 +242,8 @@ class Triggers:
             self.end(tid, "picked up")
 
     def _answer(self, text: str, keys: list[str]) -> None:
-        if not x11.available():
-            self.log("  can't answer in the app: no X11 session (answer it there yourself)")
-        elif x11.press_in(text, *keys):
-            self.log(f"  answered in the app ({'+'.join(keys)} in the window showing \"{text}\")")
+        ok, how = focus.press_in(text, keys)
+        if ok:
+            self.log(f"  answered in the app ({how}, window showing \"{text}\")")
         else:
-            self.log(f"  couldn't answer in the app: no window shows \"{text}\" (is its tab in front?)")
+            self.log(f"  couldn't answer in the app: {how} (answer it there yourself; is its tab in front?)")
