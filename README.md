@@ -603,10 +603,12 @@ Lync's heartbeat sends the same two status bytes as cx300, `01 02`, fixed in its
 0x11 is read as a "vendor extension" (FF01 = Microsoft's vendor id 0x045E, FF02 = version); Lync
 has two display encoders and uses the newer one's features when that version is 2 or higher.
 
-Lync's own display code never touches the generic feature reports 0x03, 0x04 and 0x18 (usage
-page 0x0A, one data blob each). The only other HID traffic in Lync is for desk phones with Lync
-Phone Edition connected by USB (`CDeskphoneHidManager`: passing the user's sign-in, the hook),
-which sends raw report buffers; that is likely what such blob reports are for. Not verified.
+Lync never touches the generic feature reports 0x03, 0x04 and 0x18 (usage page 0x0A, one data
+blob each). Its only other HID traffic is for desk phones with Lync Phone Edition connected by
+USB (`CDeskphoneHidManager`: passing the user's sign-in, the hook), and it only takes a device
+as such a desk phone when its input and output reports are at least 33 bytes; the CX300's are
+8 and at most 18, so that channel isn't it either. What 0x04 and 0x18 are for stays unknown
+(a firmware or factory channel would fit, which is why cx300 never writes them).
 
 Text is written exactly as cx300 does: report 0x14 with the field number (usage 0x81-0x8A
 minus 0x80), flag FF22 set and attribute 0, then report 0x15 in chunks of 8 UTF-16 characters,
