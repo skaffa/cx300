@@ -419,6 +419,11 @@ class CX300:
         return self.parser.volume
 
     @property
+    def volume_step(self) -> int:
+        """The volume as the phone's own step, 1-10."""
+        return P.volume_step(self.parser.volume)
+
+    @property
     def mic_open(self) -> bool:
         """An app on the computer is recording from the phone's microphone."""
         return self.parser.mic_open

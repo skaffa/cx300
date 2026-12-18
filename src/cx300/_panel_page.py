@@ -1351,8 +1351,8 @@ function render(s) {
   $("lamp-mic").classList.toggle("on", s.mic_open);
   $("lamp-msg").classList.toggle("on", s.message_led);
   phoneLights(s);
-  const v = Math.round((s.volume || 0) * 100);
-  $("vol").style.width = v + "%"; $("vol-n").textContent = connected ? v + "%" : "–";
+  const step = s.volume_step || 0;                  // the phone's own steps, 1-10
+  $("vol").style.width = step * 10 + "%"; $("vol-n").textContent = connected ? step + " / 10" : "–";
   inCall = s.active && s.route === "speaker";
   $("call-btn").textContent = inCall ? "End speaker call" : "Start call on speaker";
   $("call-btn").disabled = !connected || (s.active && !inCall);

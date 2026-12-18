@@ -72,7 +72,7 @@ class Panel:
         return {
             "connected": ph.is_open,
             "active": ph.active, "route": ph.route, "muted": ph.muted,
-            "volume": ph.volume, "mic_open": ph.mic_open,
+            "volume": ph.volume, "volume_step": ph.volume_step, "mic_open": ph.mic_open,
             "display": [fields.get(5, ""), fields.get(10, "")],
             "presence": d.lights.get("presence", "off"),
             "message_led": bool(d.lights.get("message", False)),

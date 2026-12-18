@@ -153,19 +153,20 @@ class BuiltinValueTests(unittest.TestCase):
         self.d.device = {"language": "nl"}
         self.d.phone.language = "nl"
         self.d.phone.volume = 0.5
+        self.d.phone.volume_step = 7
         self.d.calls = {"start": None, "last": "1:05"}
         self.d.calls_today = lambda: 2
         self.d.values = V.Values(self.d, lambda m: None)
 
     def test_fill_mixes_own_builtin_and_unknown(self):
         out = self.a.fill("{busy} {phone_volume} {last_call} {calls_today} {nope}")
-        self.assertEqual(out, "on 50% 1:05 2 {nope}")
+        self.assertEqual(out, "on 7/10 1:05 2 {nope}")
 
     def test_weekday_follows_phone_language(self):
         self.assertIn(self.a.fill("{weekday_long}"), self.V.DAYS["nl"])
 
     def test_if_on_builtin_compares_text_and_numbers(self):
-        self.assertTrue(self.a.test({"var": "phone_volume", "op": "is more than", "value": "40"}))
+        self.assertTrue(self.a.test({"var": "phone_volume", "op": "is more than", "value": "5"}))
         self.assertTrue(self.a.test({"var": "state", "op": "is", "value": "idle"}))
         self.assertFalse(self.a.test({"var": "muted", "op": "is", "value": True}))
 
@@ -181,3 +182,11 @@ class BuiltinValueTests(unittest.TestCase):
 
     def test_mmss(self):
         self.assertEqual((self.V.mmss(65), self.V.mmss(3725)), ("1:05", "1:02:05"))
+
+
+class VolumeStepTests(unittest.TestCase):
+    def test_measured_values_map_to_steps(self):
+        from cx300.protocol import volume_step
+        # bytes 5-6 seen on this phone: 3B 20, 4E 40, D5 5A, 3C B5, FF FF
+        for raw, step in ((0x203B, 4), (0x404E, 6), (0x5AD5, 7), (0xB53C, 9), (0xFFFF, 10), (0, 1)):
+            self.assertEqual(volume_step(raw / 0xFFFF), step)

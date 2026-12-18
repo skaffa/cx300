@@ -180,6 +180,17 @@ class Event:
         return self.name.startswith("key_") and self.name.endswith("_up")
 
 
+# The phone's 10 volume steps as bytes 5-6 (little endian). Known from OE4AMW/cx300-control and
+# probonopd's captures, and matching every value measured here (steps 4, 6, 7 and 9 seen).
+VOLUME_STEPS = (0x0B70, 0x1027, 0x16D1, 0x203B, 0x2D86, 0x404E, 0x5AD5, 0x804E, 0xB53C, 0xFFFF)
+
+
+def volume_step(volume: float) -> int:
+    """Volume 0.0-1.0 (bytes 5-6) -> the phone's step 1-10, the nearest known value."""
+    raw = round(volume * 0xFFFF)
+    return 1 + min(range(len(VOLUME_STEPS)), key=lambda i: abs(VOLUME_STEPS[i] - raw))
+
+
 def _volume(r: bytes) -> float:
     """Bytes 5-6: volume of the current device, little endian 0-65535 (FF FF = ringer/max)."""
     return int.from_bytes(r[5:7], "little") / 0xFFFF

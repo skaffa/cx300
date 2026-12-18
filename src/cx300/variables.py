@@ -203,7 +203,7 @@ _b("device", "Phone", "Handset, Speaker or Headset (empty when idle)", lambda d:
 _b("state", "Phone", "Idle or In use", lambda d: "In use" if d.phone.active else "Idle")
 _b("muted", "Phone", "Phone mute on/off", lambda d: _onoff(d.phone.muted))
 _b("mic", "Phone", "A program uses the phone's microphone: on/off", lambda d: _onoff(d.phone.mic_open))
-_b("phone_volume", "Phone", "Volume of the handset/speaker", lambda d: f"{round(d.phone.volume * 100)}%")
+_b("phone_volume", "Phone", "Volume step of the handset/speaker, 7/10", lambda d: f"{d.phone.volume_step}/10")
 _b("presence", "Phone", "Colour of the presence light", lambda d: str(d.lights.get("presence", "off")).replace("_", " "))
 _b("message", "Phone", "Red light on key 1: on/off", lambda d: _onoff(d.lights.get("message", False)))
 

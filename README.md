@@ -100,7 +100,7 @@ Built in (days and months follow the phone's language):
 | Group | Values |
 |---|---|
 | Time and date | `{time}` time, 14:05; `{time_s}` time with seconds, 14:05:09; `{date}` date, 17-12; `{date_long}` date, 17-12-2026; `{weekday}` day of the week, short; `{weekday_long}` day of the week; `{day}` day of the month; `{month}` month name; `{month_num}` month number; `{year}` year; `{week}` week number |
-| Phone | `{device}` handset, Speaker or Headset (empty when idle); `{state}` idle or In use; `{muted}` phone mute on/off; `{mic}` a program uses the phone's microphone: on/off; `{phone_volume}` volume of the handset/speaker; `{presence}` colour of the presence light; `{message}` red light on key 1: on/off |
+| Phone | `{device}` handset, Speaker or Headset (empty when idle); `{state}` idle or In use; `{muted}` phone mute on/off; `{mic}` a program uses the phone's microphone: on/off; `{phone_volume}` volume step of the handset/speaker, 7/10; `{presence}` colour of the presence light; `{message}` red light on key 1: on/off |
 | Calls | `{call_time}` how long the current call lasts, 3:07 (empty when idle); `{call_start}` when the current call began, 14:02; `{last_call}` how long the previous call lasted; `{calls_today}` calls today (handset, speaker or headset used) |
 | Computer | `{hostname}` the computer's name; `{user}` your user name; `{uptime}` how long the computer is on, 3h 12m; `{cpu}` processor use; `{load}` load average (1 minute); `{memory}` memory in use; `{memory_free}` memory free; `{disk}` home disk in use; `{battery}` battery charge (empty without a battery); `{charging}` battery charging: on/off; `{ip}` the computer's network address |
 | Sound | `{volume}` system volume; `{sound_muted}` system sound muted: on/off; `{output}` where the computer plays sound |
@@ -117,7 +117,7 @@ weather = { command = "curl -s 'wttr.in/?format=%t'", every = 600 }
 ```
 
 An "if" step can test your variables and the built-in values: `{playing} is on`,
-`{phone_volume} is more than 50` (numbers are read from texts like `80%`).
+`{phone_volume} is more than 5` (numbers are read from texts like `7/10` or `80%`).
 
 ```toml
 [variables]
@@ -158,6 +158,10 @@ action that runs itself (directly or through others) is stopped and logged.
 | `volume` | Volume rocker pressed | `.volume` is 0.0–1.0. The first press only shows the volume screen, so no event; the next presses change it. The phone changes its own volume, this only reports it. Not sent when switching devices (each device keeps its own volume) |
 | `mic_open` | An app on the computer starts recording from the phone (Discord, a recorder, ...) | `.mic_open` becomes `True` |
 | `mic_closed` | No app records any more | `.mic_open` becomes `False`. Comes when the sound server closes the device: with PulseAudio about 5 s after the app stops |
+
+The volume has 10 steps; bytes 5-6 hold one of `70 0B, 27 10, D1 16, 3B 20, 86 2D, 4E 40, D5 5A,
+4E 80, 3C B5, FF FF` (step 1-10, as found by OE4AMW/cx300-control and probonopd, and matching
+every value measured here). `phone.volume_step` gives the step.
 
 Every event also carries the current state: `.active`, `.offhook`, `.route`, `.muted`,
 `.volume` and `.mic_open` (also available as properties of the phone).
