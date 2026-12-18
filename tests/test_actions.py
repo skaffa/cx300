@@ -533,3 +533,46 @@ class SettingsMenuTest(unittest.TestCase):
         with mock.patch.object(daemon, "log"):
             d.handle(self.ev("key_5", "5"))
         d.run_binding.assert_not_called()
+
+
+class CardProfileTest(unittest.TestCase):
+    """After a replug PulseAudio switches the phone's card on again; with our own module sink
+    the daemon switches it off (both can't use the device). Output as pactl prints it here."""
+
+    MODULES = ("51\tmodule-alsa-sink\tdevice=plughw:CARD=CX300 sink_name=cx300_uit\t\n"
+               "53\tmodule-alsa-source\tdevice=plughw:CARD=CX300 source_name=cx300_in\t\n")
+    CARDS = ("Card #0\n\tName: alsa_card.pci-0000_00_1b.0\n\tActive Profile: output:analog-stereo\n"
+             "Card #5\n\tName: alsa_card.usb-Polycom__Inc._Polycom_CX300_41471109122-00\n"
+             "\tActive Profile: {profile}\n")
+
+    def run_with(self, modules, profile):
+        from cx300 import audio
+        calls = []
+
+        def out(cmd):
+            calls.append(cmd)
+            if cmd[:3] == ["pactl", "list", "short"]:
+                return modules
+            if cmd[:3] == ["pactl", "list", "cards"]:
+                return self.CARDS.format(profile=profile)
+            return ""
+        with mock.patch.object(audio, "_out", out):
+            result = audio.card_profile_off()
+        return result, [c for c in calls if "set-card-profile" in c]
+
+    def test_switched_on_after_replug(self):
+        result, sets = self.run_with(self.MODULES, "output:analog-stereo+input:mono-fallback")
+        self.assertEqual(sets, [["pactl", "set-card-profile",
+                                 "alsa_card.usb-Polycom__Inc._Polycom_CX300_41471109122-00", "off"]])
+        self.assertIn("-> off", result)
+
+    def test_already_off(self):
+        self.assertEqual(self.run_with(self.MODULES, "off"), (None, []))
+
+    def test_without_our_sink_the_card_stays(self):
+        # PipeWire, or auto_load off: the card IS the phone's sound device
+        self.assertEqual(self.run_with("12\tmodule-udev-detect\t\n", "output:analog-stereo"), (None, []))
+
+    def test_other_cards_are_left_alone(self):
+        result, sets = self.run_with(self.MODULES, "off")
+        self.assertFalse(any("pci-0000" in " ".join(c) for c in sets))
