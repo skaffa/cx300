@@ -207,6 +207,10 @@ _b("phone_volume", "Phone", "Volume step of the handset/speaker, 7/10", lambda d
 _b("presence", "Phone", "Colour of the presence light", lambda d: str(d.lights.get("presence", "off")).replace("_", " "))
 _b("message", "Phone", "Red light on key 1: on/off", lambda d: _onoff(d.lights.get("message", False)))
 
+_b("ringing", "Calls", "Something rings until the phone is picked up: on/off",
+   lambda d: _onoff(getattr(d, "sounds", None) and d.sounds.ringing), ttl=0)
+_b("sound_playing", "Calls", "A sound from the daemon is playing: on/off",
+   lambda d: _onoff(getattr(d, "sounds", None) and d.sounds.any), ttl=0)
 _b("call_time", "Calls", "How long the current call lasts, 3:07 (empty when idle)",
    lambda d: mmss(time.time() - d.calls["start"]) if d.calls.get("start") else "")
 _b("call_start", "Calls", "When the current call began, 14:02",

@@ -22,6 +22,7 @@ from pathlib import Path
 from . import audio
 from . import actions as A
 from . import variables as V
+from .sounds import Sounds
 from .device import CX300, CX300Error, DeviceNotFound
 
 DEFAULT_CONFIG = """\
@@ -213,6 +214,7 @@ class Daemon:
         self.calls = {"start": None, "last": "", "today": 0, "day": time.strftime("%Y-%m-%d")}
         self._shown: tuple | None = None
         self.values = V.Values(self, log)
+        self.sounds = Sounds(self, log)
         self.actions = A.Actions(self, log)
         threading.Thread(target=self._display_ticker, daemon=True).start()
         path = d.get("path", "auto")
@@ -357,12 +359,14 @@ class Daemon:
                 continue
             try:
                 self._teach_quiet_until = time.time() + 30
+                self._teaching = True
                 if audio.teach_browsers(sink):
                     log("  Firefox now plays web pages' sound (Discord) on the phone "
                         "(the phone was the default for 2 s)")
             except Exception as e:  # noqa: BLE001
                 log(f"  refreshing Firefox's device list failed: {e}")
             finally:
+                self._teaching = False
                 self._teach_quiet_until = time.time() + 1.5
 
     def _watch_streams(self) -> None:
@@ -401,13 +405,16 @@ class Daemon:
         if not src and not sink:
             log("  CX300 not found in the sound server")
             return
-        if self.audio.get("keep_system_default", True):
+        if self.audio.get("keep_system_default", True) and not getattr(self, "_teaching", False):
+            # (not during the 2 s that teach_browsers makes the phone the default on purpose)
             for msg in audio.keep_off_default():
                 log(f"  {msg}  (the phone is muted when idle; system audio stays elsewhere)")
         # Live while any device is active: handset, speakerphone or headset.
         idle = not self.phone.active
         mic_off = idle or self.phone.muted
-        speaker_off = idle if self.audio.get("mute_sink_on_hook", True) else None
+        # "Always audible" sounds of the daemon itself keep the speaker open while idle.
+        forced = idle and self.sounds.forcing
+        speaker_off = (idle and not forced) if self.audio.get("mute_sink_on_hook", True) else None
         self._names = (src, sink)
         # Only touch what changed: a mute press while idle must not re-mute the speaker
         # (and undo a change you made yourself in the meantime).
@@ -419,11 +426,15 @@ class Daemon:
             return
         audio.set_mute(src if mic_changed else None, sink if spk_changed else None,
                        mic_off, speaker_off)
-        log(f"  audio: mic {'OFF' if mic_off else 'ON'}, speaker {'OFF' if idle else 'ON'}"
-            f"  (device: {self.phone.route or 'none'})")
+        log(f"  audio: mic {'OFF' if mic_off else 'ON'}, speaker {'OFF' if speaker_off else 'ON'}"
+            + ("  (for a sound of the daemon)" if forced else f"  (device: {self.phone.route or 'none'})"))
 
     def restore_audio(self) -> None:
         """On exit: unmute the CX300 again, so stopping the daemon never leaves it silent."""
+        try:
+            self.sounds.stop_all()
+        except Exception:  # noqa: BLE001
+            pass
         try:
             self.route_streams(idle=True)        # moved sound goes back to the computer
         except Exception:  # noqa: BLE001
@@ -518,6 +529,8 @@ class Daemon:
                                  command="" if wait else str(self.keys.get(ev.name) or ""))
         if ev.name in ("active_on", "active_off"):
             self._count_call(ev.name)
+        if ev.name == "active_on":
+            self.sounds.answered()
         if ev.name in ("active_on", "active_off", "mute_on", "mute_off"):
             self.apply_audio()
         if ev.name in ("active_on", "active_off"):

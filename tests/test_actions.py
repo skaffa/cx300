@@ -190,3 +190,49 @@ class VolumeStepTests(unittest.TestCase):
         # bytes 5-6 seen on this phone: 3B 20, 4E 40, D5 5A, 3C B5, FF FF
         for raw, step in ((0x203B, 4), (0x404E, 6), (0x5AD5, 7), (0xB53C, 9), (0xFFFF, 10), (0, 1)):
             self.assertEqual(volume_step(raw / 0xFFFF), step)
+
+
+class SoundTests(unittest.TestCase):
+    def test_tones_are_16khz_mono_wavs(self):
+        import tempfile, wave
+        from cx300 import sounds as S
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(S, "CACHE", A.Path(tmp)):
+            for name in S.TONES:
+                with wave.open(str(S.tone_file(name))) as w:
+                    self.assertEqual((w.getframerate(), w.getnchannels(), w.getsampwidth()), (16000, 1, 2))
+                    self.assertGreater(w.getnframes(), 0)
+
+    def test_play_step_arguments(self):
+        d, a = make()
+        calls = []
+        d.sounds = types.SimpleNamespace(resolve=lambda s, f: f"<{s}>",
+                                         play=lambda *args, **kw: calls.append((args, kw)),
+                                         stop_all=lambda: calls.append("stop"))
+        a._steps(A.clean_steps([{"do": "play_sound", "sound": "ring", "repeat": "until picked up", "force": "on"},
+                                {"do": "stop_sound"}]), 0, ["t"])
+        self.assertEqual(calls[0], (("<ring>",), {"times": None, "until_answer": True, "force": True, "wait": False}))
+        self.assertEqual(calls[1], "stop")
+
+    def test_force_opens_speaker_and_mutes_other_streams(self):
+        from cx300 import sounds as S
+        muted, applied = [], []
+        d = types.SimpleNamespace(_names=("cx300_in", "cx300_uit"), phone=types.SimpleNamespace(active=False),
+                                  apply_audio=lambda: applied.append(1), on_variables_changed=lambda: None)
+        snd = S.Sounds(d, lambda m: None)
+        streams = [{"index": "7", "sink": "cx300_uit", "app": "Firefox", "name": "Discord"},
+                   {"index": "8", "sink": "alsa_output.pc", "app": "java", "name": "x"},
+                   {"index": "9", "sink": "cx300_uit", "app": S.APP, "name": "ours"}]
+        with mock.patch.object(S.audio, "streams", lambda: streams), \
+                mock.patch.object(S.audio, "_out", lambda cmd: muted.append(cmd[2:])):
+            snd._open_speaker()
+            snd._close_speaker()
+        self.assertEqual(muted, [["7", "1"], ["7", "0"]])     # only the other program on the phone
+        self.assertEqual(len(applied), 2)
+
+    def test_ringing_needs_no_ring_when_already_picked_up(self):
+        from cx300 import sounds as S
+        d = types.SimpleNamespace(_names=(None, None), phone=types.SimpleNamespace(active=True),
+                                  on_variables_changed=lambda: None)
+        snd = S.Sounds(d, lambda m: None)
+        snd.play(A.Path("/dev/null"), times=None, until_answer=True)
+        self.assertFalse(snd.any)

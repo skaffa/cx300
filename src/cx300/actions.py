@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
 from . import protocol as P
+from .sounds import TONES
 
 if TYPE_CHECKING:
     from .daemon import Daemon
@@ -56,6 +57,21 @@ STEPS: list[dict] = [
      "fields": [{"name": "state", "type": "select", "options": _ONOFF, "default": "toggle"}]},
     {"do": "speaker_call", "group": "Phone", "label": "Call on the speaker",
      "fields": [{"name": "state", "type": "select", "options": _ONOFF, "default": "toggle"}]},
+    {"do": "blink", "group": "Phone", "label": "Blink the presence light",
+     "fields": [{"name": "color", "type": "select", "options": [c for c in P.PRESENCE if c != "off"], "default": "red"},
+                {"name": "until", "type": "select", "default": "picked up",
+                 "options": ["picked up", "5 seconds", "10 seconds", "30 seconds", "stopped"]}]},
+    # ---- sound ----
+    {"do": "play_sound", "group": "Sound", "label": "Play a sound on the phone",
+     "fields": [{"name": "sound", "type": "select", "options": [*TONES, "file"], "default": "beep",
+                 "labels": {**{k: v[0] for k, v in TONES.items()}, "file": "A sound file…"}},
+                {"name": "file", "type": "text", "default": "", "label": "Sound file",
+                 "placeholder": "~/Music/ring.wav"},
+                {"name": "repeat", "type": "select", "default": "once",
+                 "options": ["once", "3 times", "until stopped", "until picked up"]},
+                {"name": "force", "type": "bool", "default": False, "label": "always audible"},
+                {"name": "wait", "type": "bool", "default": False, "label": "wait until done"}]},
+    {"do": "stop_sound", "group": "Sound", "label": "Stop sounds and blinking", "fields": []},
     # ---- computer ----
     {"do": "volume", "group": "Computer", "label": "System volume",
      "fields": [{"name": "change", "type": "select", "options": ["up", "down", "mute toggle"], "default": "up"},
@@ -132,6 +148,8 @@ def clean_steps(steps, depth: int = 0) -> list[dict]:
                 v = max(f.get("min", v), min(f.get("max", v), v))
             elif t == "steps":
                 v = clean_steps(v, depth + 1)
+            elif t == "bool":
+                v = v.strip().lower() in ("1", "true", "on", "yes") if isinstance(v, str) else bool(v)
             elif t == "value":
                 if not isinstance(v, (bool, int, float, str)):
                     v = str(v)
@@ -355,6 +373,18 @@ class Actions:
             if ph.is_open:
                 in_call = ph.active and ph.route == "speaker"
                 ph.set_call(_onoff(st["state"], in_call))
+        elif do == "play_sound":
+            sounds = d.sounds
+            rep = st.get("repeat", "once")
+            sounds.play(sounds.resolve(st.get("sound", "beep"), self.fill(st.get("file", ""))),
+                        times={"once": 1, "3 times": 3}.get(rep), until_answer=rep == "until picked up",
+                        force=bool(st.get("force")), wait=bool(st.get("wait")))
+        elif do == "stop_sound":
+            d.sounds.stop_all()
+        elif do == "blink":
+            until = st.get("until", "picked up")
+            secs = {"5 seconds": 5, "10 seconds": 10, "30 seconds": 30}.get(until)
+            d.sounds.blink(st.get("color", "red"), secs, until_answer=until == "picked up")
         elif do == "volume":
             pct = int(st.get("percent", 5))
             arg = {"up": ["set-sink-volume", "@DEFAULT_SINK@", f"+{pct}%"],

@@ -316,6 +316,10 @@ dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap
 .blk-h:hover .blk-x, .blk-h:focus-within .blk-x { opacity: 1; }
 .blk-x:hover { color: #fff; background: rgba(0,0,0,.25); }
 .blk-x svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.bsw { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 4px; border-radius: 5px;
+  background: rgba(0,0,0,.3); font-size: 12px; cursor: pointer; }
+.bsw input.sw { width: 26px; height: 15px; } .bsw input.sw::after { width: 11px; height: 11px; }
+.bsw input.sw:checked::after { transform: translateX(11px); }
 .chip { padding: 2px 8px; border-radius: 5px; background: rgba(0,0,0,.28); font-size: 11.5px; color: rgba(255,255,255,.85);
   max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .blk.pal { cursor: grab; }
@@ -1090,9 +1094,11 @@ const SENT = {
   volume: "Volume {change} by {percent} %", media: "Media {command}", open: "Open {target}",
   notify: "Notify {title} {text}", command: "Run command {command}",
   wait: "Wait {ms} ms", run_action: "Run action {action}", if: "If {var} {op} {value}",
+  play_sound: "Play {sound} {file} {repeat} {force} {wait}", stop_sound: "Stop sounds and blinking",
+  blink: "Blink presence light {color} until {until}",
   set: "Set {var} to {value}", toggle: "Switch {var}", add: "Add {amount} to {var}",
 };
-const GCOL = {Phone: "#3ddc97", Computer: "#6f9bff", Flow: "#c08cf0", Variables: "#f2ad3d", "My actions": "#ff8a65"};
+const GCOL = {Phone: "#3ddc97", Sound: "#ef6fa4", Computer: "#6f9bff", Flow: "#c08cf0", Variables: "#f2ad3d", "My actions": "#ff8a65"};
 const BLK = new WeakMap(), SLOT = new WeakMap();
 
 function scriptEl(a) {
@@ -1116,6 +1122,8 @@ function sentence(st, spec, live) {
     const m = p.match(/^\{(\w+)\}$/);
     if (!m) { if (p.trim()) { const t = document.createElement("span"); t.textContent = p.trim(); h.appendChild(t); } return; }
     const f = spec.fields.find(x => x.name === m[1]); if (!f) return;
+    if (f.name === "file" && st.do === "play_sound" && st.sound !== "file") return;
+    if (!live && f.type === "bool" && !st[f.name]) return;      // palette: only switches that are on
     if (live) h.appendChild(control(st, f));
     else { const c = document.createElement("span"); c.className = "chip"; c.textContent = chipText(st, f); h.appendChild(c); }
   });
@@ -1123,7 +1131,8 @@ function sentence(st, spec, live) {
 }
 function chipText(st, f) {
   const v = st[f.name];
-  if (f.type === "select") return f.name === "color" ? (v === "off" ? "Off" : pretty(v)) : (OPT[v] || v);
+  if (f.type === "select") return f.name === "color" ? (v === "off" ? "Off" : pretty(v)) : ((f.labels || {})[v] || OPT[v] || v);
+  if (f.type === "bool") return v ? f.label : f.label + ": off";
   if (f.type === "action") return (ACTIONS[v] || {}).name || "…";
   if (f.type === "var") return v || "variable";
   if (f.type === "value") return v === true ? "On" : v === false ? "Off" : String(v);
@@ -1168,7 +1177,14 @@ function control(st, f) {
   let el;
   const select = (pairs, val) => { el = document.createElement("select");
     el.innerHTML = pairs.map(([v, t]) => `<option value="${esc(String(v))}">${esc(t)}</option>`).join(""); el.value = String(val); };
-  if (f.type === "select") select(f.options.map(o => [o, f.name === "color" ? (o === "off" ? "Off" : pretty(o)) : (OPT[o] || o[0].toUpperCase() + o.slice(1))]), st[f.name]);
+  if (f.type === "bool") {                             // a small switch with its label
+    const lab = document.createElement("label"); lab.className = "bsw";
+    lab.innerHTML = `<input type="checkbox" class="sw"><span>${esc(f.label || f.name)}</span>`;
+    const cb = lab.querySelector("input"); cb.checked = !!st[f.name];
+    cb.onchange = () => { st[f.name] = cb.checked; saveActions(); };
+    return lab;
+  }
+  if (f.type === "select") select(f.options.map(o => [o, f.name === "color" ? (o === "off" ? "Off" : pretty(o)) : ((f.labels || {})[o] || OPT[o] || o[0].toUpperCase() + o.slice(1))]), st[f.name]);
   else if (f.type === "var") {
     const names = Object.keys(VARDEF);
     if (st.do === "if") {                                // an if can test any value, also built-in ones
@@ -1205,6 +1221,7 @@ function control(st, f) {
   el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
     st[f.name] = read(); fit();
     if (f.type === "var") { st.value = coerceTo(st.value, st.var); drawAction(); }
+    if (f.name === "sound") drawAction();               // show or hide the file field
     saveActions();
   });
   if (el.tagName === "INPUT" && el.type === "text" && f.type !== "value") { const w = document.createElement("span"); w.appendChild(el); withInsert(el); return w.firstChild; }
@@ -1243,7 +1260,7 @@ function appendStep(st) {
 // pointer dragging (mouse, pen and touch)
 let drag = null;
 function dragStart(e, what) {
-  if (e.button > 0 || e.target.closest("input, select, button, .ins")) return;
+  if (e.button > 0 || e.target.closest("input, select, button, label, .ins")) return;
   if (!curAction) return;
   drag = {what, x0: e.clientX, y0: e.clientY, on: false, src: e.currentTarget};
   e.currentTarget.setPointerCapture?.(e.pointerId);

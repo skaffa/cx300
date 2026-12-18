@@ -86,6 +86,7 @@ under **Keys** (tap, or held for 1.5 s). In the config a key runs an action with
 | Group | Steps |
 |---|---|
 | Phone | presence light colour; red light on key 1 on/off/switch; text on the display (for N seconds, or until the phone changes state); display back to normal; mute on/off/switch; call on the speaker on/off/switch |
+| Sound | play a sound on the phone (built-in tones: ring, soft ring, ringback, busy, dial tone, beep, double beep, chime; or a sound file), once / 3 times / until stopped / until the phone is picked up, with "always audible" and "wait until done" switches; stop sounds and blinking |
 | Computer | system volume louder/quieter/mute; music and video play/pause, next, previous, stop (MPRIS: `playerctl` if installed, otherwise D-Bus directly); open a website, file or program; desktop notification; run a command |
 | Flow | wait N ms; run another action; if a variable is / is not / is more than / is less than a value, then … otherwise … |
 | Variables | set a variable; switch an on/off variable; add to a number |
@@ -132,6 +133,20 @@ steps = [
 ```
 
 (TOML wants each step on one line; the panel writes it that way for you.)
+**Sound and ringing.** The CX300 has no ringer of its own (its HID descriptor has no Ringer
+usage, and no other project found one): a phone app rings by playing a tone to the phone.
+While the handset is down that sound comes out of the phone's speaker, with it lifted it
+plays in the handset. A normal sound follows the audio rule (the idle phone is muted, so
+you don't hear it). With **always audible** the daemon opens the phone's speaker for that
+sound and mutes every other program's sound on the phone meanwhile. "Blink the presence
+light" blinks it about once a second (the phone has no blink of its own) until a time or
+until the phone is picked up. Picking up stops everything that rings "until picked up".
+`{ringing}` and `{sound_playing}` tell whether something rings. The tones are made by the
+daemon (16 kHz mono, the phone's own format) and cached in `~/.cache/cx300/tones/`.
+
+Example ("Ring"): show "Incoming call", blink the presence light red until picked up, play
+the ring tone until picked up, always audible.
+
 Steps run one after another in the background, so a `wait` never holds up the keys. An
 action that runs itself (directly or through others) is stopped and logged.
 
