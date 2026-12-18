@@ -131,7 +131,10 @@ def heartbeat(language: "str | int" = "en") -> bytes:
 
 HEARTBEAT_INTERVAL = 15.0
 
-DISPLAY_CHARS = 34   # roughly what fits on one line (proportional font: digits ~34, lowercase ~36)
+# What fits on one line of display() (proportional font, measured; the phone adds "…"):
+# font size "normal": ~30 lowercase, ~26 capitals/digits; "large" (the phone's own
+# settings menu): ~25 lowercase, ~23 capitals/digits. The host can't read which is set.
+DISPLAY_CHARS = 30
 
 KEYPAD = {0x01: "0", 0x02: "1", 0x03: "2", 0x04: "3", 0x05: "4", 0x06: "5",
           0x07: "6", 0x08: "7", 0x09: "8", 0x0A: "9", 0x0B: "star", 0x0C: "hash"}
@@ -341,7 +344,8 @@ class ReportParser:
 # Measured on a CX300 R2; fields not listed for a layout are not shown. Field 8 never shows.
 LAYOUTS = {
     1: {1: "top left", 2: "bottom left", 3: "top right", 4: "bottom right"},
-    2: {5: "top", 10: "bottom"},                              # the normal two lines
+    2: {5: "top", 10: "bottom"},                              # 10 shows the END of long text
+    # 4 is what display() uses: both lines show the start of a long text, cut with "…"
     3: {5: "top, first", 6: "top, after 5", 10: "bottom"},
     4: {5: "top, first", 6: "top, after 5", 7: "bottom"},
     5: {6: "top left", 9: "top right", 10: "bottom"},

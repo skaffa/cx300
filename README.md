@@ -262,7 +262,15 @@ The full list is also available in code as `cx300.ALL_EVENTS`.
 
 ## Display
 
-Two lines, proportional font: about 34 digits or 36 lowercase letters per line.
+Two lines, proportional font. A line that is too long is cut by the phone and ends in "…".
+How much fits depends on the font size chosen in the phone's settings menu (hold 5 while
+plugging in, then 2), which the computer can't read:
+
+| Font size | Lowercase | Capitals / digits |
+|---|---|---|
+| normal (default) | ~30 | ~26 |
+| large | ~25 | ~23 |
+
 Text and LEDs only stay visible while the heartbeat runs. Missing characters show as a box.
 
 Which characters the font has was measured by filming every character of the symbol and
@@ -307,9 +315,9 @@ phone.show({1: "TL", 2: "BL", 3: "TR", 4: "BR"}, layout=1)         # four corner
 | Layout | Fields shown |
 |---|---|
 | 1 | 1 top left, 2 bottom left, 3 top right, 4 bottom right |
-| 2 | 5 top, 10 bottom (the normal two lines, `display()`) |
+| 2 | 5 top, 10 bottom; field 10 shows the *end* of a long text (it is the dialled-number field) |
 | 3 | 5 and 6 side by side on top, 10 bottom |
-| 4 | 5 and 6 side by side on top, 7 bottom |
+| 4 | 5 and 6 side by side on top, 7 bottom (`display()` uses 5 and 7: both cut at the end with "…") |
 | 5 | 6 top left, 9 top right, 10 bottom |
 | 6 | 5 top |
 | 7 | 5 top left, 9 top right, 10 bottom |
@@ -525,7 +533,7 @@ millisecond clocks and some counters, not decoded.
 
 Holding **5** while plugging the phone in opens a built-in menu: (1) volume button settings, the
 rate at which the volume changes while a volume key is held (slow, standard, fast), and (2) more
-options (font size, among others). It runs in a start-up of its own: the phone drops off USB a
+options (font size: normal or large; large also enlarges the text cx300 shows, see Display). It runs in a start-up of its own: the phone drops off USB a
 few times, connects once with key 5 already down in its start report (`01 00 06 ...`), and comes
 back with volume 0. The chosen values are not visible in any feature report (tried for the volume
 rate: all three, read back after a replug), and the event log starts again after the menu.

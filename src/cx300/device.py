@@ -313,16 +313,21 @@ class CX300:
 
     # ---------------- display & LEDs ----------------
     def display(self, top: str = "", bottom: str = "") -> None:
-        """Show two lines of text."""
-        self.show({5: top, 10: bottom}, layout=2)
+        """Show two lines of text. Too long a line is cut at the end with "…" by the phone.
+
+        Layout 4 (fields 5 and 7), not layout 2: layout 2's bottom field shows the *end* of a
+        long text (it is the dialled-number field), so a long title would lose its start.
+        Field 6 shares the top row with field 5 and is cleared."""
+        self.show({5: top, 6: "", 7: bottom}, layout=4)
 
     def set_line(self, row: int, text: str) -> None:
         """Change one line (0 = top, 1 = bottom) without touching the other."""
-        if self._layout != 2:
-            self.write(bytes([0x13, 0x15]))
-            self._layout, self._fields = 2, {}
-        self._fields[5 if row == 0 else 10] = text
-        for packet in P.text_packets(row, text):
+        if self._layout != 4:
+            self.display(*(("", text) if row else (text, "")))
+            return
+        field = 5 if row == 0 else 7
+        self._fields[field] = text
+        for packet in P.field_packets(field, text or " "):
             self.write(packet)
 
     def show(self, fields: dict[int, str], layout: int = 2) -> None:
@@ -355,7 +360,7 @@ class CX300:
     def clear(self) -> None:
         """Wipe the display. Uses the "clear" bit of report 0x13: the text stays gone, also
         after the phone shows its own screens (0x13 00 only hides it until the next redraw)."""
-        layout = self._layout or 2
+        layout = self._layout or 4
         self.write(bytes([0x13, 0x07 | (layout << 3)]))
         self._layout, self._fields = None, {}      # next show()/display() sets the layout again
 

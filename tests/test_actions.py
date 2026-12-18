@@ -442,3 +442,30 @@ class SpeakerVolumeTests(unittest.TestCase):
         self.assertIn("volume", seen[4][1])                   # the boost steps are volume changes
         self.assertNotIn("active_off", [n for _, ns in seen for n in ns])
         self.assertEqual(volume_step(0x5AD5 / 0xFFFF, "handset"), 7)
+
+
+class DisplayLayoutTest(unittest.TestCase):
+    """display() uses layout 4 (fields 5 and 7): layout 2's bottom field shows the end of a
+    long text, layout 4's shows the start and the phone cuts it with "…" (seen on the phone)."""
+
+    def phone(self):
+        from cx300.device import CX300
+        ph = CX300(heartbeat=False)
+        ph.sent = []
+        ph.write = ph.sent.append
+        return ph
+
+    def test_two_lines_use_layout_4(self):
+        ph = self.phone()
+        ph.display("Now playing", "Bohemian Rhapsody")
+        self.assertEqual(ph.sent[0], bytes([0x13, 0x05 | 4 << 3]))
+        fields = [p[1] for p in ph.sent if p[0] == 0x14]
+        self.assertEqual(fields, [5, 6, 7])
+
+    def test_set_line_keeps_the_other_line(self):
+        ph = self.phone()
+        ph.display("top", "bottom")
+        ph.sent.clear()
+        ph.set_line(1, "new bottom")
+        self.assertEqual([p[1] for p in ph.sent if p[0] == 0x14], [7])
+        self.assertEqual(ph._fields[5], "top")
