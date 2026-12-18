@@ -11,7 +11,8 @@
   cx300 info                            firmware, serial, uptime, language
   cx300 log                             the phone's internal event log (slow: ~1 s per 6 entries)
   cx300 charset [--wait] [seconds]      show every character the display can draw
-  cx300 panel                           open the control panel (needs cx300d running)
+  cx300 panel                           open the control panel in your browser (needs cx300d)
+  cx300 app [--hidden]                  the panel in its own window, with a tray icon
   cx300 language [code|LCID]            show or set the language of the phone's own screens
   cx300 language --scan [codes...]      measure which languages the phone has
   cx300 install-udev                    print the udev rule (access without sudo)
@@ -84,6 +85,15 @@ def main(argv: list[str] | None = None) -> None:
                 print(f"uptime    {up // 3600}h {up % 3600 // 60}m {up % 60}s")
                 print(f"language  {i['language']}")
                 print(f"state     active={p.active} device={p.route or 'none'} muted={p.muted}")
+        elif cmd == "app":
+            try:
+                from .app import main as app_main
+            except ImportError:
+                print("The app needs PySide6 with the web engine. Install cx300 with the app extra:\n"
+                      "  uv tool install --force \"/path/to/cx300[app]\"   (install.sh does this)\n"
+                      "Opening the panel in your browser instead.")
+                return main(["panel"])
+            return app_main(rest)
         elif cmd == "panel":
             import json as _json
             import subprocess as _sp

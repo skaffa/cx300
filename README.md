@@ -64,7 +64,7 @@ Use `"*"` with `phone.on()` to receive every event.
 
 ## Control panel
 
-`cx300 panel` (or "CX300 panel" in the app menu) opens a page in your browser, served by
+`cx300 panel` opens the panel as a page in your browser, served by
 the daemon on 127.0.0.1:8300. It shows the phone live (display, presence light, mute,
 microphone in use, volume) and lets you set the key mappings on a keypad, the display
 texts, the lights, the language, the audio options and the computer's default output and
@@ -72,6 +72,21 @@ input device; changes apply right away and are
 saved to `config.toml`. Every API call needs a key that the daemon writes to
 `~/.config/cx300/panel.token` at start-up, so other web pages can't change your mappings.
 Turn it off with `[panel] enabled = false`.
+
+### The app (own window and tray icon)
+
+`cx300 app` (or "CX300" in the app menu) shows the same panel in its own window, without a
+browser, and puts an icon in the tray: a little phone with the presence light in its
+colours, red and blinking while the phone rings. The tray menu has the phone's state, mute,
+a call on the speaker, the presence light, "stop ringing", "start at login" (starts it hidden
+in the tray) and quit. Closing the window keeps the tray icon; starting it again shows the
+window. When an app rings (a trigger marked as a call) it also shows a desktop notification.
+It follows daemon restarts by itself and says so when cx300d isn't running.
+
+It needs Qt with its web engine (PySide6, about 670 MB): `install.sh` installs cx300 with the
+`app` extra (`uv tool install "cx300[app]"`); with `CX300_NO_APP=1` it doesn't, and
+`cx300 app` then opens the panel in the browser. Works on X11 and Wayland desktops with a
+tray (StatusNotifier/XEmbed).
 
 ## Actions and variables
 

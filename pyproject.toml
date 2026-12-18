@@ -8,6 +8,10 @@ license = { text = "MIT" }
 authors = [{ name = "Skaffa" }]
 dependencies = []
 
+[project.optional-dependencies]
+# `cx300 app`: the control panel in its own window with a tray icon (~670 MB of Qt)
+app = ["PySide6-WebEngine>=6.10"]
+
 [project.scripts]
 cx300 = "cx300.cli:main"
 cx300d = "cx300.daemon:main"

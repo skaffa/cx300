@@ -8,7 +8,12 @@ UV="$(command -v uv || true)"
 [ -z "$UV" ] && { echo "uv not found: curl -LsSf https://astral.sh/uv/install.sh | sh"; exit 1; }
 
 echo "1/4 installing cx300 with uv..."
-"$UV" tool install --force "$DIR"
+# With the app extra (Qt, ~670 MB) unless CX300_NO_APP=1; then `cx300 app` opens the browser.
+if [ "${CX300_NO_APP:-0}" = "1" ]; then
+  "$UV" tool install --force "$DIR"
+else
+  "$UV" tool install --force "$DIR[app]" || "$UV" tool install --force "$DIR"
+fi
 BIN="$("$UV" tool dir --bin)"
 
 echo "2/4 udev rule (asks for your password)..."
@@ -36,15 +41,17 @@ UNIT
 
 # menu entry for the control panel
 mkdir -p "$HOME/.local/share/applications"
-cat > "$HOME/.local/share/applications/cx300-panel.desktop" <<DESKTOP
+rm -f "$HOME/.local/share/applications/cx300-panel.desktop"   # old name
+cat > "$HOME/.local/share/applications/cx300.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=CX300 panel
-Comment=Key mappings, lights and live status of the Polycom CX300
-Exec=$BIN/cx300 panel
+Name=CX300
+Comment=Control panel and tray icon for the Polycom CX300 desk phone
+Exec=$BIN/cx300 app
 Icon=phone
 Terminal=false
 Categories=Utility;Settings;
+StartupWMClass=cx300
 DESKTOP
 
 echo "4/4 starting..."
@@ -55,5 +62,5 @@ echo
 echo "Done."
 echo "  Config:  ~/.config/cx300/config.toml  (then: systemctl --user restart cx300d)"
 echo "  Logs:    tail -f ~/.local/state/cx300/cx300d.log"
-echo "  Panel:   cx300 panel   (or 'CX300 panel' in your app menu)"
+echo "  Panel:   cx300 app   (or 'CX300' in your app menu; cx300 panel opens it in a browser)"
 echo "  Test:    $BIN/cx300 monitor"
