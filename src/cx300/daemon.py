@@ -347,6 +347,8 @@ class Daemon:
                 if k in new["display"]:
                     self.disp[k] = [str(x) for x in new["display"][k]][:4]
                 screen = new["display"].get(f"{k}_layout")
+                if k == "active" and screen == "corners":
+                    screen = "lines_right"          # see show_state: not during a call
                 if screen in P.SCREENS:
                     self.disp[f"{k}_layout"] = screen
         if "audio" in new:
@@ -550,6 +552,11 @@ class Daemon:
         screen = self.disp.get(f"{state}_layout", "lines")
         if screen not in P.SCREENS:
             screen = "lines"
+        if state == "active" and screen == "corners":
+            # Lync uses the corners only while idle and its call layout during a call; over the
+            # corners the phone's own handset icon stays (seen). Top left, top right, bottom left
+            # become the top line, the top right and the bottom line.
+            screen, lines = "lines_right", (lines or [])[:3]
         if lines and any(lines) and self.phone.is_open:
             try:
                 n = len(P.SCREENS[screen][1])

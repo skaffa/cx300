@@ -626,3 +626,6 @@ class ScreenLayoutTest(unittest.TestCase):
         self.assertEqual(d.disp["idle_layout"], "corners")
         self.assertNotIn("active_layout", d.disp)
         self.assertIn("corners", SCREENS)
+        with mock.patch.object(daemon, "log"):
+            daemon.Daemon.update_config(d, {"display": {"active_layout": "corners"}})
+        self.assertEqual(d.disp["active_layout"], "lines_right")       # no corners during a call

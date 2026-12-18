@@ -562,6 +562,36 @@ the menu.
 0x03, 0x04 and 0x18 are writable, but writing them is untested and could change settings
 or firmware: the library never does.
 
+## What Lync itself sends (read from its code)
+
+The CX300 was made for Microsoft Lync. Lync Basic 2013 (`lyncentry.exe` from Microsoft's
+download centre) builds every report with Windows' HID functions (`HidP_SetUsageValue`,
+`HidP_SetUsages`, …), passing usage numbers, inside classes with readable names
+(`CHidLcdEncoder`, `CLcdDisplay`, `CHidLedEncoder`). Disassembling `LYNC.UC.DLL` (nothing was
+run) gives the meaning of several bits we had only measured:
+
+| Report | Usages (page FF99) | Lync's name / use |
+|---|---|---|
+| 0x13 byte 1 | bit 0 = 0x26, bit 1 = 0x25, bit 2 = FF10, bits 3-6 = FF11 | `DisplayControlReport(layout, FF10, clear, enable)`: 0x26 and 0x25 mirror the HID Alphanumeric Display usages *Display Enable* and *Clear Display*; Lync always sets FF10 |
+| 0x14 / 0x15 | 0x81-0x8A field, FF23 attribute, FF22 flag; FF24 last chunk, FF2C text | text per field; Lync names fields as a bit mask, 1 = field 1 … 0x200 = field 10 |
+| 0x16 | FF18 value, FF1A / FF1B / FF1F / FF20 on-off, FF1C value | `IconsReport(presence, FF1A, FF1B, FF1F, mic)`: FF18 is the ring light (`SetPresenceLED`), FF1B the message light, FF1C the microphone; Lync calls FF1A and FF1F icons |
+| 0x12 (feature) | 0x35, 0x36, fields 0x81-0x8A | rows and columns (as HID Alphanumeric Display *Rows* / *Columns*: 2 and 48) and which fields exist |
+| 0x17 (feature) | 0x64 (16 bit), 0x65 (2 bytes) | the heartbeat: language (LCID) and two status bytes |
+| 0x11 (feature) | FF01 (16 bit), FF02 (2 bytes) | read by Lync's display encoder (`GetVendorExtension`) |
+| 0x0A (feature) | 0x63 (46 bytes) | display description, read by `CHidLcdEncoderV2::GetDisplayAttributes` |
+
+How Lync uses the screen (`CLcdDisplay`):
+
+- **Not in a call** (`DisplayIdleCallScreen`): layout 1, text in fields 1, 2, 3 and 4: the four
+  corners are Lync's own idle screen.
+- **In a call** (`SetCallScreen`): layout 2 (`0x13 0x15`), the call state in field 5.
+- **Clear** (`ClearScreen`): `0x13 0x0F` (layout 1 + clear) and all icons off.
+
+So during a call the phone expects the call layout. Seen here: with the four corners while the
+handset was up, the phone's own handset icon came about 8 s after lifting and stayed (writing
+the corners again, even with the layout, did not bring them back). With two lines it goes away
+by itself. cx300 therefore doesn't offer the corners for "In use".
+
 ## License
 
 MIT

@@ -1249,6 +1249,7 @@ function drawScreen(state) {
   const seg = document.createElement("div"); seg.className = "seg"; seg.setAttribute("role", "group");
   seg.setAttribute("aria-label", (state === "idle" ? "Idle" : "In use") + " screen layout");
   Object.entries(SCREENS).forEach(([name, sp]) => {
+    if (state === "active" && name === "corners") return;    // the phone's call screen doesn't allow them
     const b = document.createElement("button"); b.type = "button"; b.textContent = sp.label;
     b.setAttribute("aria-pressed", name === s.layout);
     b.onclick = () => { s.layout = name; drawScreen(state); previews(); };
@@ -1656,6 +1657,7 @@ function render(s) {
     const d = s.config.display;
     ["idle", "active"].forEach(state => {
       SCR[state].layout = SCREENS[d[state + "_layout"]] ? d[state + "_layout"] : "lines";
+      if (state === "active" && SCR[state].layout === "corners") SCR[state].layout = "lines_right";
       SCR[state].texts = [...(d[state] || []), "", "", "", ""].slice(0, 4);
       drawScreen(state);
     });
