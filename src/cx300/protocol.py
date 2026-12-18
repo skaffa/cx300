@@ -54,7 +54,11 @@ FEATURE_SIZES = {0x03: 63, 0x04: 7, 0x0A: 46, 0x11: 4, 0x12: 4, 0x17: 4, 0x18: 3
 # Report 0x12 = 02 30 ff 07: 2 text rows, 0x30 = 48, ?, and 7 = the number of layouts (1-7).
 #
 # Output report bit maps from the descriptor (all bits accounted for):
-#   0x13 byte 1: bits 0-2 three flags (usages FF99:0024/0026/0025), bits 3-6 layout, bit 7 unused.
+#   0x13 byte 1: bits 0-2 three flags (usages FF99:0026/0025/FF10), bits 3-6 layout, bit 7 unused.
+#        Bit 0 must be set for text to show; bit 2 changes nothing seen, also not for long text.
+#   0x14 byte 1: field 1-10.  byte 2: bits 0-1 attribute (FF23), bit 7 field flag (FF22, needed).
+#        Attributes 0-3 look the same, short or long text: the field alone decides how a too
+#        long text is cut (10: shows the end; 5 and 7: the start, ending in "…").
 #        0x05 | layout << 3 selects a layout (and redraws), bit 1 clears the text.
 #   0x16 byte 1: bits 0-3 presence pattern.  byte 2: bit 1 message LED, bits 0, 2, 3 show a
 #        speaker icon for a moment (usages FF1A/FF1F/FF20), bits 4-5 microphone (01 = muted,

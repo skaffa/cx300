@@ -389,7 +389,9 @@ Supported (39): `ar` `bg` `ca` `cs` `da` `de` `el` `en` `es` `et` `fi` `fr` `he`
 
 Tested and found not to do anything useful: bits 0, 2 and 3 of the second byte of report
 0x16 (each briefly shows the phone's own screens: "Sign in", then the speaker icon),
-text attributes (the 2 attribute bits of report 0x14),
+text attributes (the 2 attribute bits of report 0x14) and bit 2 of report 0x13: with short
+and with too-long text they change nothing, also not how a long line is cut (that depends
+only on the field: 10 shows the end, 5 and 7 the start with "…"),
 drawing your own icons or pictures (there is no report for it), and layouts 8-15 (newly
 written text does not show).
 
