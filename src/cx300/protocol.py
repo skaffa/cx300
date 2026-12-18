@@ -65,6 +65,69 @@ FEATURE_SIZES = {0x03: 63, 0x04: 7, 0x0A: 46, 0x11: 4, 0x12: 4, 0x17: 4, 0x18: 3
 #        11 = unmuted, 10 = not tried).
 
 
+def settings_menu(start_report: bytes | None) -> bool:
+    """True when the phone connected with key 5 already down (keypad code 0x06)."""
+    r = start_report or b""
+    return len(r) >= 3 and r[0] == 0x01 and r[2] == 0x06
+
+
+class SettingsMenu:
+    """Notices the phone's own settings menu, as measured on a CX300 R2:
+
+    - key 5 pressed in the first seconds after power-on opens it. Pressed very early, the
+      phone starts straight into the menu; a bit later (when the computer already sees it,
+      maybe with key 5 down in the start report) it restarts into the menu ~5 s later;
+    - in the menu it reports volume 0 (bytes 4-6 zero) and sends no keys (the menu uses
+      them). After a normal start the real volume follows within ~2 s of power-on, so
+      volume still 0 CHECK seconds after power-on means: the menu. This sign held every time;
+    - leaving it with * sends a normal report again (volume back), without a restart.
+    The values chosen in the menu are not readable over USB.
+    """
+    WINDOW = 5.0        # key 5 this soon after power-on opens the menu
+    RESTART = 30.0      # the restart into the menu reconnects within this
+    CHECK = 4.0         # volume still 0 this long after power-on: in the menu
+
+    def __init__(self) -> None:
+        self.opening_at: float | None = None
+        self.inside = False
+        self.zero_start = False         # connected with volume 0 (a start, or the menu)
+
+    def connected(self, start_report: bytes | None, now: float) -> str | None:
+        """On every connect. Returns "opening", "inside" or None."""
+        opening, self.opening_at, self.inside = self.opening_at, None, False
+        r = start_report or b""
+        self.zero_start = len(r) >= 7 and r[0] == 0x01 and not any(r[4:7])
+        if settings_menu(start_report):
+            self.opening_at = now
+            return "opening"
+        if opening is not None and now - opening < self.RESTART:
+            self.inside = True
+            return "inside"
+        return None
+
+    def event(self, ev: "Event", uptime: float | None, now: float) -> str | None:
+        """For every event. Returns "opening", "ignore" (key 5 of the menu), "left" or None."""
+        if ev.key == "5":
+            if self.opening_at is not None:
+                return "ignore"
+            if not ev.released and uptime is not None and uptime < self.WINDOW:
+                self.opening_at = now
+                return "opening"
+        if ev.name == "volume" and ev.volume > 0:
+            was_menu = self.inside or (self.zero_start and uptime is not None and uptime > self.CHECK)
+            self.inside = self.zero_start = False
+            if was_menu:                 # also a short visit that ended before check() ran
+                return "left"
+        return None
+
+    def check(self, volume: float) -> str | None:
+        """CHECK seconds after power-on, with the volume at that moment. "inside" or None."""
+        if not self.inside and self.zero_start and volume == 0:
+            self.inside = True
+            return "inside"
+        return None
+
+
 def uptime_ms(report_03: bytes) -> int:
     """Milliseconds since the phone powered on, from feature report 0x03 (bytes 3-6).
     Both page types of report 0x03 have it there."""

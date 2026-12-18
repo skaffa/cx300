@@ -370,7 +370,8 @@ class HeldKeyTests(unittest.TestCase):
         self.d = types.SimpleNamespace(panel=None, keys={"key_1": "short", "key_1_long": "long", "key_2": "two"},
                                        apply_audio=lambda: None, show_state=lambda: None,
                                        _route_evt=types.SimpleNamespace(set=lambda: None),
-                                       run_binding=lambda c, src="": daemon.run_cmd(c))
+                                       run_binding=lambda c, src="": daemon.run_cmd(c),
+                                       menu=__import__("cx300.protocol").protocol.SettingsMenu())
         self.handle = lambda name: daemon.Daemon.handle(self.d, Event(name, False, False, False, None))
 
     def tearDown(self):

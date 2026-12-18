@@ -20,6 +20,7 @@ import tomllib
 from pathlib import Path
 
 from . import audio
+from . import protocol as P
 from . import storage
 from . import actions as A
 from . import variables as V
@@ -231,6 +232,7 @@ class Daemon:
         self.lights = cfg.setdefault("lights", {})
         self.device = d = cfg.setdefault("device", {})
         self.info: dict = {}
+        self.menu = P.SettingsMenu()
         try:
             cfg["actions"] = A.clean_actions(cfg.get("actions", {}))
             cfg["variables"] = A.clean_variables(cfg.get("variables", {}))
@@ -598,6 +600,19 @@ class Daemon:
 
     def handle(self, ev) -> None:
         key = ev.key
+        boot = getattr(self, "_boot_at", None)
+        menu = self.menu.event(ev, time.time() - boot if boot else None, time.monotonic())
+        if menu == "opening":
+            log(f"[{ev.name}]  The phone is opening its settings menu (key 5 right after power-on); "
+                "it restarts into it in a few seconds")
+            return
+        if menu == "ignore":
+            log(f"[{ev.name}]  (ignored: the phone's settings menu)")
+            return
+        if menu == "left":
+            log("The phone left its settings menu")
+            self.show_state()
+            return
         if key and ev.released:
             # A key that also has a "held" command runs its normal command on release,
             # so holding it runs only the held command.
@@ -631,6 +646,12 @@ class Daemon:
         if not wait:
             self.run_binding(self.keys.get(ev.name), ev.name)
 
+    def _menu_check(self, conn: int) -> None:
+        """A few seconds after connecting: volume still 0 means the phone is in its own menu."""
+        if conn == getattr(self, "_conn", 0) and self.phone.is_open:
+            if self.menu.check(self.phone.parser.volume) == "inside":
+                log("The phone is in its settings menu (keys go to the menu until you leave it with *)")
+
     def run(self) -> None:
         log("cx300d started")
         self.apply_audio()
@@ -641,6 +662,13 @@ class Daemon:
                 raw = getattr(self.phone, "startup_report", None)
                 log(f"Connected to {self.phone.path}  (device: {self.phone.route or 'none'}, "
                     f"start report: {raw.hex(' ') if raw else 'none'})")
+                self._boot_at = time.time()               # until info() gives the real uptime
+                menu = self.menu.connected(raw, time.monotonic())
+                if menu == "opening":
+                    log("  The phone is opening its settings menu (key 5 held while plugging in); "
+                        "it restarts into it in a few seconds")
+                elif menu == "inside":
+                    log("  The phone is in its settings menu (keys go to the menu until you leave it with *)")
                 self._applied = None                      # set everything once on connect
                 self.apply_audio()
                 self._route_evt.set()
@@ -649,9 +677,12 @@ class Daemon:
                 try:
                     i = self.phone.info()
                     self.info = {k: i[k] for k in ("product", "serial", "firmware")}
-                    self.info["powered_on_at"] = time.time() - i["uptime"]
+                    self.info["powered_on_at"] = self._boot_at = time.time() - i["uptime"]
                 except Exception:  # noqa: BLE001
                     pass
+                self._conn = getattr(self, "_conn", 0) + 1     # look for the menu CHECK s after power-on
+                wait = max(0.2, P.SettingsMenu.CHECK - (time.time() - self._boot_at))
+                threading.Timer(wait, self._menu_check, args=(self._conn,)).start()
                 if self.panel:
                     self.panel.broadcast("connected")
                 for ev in self.phone.events():

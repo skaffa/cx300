@@ -469,3 +469,67 @@ class DisplayLayoutTest(unittest.TestCase):
         ph.set_line(1, "new bottom")
         self.assertEqual([p[1] for p in ph.sent if p[0] == 0x14], [7])
         self.assertEqual(ph._fields[5], "top")
+
+
+class SettingsMenuTest(unittest.TestCase):
+    """The phone's own settings menu, replayed from what was measured on the phone."""
+
+    def ev(self, name, key=None, released=False, volume=0.0):
+        return types.SimpleNamespace(name=name, key=key, released=released, volume=volume)
+
+    def test_start_report(self):
+        from cx300.protocol import settings_menu
+        self.assertTrue(settings_menu(bytes.fromhex("0100060001ffff00")))      # measured
+        self.assertFalse(settings_menu(bytes.fromhex("0100000000d55a00")))     # normal start
+        self.assertFalse(settings_menu(bytes.fromhex("0100030000000000")))     # another key
+        self.assertFalse(settings_menu(None))
+
+    def test_short_press_after_power_on(self):
+        from cx300.protocol import SettingsMenu
+        m = SettingsMenu()
+        self.assertIsNone(m.connected(bytes.fromhex("0100000000000000"), 0))
+        self.assertEqual(m.event(self.ev("key_5", "5"), uptime=1.2, now=1), "opening")
+        self.assertEqual(m.event(self.ev("key_5_up", "5", released=True), 1.5, 1.3), "ignore")
+        self.assertEqual(m.connected(bytes.fromhex("0100000000000000"), 9), "inside")   # restarted
+        self.assertIsNone(m.event(self.ev("hook_up"), 3, 10))
+        self.assertEqual(m.event(self.ev("volume", volume=1.0), 24, 31), "left")         # left with *
+        self.assertFalse(m.inside)
+
+    def test_started_straight_into_the_menu(self):
+        from cx300.protocol import SettingsMenu
+        m = SettingsMenu()                     # measured: no key 5 seen, no restart, volume 0
+        self.assertIsNone(m.connected(bytes.fromhex("0100000000000000"), 0))
+        self.assertEqual(m.check(0.0), "inside")
+        self.assertIsNone(m.check(0.0))                                             # once
+        self.assertEqual(m.event(self.ev("volume", volume=1.0), 19, 18), "left")
+
+    def test_normal_start_is_not_the_menu(self):
+        from cx300.protocol import SettingsMenu
+        m = SettingsMenu()
+        m.connected(bytes.fromhex("0100000000000000"), 0)
+        self.assertIsNone(m.event(self.ev("volume", volume=1.0), 1.5, 1.5))      # volume came
+        self.assertIsNone(m.check(1.0))
+
+    def test_short_visit_left_before_the_check(self):
+        from cx300.protocol import SettingsMenu
+        m = SettingsMenu()                     # measured: volume came back 7 s after power-on
+        m.connected(bytes.fromhex("0100000000000000"), 0)
+        self.assertEqual(m.event(self.ev("volume", volume=1.0), uptime=7.5, now=5), "left")
+        self.assertIsNone(m.check(1.0))
+
+    def test_key_5_later_is_a_normal_key(self):
+        from cx300.protocol import SettingsMenu
+        m = SettingsMenu()
+        m.connected(bytes.fromhex("0100000001ffff00"), 0)
+        self.assertIsNone(m.event(self.ev("key_5", "5"), uptime=80, now=80))
+        self.assertIsNone(m.connected(bytes.fromhex("0100000000000000"), 200))  # plain replug later
+
+    def test_key_5_is_ignored_while_the_menu_starts(self):
+        from cx300.protocol import SettingsMenu
+        d = daemon.Daemon.__new__(daemon.Daemon)
+        d.menu = SettingsMenu()
+        d.menu.connected(bytes.fromhex("0100060001ffff00"), 0)
+        d.run_binding = mock.Mock()
+        with mock.patch.object(daemon, "log"):
+            d.handle(self.ev("key_5", "5"))
+        d.run_binding.assert_not_called()

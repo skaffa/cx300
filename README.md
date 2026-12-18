@@ -533,12 +533,20 @@ millisecond clocks and some counters, not decoded.
 
 ### The settings menu
 
-Holding **5** while plugging the phone in opens a built-in menu: (1) volume button settings, the
-rate at which the volume changes while a volume key is held (slow, standard, fast), and (2) more
-options (font size: normal or large; large also enlarges the text cx300 shows, see Display). It runs in a start-up of its own: the phone drops off USB a
-few times, connects once with key 5 already down in its start report (`01 00 06 ...`), and comes
-back with volume 0. The chosen values are not visible in any feature report (tried for the volume
-rate: all three, read back after a replug), and the event log starts again after the menu.
+Pressing **5** right after plugging the phone in (a short press is enough) opens a built-in
+menu: (1) volume button settings, the rate at which the volume changes while a volume key is
+held (slow, standard, fast), and (2) more options (font size: normal or large; large also
+enlarges the text cx300 shows, see Display). Leave it with `*`.
+
+Pressed very early, the phone starts straight into the menu; a moment later (when the computer
+already sees it) it restarts into the menu about 5 s after the key press. In the menu it
+reports volume 0 and sends no keys; leaving it sends the real volume again, without a restart.
+cx300d logs all of this ("The phone is opening / is in / left its settings menu") and ignores
+the key 5 that opens the menu, so an action on key 5 doesn't run by accident.
+
+The values chosen in the menu are not visible in any feature report (tried: all three volume
+rates and both font sizes, read back after a replug), and the event log starts again after
+the menu.
 
 0x03, 0x04 and 0x18 are writable, but writing them is untested and could change settings
 or firmware: the library never does.
