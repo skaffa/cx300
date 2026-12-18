@@ -86,6 +86,10 @@ code { font: 12px var(--mono); padding: 1px 5px; border-radius: 4px; background:
 .banner { margin: 16px 28px 0; padding: 9px 12px; border-radius: 8px; font-size: 12.5px;
   background: rgba(255,93,82,.08); border: 1px solid rgba(255,93,82,.25); color: #ffb3ad; display: none; }
 .banner.show { display: block; }
+.warnbar { margin: 16px 28px 0; padding: 10px 14px; border-radius: 8px; font-size: 13px; line-height: 1.45;
+  background: rgba(242,168,60,.1); border: 1px solid rgba(242,168,60,.35); color: #ffd08a; }
+.warnbar.bad { background: rgba(255,93,82,.1); border-color: rgba(255,93,82,.4); color: #ffb3ad; }
+.warnbar b { color: var(--text); }
 
 /* ---- device ---- */
 .device { padding: 20px; display: grid; gap: 18px; border-bottom: 1px solid var(--line); }
@@ -502,6 +506,7 @@ button.x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stro
         <button role="tab" id="t-phone" aria-controls="p-phone">Phone</button>
         <button role="tab" id="t-log" aria-controls="p-log">Log</button>
       </nav>
+      <div class="warnbar" id="warnbar" role="alert" hidden></div>
       <div class="banner" id="banner" role="alert"></div>
 
       <section class="pane" role="tabpanel" id="p-keys" aria-labelledby="t-keys">
@@ -545,7 +550,9 @@ button.x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stro
 
       <section class="pane" role="tabpanel" id="p-actions" aria-labelledby="t-actions">
         <div class="wrap full">
-          <div class="toolbar"><span class="saved" id="actions-saved"></span></div>
+          <div class="toolbar"><span class="saved" id="actions-saved"></span>
+            <button class="quiet" id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+            <button class="quiet" id="redo" title="Redo (Ctrl+Shift+Z)" disabled>Redo</button></div>
           <div class="act-layout blocks">
             <div class="act-list">
               <div class="list-h"><h3>Actions</h3><button class="quiet" id="new-action">+ New</button></div>
@@ -867,9 +874,42 @@ function initActions(s) {
   Object.entries(s.command_variables || {}).forEach(([n, v]) => { CMDVARS[n] = {command: v.command, every: v.every}; CMDVAL[n] = v.value; });
   BUILTINS = s.builtins || [];
   curAction = Object.keys(ACTIONS)[0] || null;
+  lastSnap = snapshot();
   drawActionList(); drawVarList(); drawBuiltins(); drawAction();
 }
-function saveActions() {
+// ---- undo / redo for actions and variables ----
+let UNDO = [], REDO = [], lastSnap = null, lastChange = 0;
+const snapshot = () => JSON.stringify({a: ACTIONS, v: VARDEF, c: CMDVARS});
+function remember() {                       // after every change; quick typing counts as one step
+  const now = snapshot();
+  if (lastSnap !== null && now !== lastSnap) {
+    const t = Date.now();
+    if (t - lastChange > 800 || !UNDO.length) UNDO.push(lastSnap);
+    lastChange = t; REDO = [];
+    if (UNDO.length > 100) UNDO.shift();
+  }
+  lastSnap = now; undoButtons();
+}
+function undoButtons() { $("undo").disabled = !UNDO.length; $("redo").disabled = !REDO.length; }
+function restoreSnap(j) {
+  const o = JSON.parse(j);
+  ACTIONS = o.a; VARDEF = o.v; CMDVARS = o.c; lastSnap = j; lastChange = 0;
+  if (!ACTIONS[curAction]) curAction = Object.keys(ACTIONS)[0] || null;
+  drawActionList(); drawVarList(); drawAction(); saveActions(true); undoButtons();
+}
+function undo() { if (UNDO.length) { REDO.push(snapshot()); restoreSnap(UNDO.pop()); } }
+function redo() { if (REDO.length) { UNDO.push(snapshot()); restoreSnap(REDO.pop()); } }
+$("undo").onclick = undo; $("redo").onclick = redo;
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || $("p-actions").hidden && $("p-vars").hidden) return;
+  if (e.target.closest("input[type=text], input[type=number], textarea")) return;   // their own undo
+  const k = e.key.toLowerCase();
+  if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); }
+});
+
+function saveActions(fromHistory) {
+  if (fromHistory !== true) remember();
   clearTimeout(saveTimer); $("actions-saved").textContent = $("vars-saved").textContent = "Saving…";
   saveTimer = setTimeout(() => act({action: "save", config: {actions: ACTIONS, variables: VARDEF, command_variables: CMDVARS}})
     .then(r => { $("actions-saved").textContent = $("vars-saved").textContent = r.ok ? "Saved " + now() : "Not saved"; }), 450);
@@ -1500,6 +1540,15 @@ function render(s) {
   $("info").innerHTML = `<dt>Model</dt><dd>${esc(i.product || "?")}</dd><dt>Serial</dt><dd>${esc(i.serial || "?")}</dd>
     <dt>Firmware</dt><dd>${esc(i.firmware || "?")}</dd><dt>On since</dt><dd>${since}</dd>`;
   drawTriggersStatus(s);
+  const sto = s.storage || {}, wb = $("warnbar");
+  if (sto.save_error) {
+    wb.className = "warnbar bad";
+    wb.innerHTML = `<b>${esc(sto.save_error)}</b> Your earlier settings are still there. Free some disk space, then change a setting again.`;
+  } else if (sto.low) {
+    wb.className = "warnbar";
+    wb.innerHTML = `<b>Your disk is nearly full</b> (${Math.round(sto.free_mb || 0)} MB left). Settings may not be saved until you free some space.`;
+  }
+  wb.hidden = !(sto.save_error || sto.low);
   if (loaded) {
     VARVAL = {...(s.variables || {}).values};
     Object.entries(s.command_variables || {}).forEach(([n, v]) => CMDVAL[n] = v.value);
@@ -1605,7 +1654,7 @@ function listen() {
       if (key) { key.classList.remove("flash"); void key.offsetWidth; key.classList.add("flash"); }
       refresh();
     } else if (d.type === "log") { addLog(d.line); }
-    else if (d.type === "variables") { refresh(); }
+    else if (d.type === "variables" || d.type === "warning") { refresh(); }
     else { feed(`<time>${d.time}</time><span>${d.type === "connected" ? "Phone connected" : "Phone disconnected"}</span>`); refresh(); }
   };
 }

@@ -91,6 +91,7 @@ class Panel:
                            ("keep_system_default", True), ("teach_browsers", True))},
             },
             "events": P.ALL_EVENTS,
+            "storage": {"free_mb": d.disk_free_mb, "low": d.disk_low, "save_error": d.save_error},
             "actions": d.cfg.get("actions", {}),
             "variables": {"defaults": d.cfg.get("variables", {}), "values": dict(d.actions.values)},
             "triggers": {tid: {**t, "active": tid in d.triggers.active,
@@ -108,6 +109,7 @@ class Panel:
     # ---- actions from the page ----
     def action(self, a: dict) -> dict:
         d, ph, kind = self.daemon, self.daemon.phone, a.get("action")
+        failures = d.save_failures
         try:
             if kind == "display":
                 ph.display(str(a.get("top", "")), str(a.get("bottom", "")))
@@ -189,6 +191,8 @@ class Panel:
             return {"ok": False, "error": f"The phone didn't respond: {e}"}
         except (KeyError, ValueError) as e:
             return {"ok": False, "error": str(e)}
+        if d.save_failures != failures:                  # a settings save failed in this action
+            return {"ok": False, "error": d.save_error}
         return {"ok": True}
 
 

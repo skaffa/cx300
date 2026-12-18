@@ -140,6 +140,7 @@ class App:
         self.state: dict = {}
         self.blink = False
         self.was_ringing = False
+        self.warned = ""
         self.window = Window(self)
         self.tray = QSystemTrayIcon(draw_icon(), self.qt)
         self.tray.setToolTip("CX300")
@@ -229,6 +230,12 @@ class App:
             self.tray.showMessage("Incoming call", f"{b.get('call_app') or 'An app'} is ringing. Pick up the phone to answer.",
                                   draw_icon("red", True, True), 8000)
         self.was_ringing = ringing
+        st = s.get("storage") or {}
+        warn = st.get("save_error") or (f"Your disk is nearly full ({round(st.get('free_mb') or 0)} MB left). "
+                                        "Settings may not be saved." if st.get("low") else "")
+        if warn and warn != self.warned:
+            self.tray.showMessage("CX300", warn, QSystemTrayIcon.Warning, 10000)
+        self.warned = warn
         self.update_menu()
 
     # ---- tray menu ----

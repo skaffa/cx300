@@ -265,8 +265,8 @@ class Actions:
 
     def save_values(self) -> None:
         try:
-            STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-            STATE_FILE.write_text(json.dumps(self.values))
+            from .storage import atomic_write
+            atomic_write(STATE_FILE, json.dumps(self.values))
         except OSError as e:
             self.log(f"  could not save variables: {e}")
 

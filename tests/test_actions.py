@@ -374,3 +374,52 @@ class FocusTests(unittest.TestCase):
         self.assertIn("callDBus", js)
         self.assertIn("activeWindow", js)
         self.assertIn("activeClient", js)              # Plasma 5 too
+
+
+class StorageTests(unittest.TestCase):
+    """A full disk must never leave an empty or half config behind."""
+
+    def test_atomic_write_keeps_old_file_on_error_and_makes_backup(self):
+        import errno, tempfile
+        from cx300 import storage
+        with tempfile.TemporaryDirectory() as tmp:
+            path = A.Path(tmp) / "config.toml"
+            storage.atomic_write(path, "a = 1\n")
+            storage.atomic_write(path, "a = 2\n", backup=True)
+            self.assertEqual(path.read_text(), "a = 2\n")
+            self.assertEqual((A.Path(tmp) / "config.toml.bak").read_text(), "a = 1\n")
+            real_open = open
+            def full(f, mode="r", *a, **k):
+                if str(f).endswith(".tmp") and "w" in mode:
+                    raise OSError(errno.ENOSPC, "No space left on device")
+                return real_open(f, mode, *a, **k)
+            with mock.patch("builtins.open", full):
+                with self.assertRaises(OSError) as cm:
+                    storage.atomic_write(path, "a = 3\n", backup=True)
+            self.assertEqual(storage.explain(cm.exception), "the disk is full")
+            self.assertEqual(path.read_text(), "a = 2\n")             # untouched
+            self.assertFalse((A.Path(tmp) / "config.toml.tmp").exists())
+
+    def test_load_config_falls_back_to_backup(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = A.Path(tmp) / "config.toml"
+            path.write_text("")                                         # emptied by a full disk
+            (A.Path(tmp) / "config.toml.bak").write_text('[keys]\nkey_1 = "@busy"\n')
+            with mock.patch.object(daemon, "config_path", lambda: path), \
+                    mock.patch.object(daemon, "log", lambda m: None):
+                self.assertEqual(daemon.load_config()["keys"]["key_1"], "@busy")
+
+    def test_failed_save_is_reported(self):
+        import errno
+        warned = []
+        d = types.SimpleNamespace(cfg={"keys": {}}, save_failures=0, save_error=None, _warned=set(), panel=None)
+        d.warn_user = lambda kind, text: warned.append((kind, text))
+        def boom(*a, **k):
+            raise OSError(errno.ENOSPC, "No space left on device")
+        with mock.patch.object(daemon.storage, "atomic_write", boom), mock.patch.object(daemon, "log", lambda m: None):
+            ok = daemon.Daemon.save_config(d)
+        self.assertFalse(ok)
+        self.assertEqual(d.save_failures, 1)
+        self.assertIn("disk is full", d.save_error)
+        self.assertEqual(warned[0][0], "save")

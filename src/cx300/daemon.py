@@ -20,6 +20,7 @@ import tomllib
 from pathlib import Path
 
 from . import audio
+from . import storage
 from . import actions as A
 from . import variables as V
 from .sounds import Sounds
@@ -137,15 +138,29 @@ def config_path() -> Path:
 
 def load_config() -> dict:
     path = config_path()
+    bak = path.with_name(path.name + ".bak")
+    if not path.exists() and bak.exists():           # a save was cut off between the two renames
+        os.replace(bak, path)
+        log(f"Config restored from {bak}")
     if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(DEFAULT_CONFIG)
+        storage.atomic_write(path, DEFAULT_CONFIG)
         log(f"Created default config: {path}")
     try:
         with open(path, "rb") as f:
-            return tomllib.load(f)
+            text = f.read()
+        if not text.strip() and bak.exists():        # empty (written by an old version on a full disk)
+            log(f"Config {path} is empty; using the backup {bak}")
+            text = bak.read_bytes()
+        return tomllib.loads(text.decode())
     except tomllib.TOMLDecodeError as e:
         log(f"Config error in {path}: {e}")
+        if bak.exists():
+            try:
+                cfg = tomllib.loads(bak.read_text())
+                log(f"Using the previous version ({bak}) until you fix it.")
+                return cfg
+            except tomllib.TOMLDecodeError:
+                pass
         log("Fix the file (or delete it to get the default back) and restart cx300d.")
         sys.exit(1)
 
@@ -233,12 +248,17 @@ class Daemon:
             cfg["triggers"] = {}
         cfg.pop("calls", None)                       # replaced by triggers
         self.calls = {"start": None, "last": "", "today": 0, "day": time.strftime("%Y-%m-%d")}
+        self.save_error: str | None = None
+        self.save_failures = 0
+        self.disk_low, self.disk_free_mb = False, None
+        self._warned: set[str] = set()
         self._shown: tuple | None = None
         self.values = V.Values(self, log)
         self.sounds = Sounds(self, log)
         self.triggers = T.Triggers(self, log)
         self.actions = A.Actions(self, log)
         threading.Thread(target=self._display_ticker, daemon=True).start()
+        threading.Thread(target=self._watch_disk, daemon=True).start()
         path = d.get("path", "auto")
         self.phone = CX300(path=None if path in ("", "auto") else path,
                            heartbeat=d.get("heartbeat", True),
@@ -266,11 +286,52 @@ class Daemon:
                 self.panel = None
 
     # ---- used by the control panel ----
-    def save_config(self) -> None:
+    def save_config(self) -> bool:
+        """Save safely (temporary file + backup). On failure the old file stays and the user
+        is told (log, panel, desktop notification)."""
         try:
-            config_path().write_text(dump_config(self.cfg))
+            storage.atomic_write(config_path(), dump_config(self.cfg), backup=True)
         except OSError as e:
+            self.save_failures += 1
+            self.save_error = f"Settings weren't saved: {storage.explain(e)}."
             log(f"Could not save the config: {e}")
+            self.warn_user("save", self.save_error + " Your earlier settings are still there.")
+            return False
+        self.save_error = None
+        return True
+
+    def warn_user(self, kind: str, text: str) -> None:
+        """A desktop notification, at most once per kind until it is cleared."""
+        if kind in self._warned:
+            return
+        self._warned.add(kind)
+        if self.panel:
+            self.panel.broadcast("warning", text=text)
+        try:
+            subprocess.Popen(["notify-send", "--app-name=CX300", "--urgency=critical", "CX300", text],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            pass
+
+    def _watch_disk(self) -> None:
+        """Warn when the disk that holds the settings is nearly full."""
+        while True:
+            free = storage.free_mb(config_path().parent)
+            if free is not None:
+                low = self.disk_low
+                if free < storage.LOW_MB and not low:
+                    self.disk_low = True
+                    log(f"Disk nearly full: {free:.0f} MB free")
+                    self.warn_user("disk", f"Your disk is nearly full ({free:.0f} MB left). Settings may not "
+                                           f"be saved. Free some space.")
+                elif free > storage.OK_MB and low:
+                    self.disk_low = False
+                    self._warned.discard("disk")
+                    log(f"Disk space is fine again ({free:.0f} MB free)")
+                self.disk_free_mb = free
+            if not self.save_error:
+                self._warned.discard("save")
+            time.sleep(60)
 
     def update_config(self, new: dict) -> None:
         """Apply settings from the panel right away and save them."""
@@ -302,7 +363,8 @@ class Daemon:
             self.values.forget()
         if "actions" in new:
             self.cfg["actions"] = A.clean_actions(new["actions"])
-        self.save_config()
+        if not self.save_config():
+            raise ValueError(self.save_error)
         self.show_state()
         log("  settings saved from the control panel")
 
