@@ -480,6 +480,7 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
       <nav class="nav" role="tablist" id="main-tabs" aria-label="Sections">
         <button role="tab" id="t-keys" aria-controls="p-keys">Keys</button>
         <button role="tab" id="t-actions" aria-controls="p-actions">Actions</button>
+        <button role="tab" id="t-calls" aria-controls="p-calls">Calls</button>
         <button role="tab" id="t-vars" aria-controls="p-vars">Variables</button>
         <button role="tab" id="t-display" aria-controls="p-display">Display</button>
         <button role="tab" id="t-lights" aria-controls="p-lights">Lights</button>
@@ -539,6 +540,26 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
             </div>
             <div class="palette" id="palette" aria-label="Blocks"></div>
             <div id="action-editor"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pane" role="tabpanel" id="p-calls" aria-labelledby="t-calls">
+        <div class="wrap">
+          <div class="group">
+            <h3>Calls in other apps</h3>
+            <label class="tog"><span>Ring the phone while an app or website rings<small id="c-now">No call right now</small></span><input type="checkbox" class="sw" id="c-enabled"></label>
+            <div class="field"><label for="c-titles">Tab or window titles</label><input type="text" id="c-titles" placeholder="Incoming Call"></div>
+            <div class="field"><span></span><p class="hint">Discord in a browser tab titles itself “Incoming Call” while a call comes in. Add the words other sites use, separated by commas.</p></div>
+            <div class="field"><label for="c-notes">Notification words</label><input type="text" id="c-notes" placeholder="is calling, incoming call"></div>
+            <div class="field"><span></span><p class="hint">For apps that announce a call with a desktop notification.</p></div>
+            <div class="field"><label for="c-action">Then run</label><select id="c-action"></select></div>
+          </div>
+          <div class="group">
+            <h3>Picking up</h3>
+            <label class="tog"><span>Answer in the app when you pick up the phone<small id="c-answer-note">Presses the answer keys in the window that shows the call. Its tab has to be the front tab of that window.</small></span><input type="checkbox" class="sw" id="c-answer"></label>
+            <div class="field"><label for="c-keys">Answer keys</label><input type="text" class="cmd" id="c-keys" placeholder="Control_L+Return" spellcheck="false"></div>
+            <label class="tog"><span>Silence the app's own ring on the computer</span><input type="checkbox" class="sw" id="c-silence"></label>
           </div>
         </div>
       </section>
@@ -977,6 +998,34 @@ $("var-ok").onclick = () => {
 };
 $("to-vars").onclick = e => { e.preventDefault(); pickTab("t-vars"); };
 
+// ---- incoming calls ----
+let callsLoaded = false;
+function drawCalls(s) {
+  const c = s.calls; if (!c) return;
+  $("c-now").textContent = c.incoming ? `Ringing now: ${c.app}` : "No call right now";
+  if (!c.x11) $("c-answer-note").textContent = "Needs an X11 session (this one isn't), so answer in the app yourself.";
+  const sel = $("c-action");
+  if (document.activeElement !== sel) {
+    const ids = Object.keys(s.actions || {});
+    const sig = JSON.stringify([ids, c.action]);
+    if (sel.dataset.sig !== sig) {
+      sel.dataset.sig = sig;
+      sel.innerHTML = `<option value="">Built-in ring (tone + blinking light)</option>` +
+        ids.map(id => `<option value="${esc(id)}">${esc((s.actions[id] || {}).name || id)}</option>`).join("");
+      sel.value = ids.includes(c.action) ? c.action : "";
+    }
+  }
+  if (callsLoaded) return;
+  callsLoaded = true;
+  $("c-enabled").checked = c.enabled; $("c-answer").checked = c.answer_with_handset; $("c-silence").checked = c.silence_app_ring;
+  $("c-titles").value = (c.titles || []).join(", "); $("c-notes").value = (c.notifications || []).join(", ");
+  $("c-keys").value = c.answer_keys || "";
+}
+const saveCalls = () => act({action: "save", config: {calls: {
+  enabled: $("c-enabled").checked, answer_with_handset: $("c-answer").checked, silence_app_ring: $("c-silence").checked,
+  titles: $("c-titles").value, notifications: $("c-notes").value, action: $("c-action").value, answer_keys: $("c-keys").value}}});
+["c-enabled", "c-answer", "c-silence", "c-titles", "c-notes", "c-action", "c-keys"].forEach(id => $(id).addEventListener("change", saveCalls));
+
 // ---- {name} picker for text fields ----
 let popTarget = null;
 function allValues() {
@@ -1394,6 +1443,7 @@ function render(s) {
   const since = i.powered_on_at ? new Date(i.powered_on_at * 1000).toLocaleString() : "?";
   $("info").innerHTML = `<dt>Model</dt><dd>${esc(i.product || "?")}</dd><dt>Serial</dt><dd>${esc(i.serial || "?")}</dd>
     <dt>Firmware</dt><dd>${esc(i.firmware || "?")}</dd><dt>On since</dt><dd>${since}</dd>`;
+  drawCalls(s);
   if (loaded) {
     VARVAL = {...(s.variables || {}).values};
     Object.entries(s.command_variables || {}).forEach(([n, v]) => CMDVAL[n] = v.value);

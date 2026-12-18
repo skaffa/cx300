@@ -93,6 +93,7 @@ class Panel:
             "events": P.ALL_EVENTS,
             "actions": d.cfg.get("actions", {}),
             "variables": {"defaults": d.cfg.get("variables", {}), "values": dict(d.actions.values)},
+            "calls": {**d.calls.cfg, "incoming": d.calls.incoming, "app": d.calls.app, "x11": __import__("cx300.x11").x11.available()},
             "steps": A.STEPS,
             "builtins": d.values.listing(),
             "command_variables": {n: {**spec, "value": d.values.command(n)}

@@ -207,6 +207,10 @@ _b("phone_volume", "Phone", "Volume step of the handset/speaker, 7/10", lambda d
 _b("presence", "Phone", "Colour of the presence light", lambda d: str(d.lights.get("presence", "off")).replace("_", " "))
 _b("message", "Phone", "Red light on key 1: on/off", lambda d: _onoff(d.lights.get("message", False)))
 
+_b("incoming_call", "Calls", "An app or website is ringing (see Calls): on/off",
+   lambda d: _onoff(getattr(d, "calls", None) and d.calls.incoming), ttl=0)
+_b("call_app", "Calls", "Which program rings (Firefox for Discord in a tab)",
+   lambda d: getattr(d, "calls", None) and d.calls.app or "", ttl=0)
 _b("ringing", "Calls", "Something rings until the phone is picked up: on/off",
    lambda d: _onoff(getattr(d, "sounds", None) and d.sounds.ringing), ttl=0)
 _b("sound_playing", "Calls", "A sound from the daemon is playing: on/off",

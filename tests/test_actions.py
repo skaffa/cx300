@@ -236,3 +236,66 @@ class SoundTests(unittest.TestCase):
         snd = S.Sounds(d, lambda m: None)
         snd.play(A.Path("/dev/null"), times=None, until_answer=True)
         self.assertFalse(snd.any)
+
+
+class CallTests(unittest.TestCase):
+    """Ring the phone while an app rings (Discord's tab title 'Incoming Call')."""
+
+    def make(self, active=False, actions=None):
+        import threading
+        from cx300 import calls as C
+        ran, stopped = [], []
+        d = types.SimpleNamespace(
+            cfg={"calls": {}, "actions": actions if actions is not None else {"ring": {"name": "Ring", "steps": []}}},
+            phone=types.SimpleNamespace(active=active),
+            actions=types.SimpleNamespace(run=lambda i, src: ran.append(i), custom_display=False),
+            sounds=types.SimpleNamespace(stop_all=lambda only_ringing=False: stopped.append(only_ringing),
+                                         resolve=lambda s: s, play=lambda *a, **k: ran.append("tone"),
+                                         blink=lambda *a, **k: ran.append("blink")),
+            on_variables_changed=lambda: None, show_state=lambda: None)
+        c = C.Calls.__new__(C.Calls)                 # without its background threads
+        c.d, c.log, c.lock, c.call, c._silenced = d, (lambda m: None), threading.Lock(), None, set()
+        return C, c, ran, stopped
+
+    def test_title_starts_ringing_once_and_ends_when_gone(self):
+        C, c, ran, stopped = self.make()
+        self.assertEqual(c.match_title("Incoming Call"), "Incoming Call")
+        self.assertIsNone(c.match_title("(46) Discord | @Gerwen"))
+        c.seen("Firefox", "Incoming Call", "title")
+        c.seen("Firefox", "Incoming Call", "title")          # blinking: still the same call
+        self.assertEqual(ran, ["ring"])
+        self.assertTrue(c.incoming)
+        c.end("the app stopped ringing")
+        self.assertEqual(stopped, [True])
+        self.assertFalse(c.incoming)
+
+    def test_no_ring_while_already_on_the_phone(self):
+        C, c, ran, _ = self.make(active=True)
+        c.seen("Firefox", "Incoming Call", "title")
+        self.assertEqual(ran, [])
+
+    def test_builtin_ring_without_action(self):
+        C, c, ran, _ = self.make(actions={})
+        c.d.cfg["calls"]["action"] = ""
+        c.seen("Firefox", "Incoming Call", "title")
+        self.assertEqual(ran, ["tone", "blink"])
+
+    def test_pick_up_answers_in_the_app(self):
+        C, c, ran, _ = self.make()
+        pressed = []
+        c.seen("Firefox", "Incoming Call", "title")
+        with mock.patch.object(C.x11, "available", lambda: True), \
+                mock.patch.object(C.x11, "press_in", lambda t, *k: pressed.append((t, k)) or True), \
+                mock.patch.object(C.threading, "Thread", lambda target, args, daemon: types.SimpleNamespace(start=lambda: target(*args))):
+            c.answered()
+        self.assertEqual(pressed, [("Incoming Call", ("Control_L", "Return"))])
+        self.assertFalse(c.incoming)
+
+    def test_notification_words(self):
+        C, c, ran, _ = self.make()
+        c.d.cfg["calls"]["notifications"] = ["is calling"]
+        c._notification("Signal", "Alice is calling", "")
+        self.assertEqual(ran, ["ring"])
+        C2, c2, ran2, _ = self.make()
+        c2._notification("Signal", "New message", "hi")
+        self.assertEqual(ran2, [])

@@ -150,6 +150,28 @@ the ring tone until picked up, always audible.
 Steps run one after another in the background, so a `wait` never holds up the keys. An
 action that runs itself (directly or through others) is stopped and logged.
 
+## Incoming calls from apps
+
+The daemon can ring the phone while an app or website rings (panel: **Calls** tab, config
+`[calls]`). Two ways to notice a call:
+
+- **Titles.** Firefox names each sound after its tab, and Discord sets its tab title to
+  "Incoming Call" while a call comes in: blinking about once a second, for voice and video
+  calls, never for calls you make or for messages (measured with test calls). Any program's
+  sound title works the same way, so other sites that do this can be added.
+- **Notifications.** Words in a desktop notification (summary or body), for apps that announce
+  a call that way. (Discord in a browser can only notify when the site may show
+  notifications.)
+
+When a call comes in the daemon runs the chosen action (default: the "ring" action, or a
+built-in ring tone and blinking light). Ringing stops when the title has been gone for 3 s
+(the call was picked up in the app or the caller hung up), when the phone is picked up, or 45 s
+after a matching notification. With `answer_with_handset` (X11 only) lifting the handset also
+answers in the app: the daemon focuses the window whose title shows "Incoming Call", presses
+`answer_keys` (Discord: Ctrl+Enter) and gives focus back. The tab has to be the front tab of
+its window. `silence_app_ring` mutes the app's own ring on the computer while the phone rings.
+`{incoming_call}` and `{call_app}` show the state.
+
 ## Events
 
 | Event | Trigger | Notes |
