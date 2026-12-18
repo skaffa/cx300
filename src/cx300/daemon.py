@@ -603,14 +603,14 @@ class Daemon:
         boot = getattr(self, "_boot_at", None)
         menu = self.menu.event(ev, time.time() - boot if boot else None, time.monotonic())
         if menu == "opening":
-            log(f"[{ev.name}]  The phone is opening its settings menu (key 5 right after power-on); "
-                "it restarts into it in a few seconds")
+            self._menu_note("Settings menu opening", f"[{ev.name}]  The phone is opening its settings menu "
+                            "(key 5 right after power-on); it restarts into it in a few seconds")
             return
         if menu == "ignore":
             log(f"[{ev.name}]  (ignored: the phone's settings menu)")
             return
         if menu == "left":
-            log("The phone left its settings menu")
+            self._menu_note("Settings menu closed", "The phone left its settings menu")
             self.show_state()
             return
         if key and ev.released:
@@ -650,7 +650,14 @@ class Daemon:
         """A few seconds after connecting: volume still 0 means the phone is in its own menu."""
         if conn == getattr(self, "_conn", 0) and self.phone.is_open:
             if self.menu.check(self.phone.parser.volume) == "inside":
-                log("The phone is in its settings menu (keys go to the menu until you leave it with *)")
+                self._menu_note("Settings menu open", "The phone is in its settings menu "
+                                "(keys go to the menu until you leave it with *)")
+
+    def _menu_note(self, short: str, line: str) -> None:
+        """Log a settings-menu change and show it in the panel's event list."""
+        log(line)
+        if self.panel:
+            self.panel.broadcast("menu", text=short)
 
     def run(self) -> None:
         log("cx300d started")
@@ -665,10 +672,11 @@ class Daemon:
                 self._boot_at = time.time()               # until info() gives the real uptime
                 menu = self.menu.connected(raw, time.monotonic())
                 if menu == "opening":
-                    log("  The phone is opening its settings menu (key 5 held while plugging in); "
-                        "it restarts into it in a few seconds")
+                    self._menu_note("Settings menu opening", "The phone is opening its settings menu "
+                                    "(key 5 held while plugging in); it restarts into it in a few seconds")
                 elif menu == "inside":
-                    log("  The phone is in its settings menu (keys go to the menu until you leave it with *)")
+                    self._menu_note("Settings menu open", "The phone is in its settings menu "
+                                    "(keys go to the menu until you leave it with *)")
                 self._applied = None                      # set everything once on connect
                 self.apply_audio()
                 self._route_evt.set()

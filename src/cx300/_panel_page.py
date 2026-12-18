@@ -1638,7 +1638,7 @@ function addLog(line) {
   const div = document.createElement("div");
   const ts = document.createElement("span"); ts.className = "ts"; ts.textContent = m ? m[1] : "";
   const body = document.createElement("span"); body.textContent = m ? m[2] : line;
-  if (/^(\[|cx300d|Connected|Connection|Control panel)/.test(body.textContent)) body.className = "ev";
+  if (/^(\[|cx300d|Connected|Connection|Control panel|The phone (is|left))/.test(body.textContent)) body.className = "ev";
   div.append(ts, body); box.appendChild(div);
   while (box.children.length > 2000) box.firstChild.remove();
   if (atEnd) box.scrollTop = box.scrollHeight;
@@ -1654,6 +1654,7 @@ function listen() {
       if (key) { key.classList.remove("flash"); void key.offsetWidth; key.classList.add("flash"); }
       refresh();
     } else if (d.type === "log") { addLog(d.line); }
+    else if (d.type === "menu") { feed(`<time>${d.time}</time><span>${esc(d.text)}</span>`); }
     else if (d.type === "variables" || d.type === "warning") { refresh(); }
     else { feed(`<time>${d.time}</time><span>${d.type === "connected" ? "Phone connected" : "Phone disconnected"}</span>`); refresh(); }
   };
