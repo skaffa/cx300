@@ -484,7 +484,7 @@ Read with `phone.get_feature(report_id)` (reading is safe). What they hold, as f
 | Report | Size | Content |
 |---|---|---|
 | 0x03 | 63 | Two kinds of page, see below. Bytes 3-6: uptime in ms (`phone.uptime()`) |
-| 0x04 | 7 | Constant, unknown (not the serial number); `phone.info()["id"]` |
+| 0x04 | 7 | Unknown. Not the serial number and not constant: it survives replugs, but changed twice around visits to the settings menu (a few single bits) and not at other visits; it does not hold the volume button rate. `phone.info()["id"]` |
 | 0x0A | 46 | Read-only display description (length/type blocks), not decoded |
 | 0x11 | 4 | `5e 04 00 02`: Microsoft's USB vendor id (0x045E) and version 2.00; in `phone.info()` |
 | 0x12 | 4 | Display: 2 rows, 48 (columns?), all 10 text fields present; in `phone.info()` |
@@ -520,6 +520,15 @@ audio interfaces. Not decoded: `0x38` (follows the last playback stop by 0.06-0.
 ended by `0x36`. Keys, the hook, LEDs, the speakerphone, language, the heartbeat and losing
 it log nothing. The log starts again at every power-on. The status page also holds two more
 millisecond clocks and some counters, not decoded.
+
+### The settings menu
+
+Holding **5** while plugging the phone in opens a built-in menu: (1) volume button settings, the
+rate at which the volume changes while a volume key is held (slow, standard, fast), and (2) more
+options (font size, among others). It runs in a start-up of its own: the phone drops off USB a
+few times, connects once with key 5 already down in its start report (`01 00 06 ...`), and comes
+back with volume 0. The chosen values are not visible in any feature report (tried for the volume
+rate: all three, read back after a replug), and the event log starts again after the menu.
 
 0x03, 0x04 and 0x18 are writable, but writing them is untested and could change settings
 or firmware: the library never does.

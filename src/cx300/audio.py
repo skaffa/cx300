@@ -176,6 +176,28 @@ def teach_browsers(sink: str, hold: float = 1.0) -> bool:
     return True
 
 
+def card_profile_off() -> str | None:
+    """When the daemon plays through its own module-alsa sink, PulseAudio's card for the phone
+    must stay "off" (both can't use the device). After a replug PulseAudio switches that card
+    on again; switch it off. Only when our module sink exists (with PipeWire, or without
+    auto_load, the card IS the phone's sound device and stays on). Returns what it did."""
+    mods = _out(["pactl", "list", "short", "modules"])
+    if not any("module-alsa-sink" in l and "CARD=CX300" in l for l in mods.splitlines()):
+        return None
+    card, active = None, None
+    for line in _out(["pactl", "list", "cards"]).splitlines():
+        t = line.strip()
+        if t.startswith("Name:"):
+            card = t[5:].strip() if _is_cx300(t) else None
+        elif card and t.startswith("Active Profile:"):
+            active = t.split(":", 1)[1].strip()
+            break
+    if card and active and active != "off":
+        _out(["pactl", "set-card-profile", card, "off"])
+        return f"{card}: {active} -> off"
+    return None
+
+
 def card_present() -> bool:
     """Does ALSA see the phone's sound card?"""
     try:

@@ -266,7 +266,7 @@ class CX300:
             "display_rows": disp[0],
             "display_columns": disp[1],
             "display_fields": [i + 1 for i in range(10) if bits >> i & 1],
-            "id": self.get_feature(0x04).hex(),          # report 0x04: constant, meaning unknown
+            "id": self.get_feature(0x04).hex(),          # report 0x04: meaning unknown, changes now and then
             "uptime": self.uptime(),
             "language": self.get_language(),
         }
@@ -421,7 +421,7 @@ class CX300:
     @property
     def volume_step(self) -> int:
         """The volume as the phone's own step, 1-10."""
-        return P.volume_step(self.parser.volume)
+        return P.volume_step(self.parser.volume, self.parser.route, self.parser.boost)
 
     @property
     def mic_open(self) -> bool:

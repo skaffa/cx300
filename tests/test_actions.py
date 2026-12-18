@@ -423,3 +423,22 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(d.save_failures, 1)
         self.assertIn("disk is full", d.save_error)
         self.assertEqual(warned[0][0], "save")
+
+
+class SpeakerVolumeTests(unittest.TestCase):
+    """Recorded on this phone: speakerphone volume up to the top and down again."""
+
+    def test_speaker_scale_and_boost(self):
+        from cx300.protocol import ReportParser, volume_step
+        p = ReportParser(host_expected=True)
+        p.prime(bytes.fromhex("0100000200d55a00"))
+        seen = []
+        for hx in ["0101000250d55a00", "01010002504e8000", "01010002503cb500", "0101000250ffff00",
+                   "0101000251ffff00", "0101000252ffff00", "0101000251ffff00", "01010002504e4000"]:
+            evs = p.feed(bytes.fromhex(hx))
+            self.assertEqual(p.route, "speaker")              # 0x51/0x52 is still the speaker
+            seen.append((volume_step(p.volume, p.route, p.boost), [e.name for e in evs]))
+        self.assertEqual([s for s, _ in seen], [5, 6, 7, 8, 9, 10, 9, 4])
+        self.assertIn("volume", seen[4][1])                   # the boost steps are volume changes
+        self.assertNotIn("active_off", [n for _, ns in seen for n in ns])
+        self.assertEqual(volume_step(0x5AD5 / 0xFFFF, "handset"), 7)

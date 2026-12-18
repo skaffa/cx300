@@ -43,6 +43,23 @@ HEARTBEAT = bytes([0x17, 0x09, 0x04, 0x01, 0x02])
 # don't write them (possibly configuration or firmware update).
 FEATURE_SIZES = {0x03: 63, 0x04: 7, 0x0A: 46, 0x11: 4, 0x12: 4, 0x17: 4, 0x18: 33}
 
+# Report 0x0A (read-only, 46 bytes) is a list of blocks [length, type, data...]; on a CX300 R2:
+#   08 01 | 00 01 2e 00 00 00                      type 1: header, total length 0x2e = 46
+#   04 02 | 00 f0                                  type 2: 0x00f0 = 240 (likely the display width in px)
+#   17 03 | 04 00 00 00 ec 00 14 | 05 00 0b 00 ec 00 14 | 06 00 0a 00 ec 00 14
+#                                                  type 3: three 7-byte records (id, then values;
+#                                                  0x00ec = 236 and 0x14 = 20 repeat: a 236 x 20 area?)
+#   0b 04 | 04 00 20 | 05 00 08 | 06 00 29         type 4: three (id, value) pairs: 4 -> 32, 5 -> 8, 6 -> 41
+# The block structure is certain (the lengths add up to 46); what the values mean is a guess.
+# Report 0x12 = 02 30 ff 07: 2 text rows, 0x30 = 48, ?, and 7 = the number of layouts (1-7).
+#
+# Output report bit maps from the descriptor (all bits accounted for):
+#   0x13 byte 1: bits 0-2 three flags (usages FF99:0024/0026/0025), bits 3-6 layout, bit 7 unused.
+#        0x05 | layout << 3 selects a layout (and redraws), bit 1 clears the text.
+#   0x16 byte 1: bits 0-3 presence pattern.  byte 2: bit 1 message LED, bits 0, 2, 3 show a
+#        speaker icon for a moment (usages FF1A/FF1F/FF20), bits 4-5 microphone (01 = muted,
+#        11 = unmuted, 10 = not tried).
+
 
 def uptime_ms(report_03: bytes) -> int:
     """Milliseconds since the phone powered on, from feature report 0x03 (bytes 3-6).
@@ -185,10 +202,14 @@ class Event:
 VOLUME_STEPS = (0x0B70, 0x1027, 0x16D1, 0x203B, 0x2D86, 0x404E, 0x5AD5, 0x804E, 0xB53C, 0xFFFF)
 
 
-def volume_step(volume: float) -> int:
-    """Volume 0.0-1.0 (bytes 5-6) -> the phone's step 1-10, the nearest known value."""
+def volume_step(volume: float, route: str | None = None, boost: int = 0) -> int:
+    """Volume 0.0-1.0 (bytes 5-6) -> the phone's step 1-10, the nearest known value.
+    The speakerphone has its own scale (measured): it starts at D1 16, reaches FF FF at step 8,
+    and goes two steps louder with byte 4 = 0x51 / 0x52 (boost 1 / 2) while bytes 5-6 stay FF FF."""
     raw = round(volume * 0xFFFF)
-    return 1 + min(range(len(VOLUME_STEPS)), key=lambda i: abs(VOLUME_STEPS[i] - raw))
+    table = VOLUME_STEPS[2:] if route == "speaker" else VOLUME_STEPS
+    step = 1 + min(range(len(table)), key=lambda i: abs(table[i] - raw))
+    return min(10, step + boost) if route == "speaker" else step
 
 
 def _volume(r: bytes) -> float:
@@ -208,6 +229,7 @@ class ReportParser:
         self.muted = False
         self.host_mode = False
         self.volume = 0.0
+        self.boost = 0                     # speakerphone above FF FF: byte 4 = 0x51 / 0x52
         self.mic_open = False
         self._prev: bytes | None = None
         self._hold_at: float | None = None
@@ -281,8 +303,9 @@ class ReportParser:
             out.append(self._ev("mute_on" if muted else "mute_off", r))
 
         volume = _volume(r)
-        if volume != self.volume:
-            self.volume = volume
+        boost = r[4] & 0x03 if active and r[4] & 0xF0 == 0x50 else 0
+        if volume != self.volume or boost != self.boost:
+            self.volume, self.boost = volume, boost
             if not hook_moved:              # a device switch also swaps in its own volume
                 out.append(self._ev("volume", r))
 

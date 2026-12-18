@@ -492,6 +492,10 @@ class Daemon:
         if not src and not sink:
             log("  CX300 not found in the sound server")
             return
+        if self.audio.get("auto_load", True):
+            changed = audio.card_profile_off()
+            if changed:
+                log(f"  phone's sound card was switched on (a replug?): {changed}; the daemon uses its own sink")
         if self.audio.get("keep_system_default", True) and not getattr(self, "_teaching", False):
             # (not during the 2 s that teach_browsers makes the phone the default on purpose)
             for msg in audio.keep_off_default():
