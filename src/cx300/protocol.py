@@ -409,6 +409,19 @@ class ReportParser:
         return []
 
 
+# The screens the panel offers: name -> (layout, the fields its texts go to, in order).
+# "lines" is display(): two lines, each cut at the end with "…".
+# "corners": four real text fields, one per corner (layout 1; seen on the phone). A left text
+#   that is too long takes the room first; the right one on that row gets what's left.
+# "lines_right": a top line with a short text at the top right, and a bottom line (layout 7;
+#   its bottom field is 10, which shows the END of a text that is too long).
+SCREENS = {
+    "lines": (4, (5, 7)),
+    "corners": (1, (1, 3, 2, 4)),               # top left, top right, bottom left, bottom right
+    "lines_right": (7, (5, 9, 10)),             # top line, top right, bottom line
+}
+
+
 # Display layouts (report 0x13 bits 3-6) and where each text field (report 0x14) shows.
 # Measured on a CX300 R2; fields not listed for a layout are not shown. Field 8 never shows.
 LAYOUTS = {

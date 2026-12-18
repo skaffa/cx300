@@ -420,6 +420,22 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
 .prev { margin-top: 8px; display: grid; padding: 5px 10px; border-radius: var(--r-s); width: 256px; box-sizing: border-box;
   background: linear-gradient(180deg, #f2f5fb, #e2e7f0); color: #3b4a7a; font: 13px/1.4 "DejaVu Sans", "Noto Sans", sans-serif; }
 .prev div { white-space: pre; min-height: 1.4em; overflow: hidden; text-overflow: ellipsis; }
+.prev .r { display: flex; gap: 10px; white-space: normal; }
+/* like the phone: the left text takes the room it needs, the right one gets what's left */
+.prev .r span { flex: none; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.prev .r span + span { flex: 1 1 0; text-align: right; }
+/* a screen: which layout (segmented, like a currency switch), its texts, a preview */
+.scr-field { align-items: start; padding: 10px 0; }
+.scr-field > .lbl { padding-top: 6px; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--pill); background: var(--field); margin-bottom: 10px; }
+.seg button { height: 28px; padding: 0 12px; border: 0; color: var(--muted); font-weight: 400; }
+.seg button[aria-pressed=true] { background: var(--raised); color: var(--text); }
+.slots { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.slots .t, .slots .b { grid-column: 1 / -1; }
+.slots .t, .slots .tl, .slots .tr { grid-row: 1; }
+.slots .b, .slots .bl, .slots .br { grid-row: 2; }
+.slots .tl, .slots .bl { grid-column: 1; }
+.slots .tr, .slots .br { grid-column: 2; }
 
 /* ---- triggers ---- */
 .trig { border-radius: var(--r-l); background: var(--card); margin-bottom: 14px; }
@@ -642,12 +658,8 @@ button.x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stro
           <div class="group">
             <h3>Screen text</h3>
             <p class="hint">Click <code>{ }</code> to put in a live value, like <code>{time}</code>, <code>{device}</code> or <code>{call_time}</code>.</p>
-            <div class="field"><span class="lbl">Idle</span>
-              <div><div class="pair"><input type="text" id="idle1" aria-label="Idle, top line" placeholder="Top line"><input type="text" id="idle2" aria-label="Idle, bottom line" placeholder="Bottom line"></div>
-              <div class="prev" id="prev-idle" title="Preview"><div></div><div></div></div></div></div>
-            <div class="field"><span class="lbl">In use</span>
-              <div><div class="pair"><input type="text" id="act1" aria-label="In use, top line" placeholder="Top line"><input type="text" id="act2" aria-label="In use, bottom line" placeholder="Bottom line"></div>
-              <div class="prev" id="prev-act" title="Preview"><div></div><div></div></div></div></div>
+            <div class="field scr-field"><span class="lbl">Idle</span><div class="scr" id="scr-idle" data-state="idle"></div></div>
+            <div class="field scr-field"><span class="lbl">In use</span><div class="scr" id="scr-active" data-state="active"></div></div>
             <div class="field"><span></span><div class="row"><button class="primary" id="save-display">Save texts</button><span class="saved" id="display-saved"></span></div></div>
           </div>
           <div class="group">
@@ -1223,23 +1235,56 @@ function insertVar(name) {
 function closePop() { $("var-pop").hidden = true; popTarget = null; }
 document.addEventListener("mousedown", e => { if (!$("var-pop").hidden && !e.target.closest("#var-pop")) closePop(); });
 
-// ---- display previews ----
+// ---- the screen texts: a layout per state, its fields and a preview ----
+// Slots in the order the config stores them; t/b = a whole line, tl/tr/bl/br = a corner.
+const SCREENS = {
+  lines: {label: "Two lines", slots: [["Top line", "t"], ["Bottom line", "b"]]},
+  lines_right: {label: "Lines + top right", slots: [["Top line", "tl"], ["Top right", "tr"], ["Bottom line", "b"]]},
+  corners: {label: "Four corners", slots: [["Top left", "tl"], ["Top right", "tr"], ["Bottom left", "bl"], ["Bottom right", "br"]]},
+};
+const SCR = {idle: {layout: "lines", texts: ["", "", "", ""]}, active: {layout: "lines", texts: ["", "", "", ""]}};
+function drawScreen(state) {
+  const box = $(state === "idle" ? "scr-idle" : "scr-active"), s = SCR[state], spec = SCREENS[s.layout];
+  box.innerHTML = "";
+  const seg = document.createElement("div"); seg.className = "seg"; seg.setAttribute("role", "group");
+  seg.setAttribute("aria-label", (state === "idle" ? "Idle" : "In use") + " screen layout");
+  Object.entries(SCREENS).forEach(([name, sp]) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = sp.label;
+    b.setAttribute("aria-pressed", name === s.layout);
+    b.onclick = () => { s.layout = name; drawScreen(state); previews(); };
+    seg.appendChild(b);
+  });
+  const slots = document.createElement("div"); slots.className = "slots";
+  box.append(seg, slots);
+  spec.slots.forEach(([ph, area], i) => {
+    const inp = document.createElement("input"); inp.type = "text"; inp.placeholder = ph; inp.value = s.texts[i] || "";
+    inp.setAttribute("aria-label", `${state === "idle" ? "Idle" : "In use"}, ${ph.toLowerCase()}`);
+    inp.oninput = () => { s.texts[i] = inp.value; previews(); };
+    const cell = document.createElement("div"); cell.className = area; slots.appendChild(cell); cell.appendChild(inp);
+    withInsert(inp);
+  });
+  const prev = document.createElement("div"); prev.className = "prev"; prev.title = "Preview"; prev.id = "prev-" + state;
+  prev.innerHTML = '<div class="r"><span></span><span></span></div><div class="r"><span></span><span></span></div>';
+  box.appendChild(prev);
+}
 let prevTimer = null;
 function previews() {
   clearTimeout(prevTimer);
   prevTimer = setTimeout(() => {
     // while idle, show the in-use texts as they'd look with the handset lifted
-    const t = ["idle1", "idle2", "act1", "act2"].map((id, i) => i > 1 && !(S && S.active)
-      ? $(id).value.replace(/\{device\}/g, "Handset") : $(id).value);
+    const t = [...SCR.idle.texts.slice(0, 4), ...SCR.active.texts.slice(0, 4).map(x => S && S.active ? x : x.replace(/\{device\}/g, "Handset"))];
     api("/api/action", {action: "preview", texts: t}).then(r => {
       if (!r.ok) return;
-      const [a, b] = [$("prev-idle").children, $("prev-act").children];
-      a[0].textContent = r.texts[0]; a[1].textContent = r.texts[1]; b[0].textContent = r.texts[2]; b[1].textContent = r.texts[3];
+      ["idle", "active"].forEach((state, k) => {
+        const filled = r.texts.slice(k * 4, k * 4 + 4), rows = $("prev-" + state).children, cell = {};
+        SCREENS[SCR[state].layout].slots.forEach(([, area], i) => { cell[area] = filled[i] || ""; });
+        rows[0].children[0].textContent = cell.t ?? cell.tl ?? ""; rows[0].children[1].textContent = cell.tr ?? "";
+        rows[1].children[0].textContent = cell.b ?? cell.bl ?? ""; rows[1].children[1].textContent = cell.br ?? "";
+      });
     }).catch(() => {});
   }, 250);
 }
-["idle1", "idle2", "act1", "act2", "now1", "now2"].forEach(id => withInsert($(id)));
-["idle1", "idle2", "act1", "act2"].forEach(id => $(id).addEventListener("input", previews));
+["now1", "now2"].forEach(id => withInsert($(id)));
 setInterval(() => { if (!$("p-display").hidden) previews(); }, 5000);
 
 $("new-action").onclick = () => { newAction("New action"); setTimeout(() => $("act-name")?.select(), 0); };
@@ -1609,8 +1654,11 @@ function render(s) {
     loaded = true;
     buildKeys(s.events, s.config.keys);
     const d = s.config.display;
-    $("idle1").value = d.idle[0] || ""; $("idle2").value = d.idle[1] || "";
-    $("act1").value = d.active[0] || ""; $("act2").value = d.active[1] || "";
+    ["idle", "active"].forEach(state => {
+      SCR[state].layout = SCREENS[d[state + "_layout"]] ? d[state + "_layout"] : "lines";
+      SCR[state].texts = [...(d[state] || []), "", "", "", ""].slice(0, 4);
+      drawScreen(state);
+    });
     previews();
     $("a-control").checked = s.config.audio.control;
     $("a-hook").checked = s.config.audio.mute_sink_on_hook;
@@ -1724,8 +1772,8 @@ document.addEventListener("click", e => {
   const v = (MAP[ev] || "").trim();
   if (v) act({action: "test_command", command: v}).then(() => feed(`<time>${now()}</time><span>Test</span><small>${esc(niceCmd(v))}</small>`));
 });
-$("save-display").onclick = () => act({action: "save", config: {display: {
-  idle: [$("idle1").value, $("idle2").value], active: [$("act1").value, $("act2").value]}}})
+$("save-display").onclick = () => act({action: "save", config: {display: Object.fromEntries(["idle", "active"].flatMap(state => [
+  [state, SCR[state].texts.slice(0, SCREENS[SCR[state].layout].slots.length)], [state + "_layout", SCR[state].layout]]))}})
   .then(r => { if (r.ok) $("display-saved").textContent = "Saved " + now(); });
 $("show-now").onclick = () => act({action: "display", top: $("now1").value, bottom: $("now2").value});
 $("restore").onclick = () => act({action: "restore_display"});

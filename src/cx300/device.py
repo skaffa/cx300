@@ -320,6 +320,20 @@ class CX300:
         Field 6 shares the top row with field 5 and is cleared."""
         self.show({5: top, 6: "", 7: bottom}, layout=4)
 
+    def show_screen(self, name: str, texts) -> None:
+        """Show texts in one of the panel's screens (protocol.SCREENS): "lines" (top, bottom),
+        "corners" (top left, top right, bottom left, bottom right) or "lines_right" (top line,
+        top right, bottom line)."""
+        texts = [str(x) for x in texts]
+        if name not in P.SCREENS:
+            raise ValueError(f"Unknown screen {name!r}; choose from {sorted(P.SCREENS)}")
+        if name == "lines":
+            self.display(*(texts + ["", ""])[:2])
+            return
+        layout, fields = P.SCREENS[name]
+        texts = (texts + [""] * len(fields))[:len(fields)]
+        self.show(dict(zip(fields, texts)), layout=layout)
+
     def set_line(self, row: int, text: str) -> None:
         """Change one line (0 = top, 1 = bottom) without touching the other."""
         if self._layout != 4:

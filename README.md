@@ -323,7 +323,18 @@ phone.show({1: "TL", 2: "BL", 3: "TR", 4: "BR"}, layout=1)         # four corner
 | 7 | 5 top left, 9 top right, 10 bottom |
 
 Only write the fields of the layout you use: writing other fields can make the phone
-switch back to its own screen (seen with the four corners). Field 8 never shows.
+switch back to its own screen (seen with the four corners). Field 8 never shows. In the
+four corners, a left text that is too long takes the room first and the right one on that
+row is shortened.
+
+The panel (Display) and the config offer three of these per state, as `idle_layout` /
+`active_layout`, also from code with `phone.show_screen(name, texts)`:
+
+| Screen | Texts, in order | Layout |
+|---|---|---|
+| `lines` (default) | top, bottom | 4 (fields 5, 7) |
+| `lines_right` | top line, top right, bottom line | 7 (fields 5, 9, 10) |
+| `corners` | top left, top right, bottom left, bottom right | 1 (fields 1, 3, 2, 4) |
 
 ### The phone's own screens
 

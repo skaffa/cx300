@@ -576,3 +576,53 @@ class CardProfileTest(unittest.TestCase):
     def test_other_cards_are_left_alone(self):
         result, sets = self.run_with(self.MODULES, "off")
         self.assertFalse(any("pci-0000" in " ".join(c) for c in sets))
+
+
+class ScreenLayoutTest(unittest.TestCase):
+    """The panel's screens: two lines, four corners, lines with a text at the top right."""
+
+    def phone(self):
+        from cx300.device import CX300
+        ph = CX300(heartbeat=False)
+        ph.sent = []
+        ph.write = ph.sent.append
+        return ph
+
+    def fields(self, ph):
+        return [p[1] for p in ph.sent if p[0] == 0x14]
+
+    def test_corners_use_layout_1_fields_1_to_4(self):
+        ph = self.phone()
+        ph.show_screen("corners", ["TL", "TR", "BL", "BR"])
+        self.assertEqual(ph.sent[0], bytes([0x13, 0x05 | 1 << 3]))
+        self.assertEqual(self.fields(ph), [1, 3, 2, 4])           # only these: others bring back the phone's own screen
+        self.assertEqual(ph._fields, {1: "TL", 3: "TR", 2: "BL", 4: "BR"})
+
+    def test_lines_right_and_lines(self):
+        ph = self.phone()
+        ph.show_screen("lines_right", ["Ready", "12:34", "Discord"])
+        self.assertEqual(ph.sent[0], bytes([0x13, 0x05 | 7 << 3]))
+        self.assertEqual(self.fields(ph), [5, 9, 10])
+        ph.sent.clear()
+        ph.show_screen("lines", ["a", "b"])
+        self.assertEqual(self.fields(ph), [5, 6, 7])
+
+    def test_unknown_screen(self):
+        with self.assertRaises(ValueError):
+            self.phone().show_screen("diagonal", ["x"])
+
+    def test_daemon_saves_and_shows_a_layout(self):
+        from cx300.protocol import SCREENS
+        d = daemon.Daemon.__new__(daemon.Daemon)
+        d.disp = {"idle": ["Ready", ""]}
+        d.keys, d.audio, d._shown = {}, {}, None
+        d.save_config = lambda: True
+        d.show_state = lambda: None
+        d.apply_audio = lambda: None
+        with mock.patch.object(daemon, "log"):
+            daemon.Daemon.update_config(d, {"display": {"idle": ["a", "b", "c", "d", "e"], "idle_layout": "corners",
+                                                         "active_layout": "nonsense"}})
+        self.assertEqual(d.disp["idle"], ["a", "b", "c", "d"])
+        self.assertEqual(d.disp["idle_layout"], "corners")
+        self.assertNotIn("active_layout", d.disp)
+        self.assertIn("corners", SCREENS)

@@ -54,6 +54,8 @@ teach_browsers = true    # make Firefox play a page's "Internal Speaker" (Discor
 [display]
 idle = ["Ready", ""]      # text while no audio device is active (empty = leave as is)
 active = ["{device}", ""] # text while handset/speaker/headset is active; {device} = which one
+# idle_layout / active_layout: "lines" (top, bottom), "corners" (top left, top right, bottom
+# left, bottom right) or "lines_right" (top line, top right, bottom line)
 
 [lights]
 presence = "off"          # round LED, set again on every connect (see README for colours)
@@ -343,7 +345,10 @@ class Daemon:
         if "display" in new:
             for k in ("idle", "active"):
                 if k in new["display"]:
-                    self.disp[k] = [str(x) for x in new["display"][k]][:2]
+                    self.disp[k] = [str(x) for x in new["display"][k]][:4]
+                screen = new["display"].get(f"{k}_layout")
+                if screen in P.SCREENS:
+                    self.disp[f"{k}_layout"] = screen
         if "audio" in new:
             for k in ("control", "mute_sink_on_hook", "keep_system_default", "teach_browsers"):
                 if k in new["audio"]:
@@ -540,14 +545,19 @@ class Daemon:
     def show_state(self, only_if_changed: bool = False) -> None:
         if not only_if_changed:
             self.actions.custom_display = False
-        lines = self.disp.get("active" if self.phone.active else "idle")
+        state = "active" if self.phone.active else "idle"
+        lines = self.disp.get(state)
+        screen = self.disp.get(f"{state}_layout", "lines")
+        if screen not in P.SCREENS:
+            screen = "lines"
         if lines and any(lines) and self.phone.is_open:
             try:
-                lines = tuple((list(self.actions.fill(l) for l in lines) + ["", ""])[:2])
-                if only_if_changed and lines == self._shown:
+                n = len(P.SCREENS[screen][1])
+                lines = tuple((list(self.actions.fill(l) for l in lines) + [""] * n)[:n])
+                if only_if_changed and (screen, lines) == self._shown:
                     return
-                self.phone.display(*lines)
-                self._shown = lines
+                self.phone.show_screen(screen, lines)
+                self._shown = (screen, lines)
             except CX300Error:
                 pass
 
