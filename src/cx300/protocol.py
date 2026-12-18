@@ -209,6 +209,8 @@ KEYPAD = {0x01: "0", 0x02: "1", 0x03: "2", 0x04: "3", 0x05: "4", 0x06: "5",
           0x07: "6", 0x08: "7", 0x09: "8", 0x0A: "9", 0x0B: "star", 0x0C: "hash"}
 BIT_ACTIVE, BIT_HOLD, BIT_REDIAL, BIT_MUTE, BIT_DELETE = 0x01, 0x02, 0x04, 0x10, 0x20
 BIT_LONG = 0x08        # byte 1: keypad key held down (HID "Speed Dial"), set 1.5 s after the press
+BIT_FF1E = 0x40        # byte 1: vendor usage FF1E. Lync tracks it as an input, its meaning is
+                       # unknown and it was never seen set: reported as ff1e_on / ff1e_off
 BIT_MIC_OPEN = 0x01    # byte 3: the computer has the phone's microphone open (recording)
 DEVICES = {0x40: "handset", 0x50: "speaker", 0x60: "headset"}
 ROUTE_IDS = {bytes([0xD5, 0x5A]): "handset", bytes([0x3C, 0xB5]): "speaker",
@@ -220,6 +222,11 @@ HOLD_DEBOUNCE = 0.4
 
 # Round LED codes (only the low 4 bits matter; 0x10-0x1F repeat 0x00-0x0F).
 # Two-colour names are left/right. The firmware picks the pattern, not the host.
+# How Lync maps its availability to these values (read from Lync 2013): available 1 (green),
+# busy 3 (red), do not disturb 6 (red too on this phone), away / inactive / be right back 5
+# (orange), offline 7 (off).
+LYNC_PRESENCE = {"available": 0x01, "busy": 0x03, "do_not_disturb": 0x06, "away": 0x05, "offline": 0x07}
+
 PRESENCE = {
     "off": 0x00, "green": 0x01, "red": 0x03, "orange": 0x05,
     "orange_red": 0x04, "green_orange": 0x08, "red_green": 0x0C,
@@ -352,6 +359,9 @@ class ReportParser:
         prev, self._prev = self._prev, r
         active, route, muted = self._decode(r)
         out: list[Event] = []
+
+        if prev is not None and (r[1] ^ prev[1]) & BIT_FF1E:
+            out.append(self._ev("ff1e_on" if r[1] & BIT_FF1E else "ff1e_off", r))
 
         hook_moved = (route != self.route) or (active != self.active)
         if hook_moved:

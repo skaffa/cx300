@@ -581,7 +581,7 @@ run; `tools/lync_hid.py` repeats it) gives the meaning of several bits we had on
 | 0x13 byte 1 | bit 0 = 0x26, bit 1 = 0x25, bit 2 = FF10, bits 3-6 = FF11 | `DisplayControlReport(layout, FF10, clear, enable)`: 0x26 and 0x25 mirror the HID Alphanumeric Display usages *Display Enable* and *Clear Display*; Lync always sets FF10 |
 | 0x14 / 0x15 | 0x81-0x8A field, FF23 attribute, FF22 flag; FF24 last chunk, FF2C text | text per field; Lync names fields as a bit mask, 1 = field 1 … 0x200 = field 10 |
 | 0x16 | FF18 value, FF1A / FF1B / FF1F / FF20 on-off, FF1C value | `IconsReport(presence, FF1A, FF1B, FF1F, mic)`: FF18 is the ring light (`SetPresenceLED`), FF1B the message light, FF1C the microphone; Lync calls FF1A and FF1F icons |
-| 0x12 (feature) | 0x35, 0x36, fields 0x81-0x8A | rows and columns (as HID Alphanumeric Display *Rows* / *Columns*: 2 and 48) and which fields exist |
+| 0x12 (feature) | 0x35, 0x36, fields 0x81-0x8A | rows and columns (as HID Alphanumeric Display *Rows* / *Columns*: 2 and 48) and which fields exist (`ff 07`: 1-10) |
 | 0x17 (feature) | 0x64 (16 bit), 0x65 (2 bytes) | the heartbeat: language (LCID) and two status bytes |
 | 0x11 (feature) | FF01 (16 bit), FF02 (2 bytes) | read by Lync's display encoder (`GetVendorExtension`) |
 | 0x0A (feature) | 0x63 (46 bytes) | display description, read by `CHidLcdEncoderV2::GetDisplayAttributes` |
@@ -607,6 +607,30 @@ Lync's own display code never touches the generic feature reports 0x03, 0x04 and
 page 0x0A, one data blob each). The only other HID traffic in Lync is for desk phones with Lync
 Phone Edition connected by USB (`CDeskphoneHidManager`: passing the user's sign-in, the hook),
 which sends raw report buffers; that is likely what such blob reports are for. Not verified.
+
+Text is written exactly as cx300 does: report 0x14 with the field number (usage 0x81-0x8A
+minus 0x80), flag FF22 set and attribute 0, then report 0x15 in chunks of 8 UTF-16 characters,
+the last one flagged (FF24). Lync only writes to fields that report 0x12 lists (its bit mask
+`ff 07` = fields 1-10), and the only thing it does differently for field 10 is leaving its
+text out of Lync's own log: that is where the caller's number or name goes, which is also why
+field 10 shows the end of a long text.
+
+Lync's presence colours (`CBasicHandsetModel` maps its availability to the ring light):
+
+| Lync status | Code | Light value | Seen on this phone |
+|---|---|---|---|
+| Available | 3000 | 1 | green |
+| Inactive, Busy-idle, Be right back, Away | 4500 / 7500 / 12000 / 15000 | 5 | orange |
+| Busy | 6000 | 3 | red |
+| Do not disturb | 9000 | 6 | red (looks like busy) |
+| Offline, unknown | 18000, 0 | 7 | off |
+
+The inputs Lync reads (its table of 11, by their standard names): Hook Switch, Flash (our
+Hold), Speaker Phone, Phone Mute, Send, vendor FF1E, Redial, a button, Speed Dial (our long
+press), Voice Mail and vendor FF61 (our "host present" bit, byte 3). It takes FF62 (bytes 4-7:
+device, volume, mute) as one 4-byte block and only checks it for changes; FF60 (byte 3 bit 0,
+microphone open) it doesn't use. FF1E is byte 1 bit 6 and has never been seen set: cx300d logs
+`[ff1e_on]` / `[ff1e_off]` with the raw report if it ever changes.
 
 So during a call the phone expects the call layout. Seen here: with the four corners while the
 handset was up, the phone's own handset icon came about 8 s after lifting and stayed (writing

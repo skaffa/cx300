@@ -617,6 +617,11 @@ class Daemon:
 
     def handle(self, ev) -> None:
         key = ev.key
+        if ev.name in ("ff1e_on", "ff1e_off"):          # unknown input bit: log it to learn what it is
+            log(f"[{ev.name}]  unknown input bit FF1E (byte 1, 0x40) changed; raw={ev.raw.hex(' ')}")
+            if self.panel:
+                self.panel.broadcast("event", name=ev.name, command="")
+            return
         boot = getattr(self, "_boot_at", None)
         menu = self.menu.event(ev, time.time() - boot if boot else None, time.monotonic())
         if menu == "opening":

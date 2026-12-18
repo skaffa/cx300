@@ -394,3 +394,14 @@ class HeldKeyTests(unittest.TestCase):
         self.assertEqual(self.ran, ["two"])
         self.handle("key_2_up")
         self.assertEqual(self.ran, ["two"])
+
+
+class UnknownBitTests(unittest.TestCase):
+    def test_ff1e_is_reported(self):
+        from cx300.protocol import ReportParser
+        p = ReportParser(host_expected=True)
+        p.prime(bytes.fromhex("0100000201ffff00"))
+        names = [e.name for e in p.feed(bytes.fromhex("0140000201ffff00"))]
+        self.assertEqual(names, ["ff1e_on"])
+        names = [e.name for e in p.feed(bytes.fromhex("0100000201ffff00"))]
+        self.assertEqual(names, ["ff1e_off"])
