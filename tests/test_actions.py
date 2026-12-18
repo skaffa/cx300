@@ -238,64 +238,81 @@ class SoundTests(unittest.TestCase):
         self.assertFalse(snd.any)
 
 
-class CallTests(unittest.TestCase):
-    """Ring the phone while an app rings (Discord's tab title 'Incoming Call')."""
+class TriggerTests(unittest.TestCase):
+    """Words in a sound title, window title or notification run actions."""
 
-    def make(self, active=False, actions=None):
+    def make(self, rules=None, active=False, actions=("ring", "done")):
         import threading
-        from cx300 import calls as C
+        from cx300 import triggers as T
         ran, stopped = [], []
         d = types.SimpleNamespace(
-            cfg={"calls": {}, "actions": actions if actions is not None else {"ring": {"name": "Ring", "steps": []}}},
+            cfg={"triggers": T.clean_triggers(rules if rules is not None else dict(T.PRESETS)),
+                 "actions": {a: {"name": a, "steps": []} for a in actions}},
             phone=types.SimpleNamespace(active=active),
             actions=types.SimpleNamespace(run=lambda i, src: ran.append(i), custom_display=False),
             sounds=types.SimpleNamespace(stop_all=lambda only_ringing=False: stopped.append(only_ringing),
                                          resolve=lambda s: s, play=lambda *a, **k: ran.append("tone"),
                                          blink=lambda *a, **k: ran.append("blink")),
             on_variables_changed=lambda: None, show_state=lambda: None)
-        c = C.Calls.__new__(C.Calls)                 # without its background threads
-        c.d, c.log, c.lock, c.call, c._silenced = d, (lambda m: None), threading.Lock(), None, set()
-        return C, c, ran, stopped
+        t = T.Triggers.__new__(T.Triggers)           # without its background threads
+        t.d, t.log, t.lock, t.active, t._silenced = d, (lambda m: None), threading.Lock(), {}, {}
+        return T, t, ran, stopped
 
-    def test_title_starts_ringing_once_and_ends_when_gone(self):
-        C, c, ran, stopped = self.make()
-        self.assertEqual(c.match_title("Incoming Call"), "Incoming Call")
-        self.assertIsNone(c.match_title("(46) Discord | @Gerwen"))
-        c.seen("Firefox", "Incoming Call", "title")
-        c.seen("Firefox", "Incoming Call", "title")          # blinking: still the same call
+    def test_discord_preset_rings_once_and_stops(self):
+        T, t, ran, stopped = self.make()
+        self.assertEqual(t.find(["Incoming Call"], "Incoming Call"), "Incoming Call")
+        self.assertIsNone(t.find(["Incoming Call"], "(46) Discord | @Gerwen"))
+        t.seen("discord_call", "Firefox", "Incoming Call")
+        t.seen("discord_call", "Firefox", "Incoming Call")      # blinking: the same call
         self.assertEqual(ran, ["ring"])
-        self.assertTrue(c.incoming)
-        c.end("the app stopped ringing")
+        self.assertTrue(t.incoming_call)
+        self.assertEqual(t.call_app, "Firefox")
+        t.end("discord_call", "the words are gone")
         self.assertEqual(stopped, [True])
-        self.assertFalse(c.incoming)
+        self.assertFalse(t.incoming_call)
 
-    def test_no_ring_while_already_on_the_phone(self):
-        C, c, ran, _ = self.make(active=True)
-        c.seen("Firefox", "Incoming Call", "title")
+    def test_start_and_stop_actions_for_a_plain_trigger(self):
+        rules = {"build": {"name": "Build done", "source": "notification", "match": "build finished, tests passed",
+                           "start": "ring", "stop": "done", "seconds": 5}}
+        T, t, ran, stopped = self.make(rules)
+        t.notification("Terminal", "Build finished", "")
+        t.end("build", "time is up")
+        self.assertEqual(ran, ["ring", "done"])
+        self.assertEqual(stopped, [])                          # not a call: nothing to stop ringing
+        self.assertEqual(t.rules["build"]["match"], ["build finished", "tests passed"])
+
+    def test_call_not_while_on_the_phone_and_builtin_ring(self):
+        T, t, ran, _ = self.make(active=True)
+        t.seen("discord_call", "Firefox", "Incoming Call")
         self.assertEqual(ran, [])
-
-    def test_builtin_ring_without_action(self):
-        C, c, ran, _ = self.make(actions={})
-        c.d.cfg["calls"]["action"] = ""
-        c.seen("Firefox", "Incoming Call", "title")
+        T, t, ran, _ = self.make({"x": {"source": "window", "match": ["Calling"], "call": True}})
+        t.seen("x", "Zoom", "Calling")
         self.assertEqual(ran, ["tone", "blink"])
 
-    def test_pick_up_answers_in_the_app(self):
-        C, c, ran, _ = self.make()
+    def test_pick_up_answers_in_the_window(self):
+        T, t, ran, _ = self.make()
         pressed = []
-        c.seen("Firefox", "Incoming Call", "title")
-        with mock.patch.object(C.x11, "available", lambda: True), \
-                mock.patch.object(C.x11, "press_in", lambda t, *k: pressed.append((t, k)) or True), \
-                mock.patch.object(C.threading, "Thread", lambda target, args, daemon: types.SimpleNamespace(start=lambda: target(*args))):
-            c.answered()
+        t.seen("discord_call", "Firefox", "Incoming Call")
+        with mock.patch.object(T.x11, "available", lambda: True), \
+                mock.patch.object(T.x11, "press_in", lambda w, *k: pressed.append((w, k)) or True), \
+                mock.patch.object(T.threading, "Thread", lambda target, args, daemon: types.SimpleNamespace(start=lambda: target(*args))):
+            t.answered()
         self.assertEqual(pressed, [("Incoming Call", ("Control_L", "Return"))])
-        self.assertFalse(c.incoming)
+        self.assertFalse(t.incoming_call)
 
-    def test_notification_words(self):
-        C, c, ran, _ = self.make()
-        c.d.cfg["calls"]["notifications"] = ["is calling"]
-        c._notification("Signal", "Alice is calling", "")
-        self.assertEqual(ran, ["ring"])
-        C2, c2, ran2, _ = self.make()
-        c2._notification("Signal", "New message", "hi")
-        self.assertEqual(ran2, [])
+    def test_own_notifications_and_bad_rules(self):
+        from cx300 import triggers as T
+        rules = {"n": {"source": "notification", "match": ["test"], "start": "ring"}}
+        _, t, ran, _ = self.make(rules)
+        t.notification("CX300", "test", "")
+        self.assertEqual(ran, [])
+        with self.assertRaises(ValueError):
+            T.clean_triggers({"x": {"source": "telepathy"}})
+        with self.assertRaises(ValueError):
+            T.clean_triggers({"Bad Id": {}})
+
+    def test_config_round_trip(self):
+        from cx300 import triggers as T
+        cfg = {"triggers": T.clean_triggers(dict(T.PRESETS))}
+        self.assertEqual(tomllib.loads(daemon.dump_config(cfg))["triggers"], cfg["triggers"])
+

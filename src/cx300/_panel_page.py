@@ -389,6 +389,19 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
   background: linear-gradient(180deg, #f2f5fb, #e2e7f0); color: #3b4a7a; font: 13px/1.4 "DejaVu Sans", "Noto Sans", sans-serif; }
 .prev div { white-space: pre; min-height: 1.4em; }
 
+/* ---- triggers ---- */
+.trig-intro { margin: -4px 0 16px; max-width: 70ch; }
+.trig { border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel); margin-bottom: 12px; }
+.trig.off { opacity: .55; }
+.trig-h { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 14px; border-bottom: 1px solid var(--line); }
+button.x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.trig-h .trig-name { flex: 1; min-width: 0; height: 30px; font-weight: 600; background: transparent; border-color: transparent; padding: 0 6px; }
+.trig-h .trig-name:hover, .trig-h .trig-name:focus { border-color: var(--line-2); }
+.trig-b { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 10px 16px; align-items: center; padding: 14px; }
+.trig-b > label:not(.bsw) { color: var(--muted); }
+.trig-b .bsw { background: none; padding-left: 0; justify-self: start; }
+.trig-state.on { border-color: rgba(61,220,151,.35); color: var(--green); background: rgba(61,220,151,.07); }
+
 /* ---- lights ---- */
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 18px; }
 .swatch { height: auto; display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-align: left;
@@ -429,6 +442,7 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
   .pad { max-width: 300px; }
   .field, dl { grid-template-columns: 1fr; gap: 6px; }
   .act-layout, .act-layout.blocks { grid-template-columns: 1fr; gap: 8px; }
+  .trig-b { grid-template-columns: 1fr; gap: 6px; } .trig-b > span:empty { display: none; }
   .act-layout.blocks > * { grid-column: 1 !important; grid-row: auto !important; }
   .act-layout.blocks .palette { max-height: 260px; }
   .script { padding: 14px 12px 30px; }
@@ -480,7 +494,7 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
       <nav class="nav" role="tablist" id="main-tabs" aria-label="Sections">
         <button role="tab" id="t-keys" aria-controls="p-keys">Keys</button>
         <button role="tab" id="t-actions" aria-controls="p-actions">Actions</button>
-        <button role="tab" id="t-calls" aria-controls="p-calls">Calls</button>
+        <button role="tab" id="t-trig" aria-controls="p-trig">Triggers</button>
         <button role="tab" id="t-vars" aria-controls="p-vars">Variables</button>
         <button role="tab" id="t-display" aria-controls="p-display">Display</button>
         <button role="tab" id="t-lights" aria-controls="p-lights">Lights</button>
@@ -544,23 +558,11 @@ body.dragging-blk, body.dragging-blk * { cursor: grabbing !important; }
         </div>
       </section>
 
-      <section class="pane" role="tabpanel" id="p-calls" aria-labelledby="t-calls">
+      <section class="pane" role="tabpanel" id="p-trig" aria-labelledby="t-trig">
         <div class="wrap">
-          <div class="group">
-            <h3>Calls in other apps</h3>
-            <label class="tog"><span>Ring the phone while an app or website rings<small id="c-now">No call right now</small></span><input type="checkbox" class="sw" id="c-enabled"></label>
-            <div class="field"><label for="c-titles">Tab or window titles</label><input type="text" id="c-titles" placeholder="Incoming Call"></div>
-            <div class="field"><span></span><p class="hint">Discord in a browser tab titles itself “Incoming Call” while a call comes in. Add the words other sites use, separated by commas.</p></div>
-            <div class="field"><label for="c-notes">Notification words</label><input type="text" id="c-notes" placeholder="is calling, incoming call"></div>
-            <div class="field"><span></span><p class="hint">For apps that announce a call with a desktop notification.</p></div>
-            <div class="field"><label for="c-action">Then run</label><select id="c-action"></select></div>
-          </div>
-          <div class="group">
-            <h3>Picking up</h3>
-            <label class="tog"><span>Answer in the app when you pick up the phone<small id="c-answer-note">Presses the answer keys in the window that shows the call. Its tab has to be the front tab of that window.</small></span><input type="checkbox" class="sw" id="c-answer"></label>
-            <div class="field"><label for="c-keys">Answer keys</label><input type="text" class="cmd" id="c-keys" placeholder="Control_L+Return" spellcheck="false"></div>
-            <label class="tog"><span>Silence the app's own ring on the computer</span><input type="checkbox" class="sw" id="c-silence"></label>
-          </div>
+          <div class="toolbar"><span class="saved" id="trig-saved"></span><button id="new-trig">+ New trigger</button></div>
+          <p class="hint trig-intro">When words show up in a browser tab's sound, a window title or a desktop notification, run an action. A trigger marked as a call rings until you pick up.</p>
+          <div id="trig-list"></div>
         </div>
       </section>
 
@@ -901,6 +903,7 @@ function drawActionList() {
     li.appendChild(b); ul.appendChild(li);
   });
   if (loaded) drawEditor();                 // the key editor lists the actions
+  if (TRIG) drawTriggers();
 }
 const referenced = id => JSON.stringify(Object.values(ACTIONS).map(a => a.steps)).includes(`"action":"${id}"`);
 const countSteps = list => (list || []).reduce((n, st) => n + 1 + countSteps(st.then) + countSteps(st.else), 0);
@@ -998,33 +1001,86 @@ $("var-ok").onclick = () => {
 };
 $("to-vars").onclick = e => { e.preventDefault(); pickTab("t-vars"); };
 
-// ---- incoming calls ----
-let callsLoaded = false;
-function drawCalls(s) {
-  const c = s.calls; if (!c) return;
-  $("c-now").textContent = c.incoming ? `Ringing now: ${c.app}` : "No call right now";
-  if (!c.x11) $("c-answer-note").textContent = "Needs an X11 session (this one isn't), so answer in the app yourself.";
-  const sel = $("c-action");
-  if (document.activeElement !== sel) {
-    const ids = Object.keys(s.actions || {});
-    const sig = JSON.stringify([ids, c.action]);
-    if (sel.dataset.sig !== sig) {
-      sel.dataset.sig = sig;
-      sel.innerHTML = `<option value="">Built-in ring (tone + blinking light)</option>` +
-        ids.map(id => `<option value="${esc(id)}">${esc((s.actions[id] || {}).name || id)}</option>`).join("");
-      sel.value = ids.includes(c.action) ? c.action : "";
-    }
-  }
-  if (callsLoaded) return;
-  callsLoaded = true;
-  $("c-enabled").checked = c.enabled; $("c-answer").checked = c.answer_with_handset; $("c-silence").checked = c.silence_app_ring;
-  $("c-titles").value = (c.titles || []).join(", "); $("c-notes").value = (c.notifications || []).join(", ");
-  $("c-keys").value = c.answer_keys || "";
+// ---- triggers ----
+let TRIG = null, trigTimer = null, X11 = true;
+const SRC = {sound: "a tab's or program's sound title", window: "a window title", notification: "a desktop notification"};
+function saveTriggers() {
+  clearTimeout(trigTimer); $("trig-saved").textContent = "Saving…";
+  trigTimer = setTimeout(() => act({action: "save", config: {triggers: TRIG}})
+    .then(r => { $("trig-saved").textContent = r.ok ? "Saved " + now() : "Not saved"; }), 450);
 }
-const saveCalls = () => act({action: "save", config: {calls: {
-  enabled: $("c-enabled").checked, answer_with_handset: $("c-answer").checked, silence_app_ring: $("c-silence").checked,
-  titles: $("c-titles").value, notifications: $("c-notes").value, action: $("c-action").value, answer_keys: $("c-keys").value}}});
-["c-enabled", "c-answer", "c-silence", "c-titles", "c-notes", "c-action", "c-keys"].forEach(id => $(id).addEventListener("change", saveCalls));
+function drawTriggersStatus(s) {
+  X11 = s.x11 !== false;
+  if (TRIG === null) { TRIG = {}; Object.entries(s.triggers || {}).forEach(([id, t]) => {
+    const {active, app, ...cfg} = t; TRIG[id] = cfg; }); drawTriggers(); }
+  Object.entries(s.triggers || {}).forEach(([id, t]) => {
+    const tag = document.querySelector(`.trig[data-id="${id}"] .trig-state`);
+    if (tag) { tag.textContent = t.active ? `On now · ${t.app}` : "Waiting"; tag.classList.toggle("on", !!t.active); }
+  });
+}
+function actionOptions(cur) {
+  const ids = Object.keys(ACTIONS);
+  return `<option value="">Nothing</option>` + ids.map(id => `<option value="${esc(id)}"${id === cur ? " selected" : ""}>${esc(ACTIONS[id].name || id)}</option>`).join("");
+}
+function drawTriggers() {
+  const box = $("trig-list"); box.innerHTML = "";
+  const ids = Object.keys(TRIG || {});
+  if (!ids.length) box.innerHTML = '<div class="empty-state"><h3>No triggers</h3><p>Click “+ New trigger”. Example: when a tab\'s sound title contains “Incoming Call”, run the action Ring.</p></div>';
+  ids.forEach(id => {
+    const t = TRIG[id], card = document.createElement("div");
+    card.className = "trig" + (t.enabled ? "" : " off"); card.dataset.id = id;
+    card.innerHTML = `<div class="trig-h">
+        <input type="text" class="trig-name" aria-label="Trigger name">
+        <span class="tag trig-state">Waiting</span>
+        <button class="quiet" data-a="test" title="Start it now, as if the words showed up">Test</button>
+        <button class="quiet x" data-a="del" title="Delete trigger">${svg16("del")}</button>
+        <input type="checkbox" class="sw" data-k="enabled" aria-label="On" title="On or off"></div>
+      <div class="trig-b">
+        <label>When the words show up in</label><select data-k="source">${Object.entries(SRC).map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select>
+        <label>Words</label><input type="text" data-k="match" placeholder="Incoming Call" title="Separate several with commas">
+        <label>Then run</label><select data-k="start">${actionOptions(t.start)}</select>
+        <label>When they're gone, run</label><select data-k="stop">${actionOptions(t.stop)}</select>
+        <span></span><label class="bsw"><input type="checkbox" class="sw" data-k="call"><span>It's a call: ring until the phone is picked up</span></label>
+        <label class="if-call if-title">Answer keys</label><input type="text" class="cmd if-call if-title" data-k="answer_keys" placeholder="Control_L+Return" spellcheck="false"
+          title="Pressed in the window that shows the words when you pick up (X11)">
+        <span class="if-sound"></span><label class="bsw if-sound"><input type="checkbox" class="sw" data-k="silence"><span>Mute that sound on the computer meanwhile</span></label>
+        <label class="if-note">Stays on for</label><span class="if-note row"><input type="number" min="1" max="3600" data-k="seconds" style="width:90px"> seconds</span>
+      </div>`;
+    const name = card.querySelector(".trig-name"); name.value = t.name || id;
+    name.oninput = () => { t.name = name.value; saveTriggers(); };
+    card.querySelectorAll("[data-k]").forEach(el => {
+      const k = el.dataset.k, v = t[k];
+      if (el.type === "checkbox") el.checked = !!v;
+      else el.value = Array.isArray(v) ? v.join(", ") : (v ?? "");
+      el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" ? "change" : "input", () => {
+        t[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? (+el.value || 30)
+          : k === "match" ? el.value.split(",").map(x => x.trim()).filter(Boolean) : el.value;
+        shape(); saveTriggers();
+      });
+    });
+    const shape = () => {
+      card.classList.toggle("off", !t.enabled);
+      card.querySelectorAll(".if-call").forEach(e => e.hidden = !t.call);
+      card.querySelectorAll(".if-title").forEach(e => e.hidden = !t.call || t.source === "notification");
+      card.querySelectorAll(".if-sound").forEach(e => e.hidden = t.source !== "sound");
+      card.querySelectorAll(".if-note").forEach(e => e.hidden = t.source !== "notification");
+    };
+    shape();
+    card.querySelector('[data-a="test"]').onclick = () => act({action: "test_trigger", id});
+    card.querySelector('[data-a="del"]').onclick = () => {
+      if (!confirm(`Delete the trigger “${t.name || id}”?`)) return;
+      delete TRIG[id]; drawTriggers(); saveTriggers();
+    };
+    box.appendChild(card);
+  });
+}
+$("new-trig").onclick = () => {
+  let id = "trigger", n = 2; while (TRIG[id]) id = "trigger_" + n++;
+  TRIG[id] = {name: "New trigger", enabled: true, source: "sound", match: [], start: "", stop: "", call: false,
+              answer_keys: "", silence: false, seconds: 30};
+  drawTriggers(); saveTriggers();
+  setTimeout(() => document.querySelector(`.trig[data-id="${id}"] .trig-name`)?.select(), 0);
+};
 
 // ---- {name} picker for text fields ----
 let popTarget = null;
@@ -1443,7 +1499,7 @@ function render(s) {
   const since = i.powered_on_at ? new Date(i.powered_on_at * 1000).toLocaleString() : "?";
   $("info").innerHTML = `<dt>Model</dt><dd>${esc(i.product || "?")}</dd><dt>Serial</dt><dd>${esc(i.serial || "?")}</dd>
     <dt>Firmware</dt><dd>${esc(i.firmware || "?")}</dd><dt>On since</dt><dd>${since}</dd>`;
-  drawCalls(s);
+  drawTriggersStatus(s);
   if (loaded) {
     VARVAL = {...(s.variables || {}).values};
     Object.entries(s.command_variables || {}).forEach(([n, v]) => CMDVAL[n] = v.value);

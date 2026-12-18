@@ -150,27 +150,38 @@ the ring tone until picked up, always audible.
 Steps run one after another in the background, so a `wait` never holds up the keys. An
 action that runs itself (directly or through others) is stopped and logged.
 
-## Incoming calls from apps
+## Triggers: react to other apps (incoming calls)
 
-The daemon can ring the phone while an app or website rings (panel: **Calls** tab, config
-`[calls]`). Two ways to notice a call:
+A trigger runs an action when words show up somewhere on the computer (panel: **Triggers**
+tab, config `[triggers.<id>]`). It watches one source:
 
-- **Titles.** Firefox names each sound after its tab, and Discord sets its tab title to
-  "Incoming Call" while a call comes in: blinking about once a second, for voice and video
-  calls, never for calls you make or for messages (measured with test calls). Any program's
-  sound title works the same way, so other sites that do this can be added.
-- **Notifications.** Words in a desktop notification (summary or body), for apps that announce
-  a call that way. (Discord in a browser can only notify when the site may show
-  notifications.)
+- **sound**: the title of a program's sound. Firefox names each sound after its tab, so this
+  sees browser tabs that make sound.
+- **window**: a window title, also for programs without sound (X11).
+- **notification**: the summary or body of a desktop notification.
 
-When a call comes in the daemon runs the chosen action (default: the "ring" action, or a
-built-in ring tone and blinking light). Ringing stops when the title has been gone for 3 s
-(the call was picked up in the app or the caller hung up), when the phone is picked up, or 45 s
-after a matching notification. With `answer_with_handset` (X11 only) lifting the handset also
-answers in the app: the daemon focuses the window whose title shows "Incoming Call", presses
-`answer_keys` (Discord: Ctrl+Enter) and gives focus back. The tab has to be the front tab of
-its window. `silence_app_ring` mutes the app's own ring on the computer while the phone rings.
-`{incoming_call}` and `{call_app}` show the state.
+It starts when the words appear and stops when they have been gone for 3 s (a notification:
+after `seconds`). `start` and `stop` name the actions to run. A trigger with `call = true`
+rings until the phone is picked up: picking up stops it, stops sounds that ring "until picked
+up", and presses `answer_keys` in the window that shows the words (X11: the daemon focuses that
+window, presses the keys and gives focus back; the tab has to be the front tab of its window).
+`silence` mutes the matching sound on the computer meanwhile. `{incoming_call}`, `{call_app}`
+and `{active_triggers}` show the state; the panel's Test button starts a trigger by hand.
+
+The one trigger that comes with it, measured with test calls: Discord sets its tab title to
+"Incoming Call" (blinking about once a second) while a voice or video call comes in, never for
+calls you make or for messages. There is no signal for "you are calling someone"; being in a
+call shows as the phone's microphone in use (`{mic}`).
+
+```toml
+[triggers.discord_call]
+name = "Discord call"
+source = "sound"
+match = ["Incoming Call"]
+start = "ring"
+call = true
+answer_keys = "Control_L+Return"
+```
 
 ## Events
 

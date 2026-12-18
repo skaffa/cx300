@@ -93,7 +93,10 @@ class Panel:
             "events": P.ALL_EVENTS,
             "actions": d.cfg.get("actions", {}),
             "variables": {"defaults": d.cfg.get("variables", {}), "values": dict(d.actions.values)},
-            "calls": {**d.calls.cfg, "incoming": d.calls.incoming, "app": d.calls.app, "x11": __import__("cx300.x11").x11.available()},
+            "triggers": {tid: {**t, "active": tid in d.triggers.active,
+                               "app": d.triggers.active.get(tid, {}).get("app", "")}
+                         for tid, t in d.cfg.get("triggers", {}).items()},
+            "x11": __import__("cx300.x11").x11.available(),
             "steps": A.STEPS,
             "builtins": d.values.listing(),
             "command_variables": {n: {**spec, "value": d.values.command(n)}
@@ -167,6 +170,8 @@ class Panel:
             elif kind == "run_action":
                 if not d.actions.run(str(a.get("id", "")), "run from the panel"):
                     return {"ok": False, "error": f"no action called {a.get('id')!r} (save it first)"}
+            elif kind == "test_trigger":
+                d.triggers.fire(str(a.get("id", "")))
             elif kind == "run_steps":           # try an action before saving it
                 d.actions.run_steps(A.clean_steps(a.get("steps", [])), str(a.get("name") or "test"))
             elif kind == "refresh_variable":

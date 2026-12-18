@@ -23,7 +23,7 @@ from . import audio
 from . import actions as A
 from . import variables as V
 from .sounds import Sounds
-from .calls import Calls
+from . import triggers as T
 from .device import CX300, CX300Error, DeviceNotFound
 
 DEFAULT_CONFIG = """\
@@ -48,15 +48,6 @@ route_streams = ["Discord"]  # sound of programs/tabs with these names plays on 
 teach_browsers = true    # make Firefox play a page's "Internal Speaker" (Discord) on the phone:
                          # briefly makes the phone the default when the daemon starts or a
                          # sound device comes or goes (see README)
-
-[calls]
-enabled = true            # ring the phone while an app or website rings (see README)
-titles = ["Incoming Call"]  # a tab's or program's sound titled like this = a call (Discord)
-notifications = []        # words in a desktop notification that mean a call, e.g. ["is calling"]
-action = "ring"           # the action to run when a call comes in
-answer_with_handset = true  # lifting the handset answers in the app (keys below, X11 only)
-answer_keys = "Control_L+Return"
-silence_app_ring = false  # mute the app's own ring on the computer while the phone rings
 
 [display]
 idle = ["Ready", ""]      # text while no audio device is active (empty = leave as is)
@@ -87,6 +78,17 @@ headset = "pactl set-sink-volume @DEFAULT_SINK@ -5%"
 
 # [variables]             # values that actions can switch, count and show on the display
 # busy = false
+
+# Triggers: when words show up in a sound's title (browser tabs), a window title or a
+# desktop notification, run an action (easiest to make in the control panel: Triggers tab).
+[triggers.discord_call]
+name = "Discord call"
+source = "sound"          # sound | window | notification
+match = ["Incoming Call"] # Discord titles its tab like this while a call comes in
+start = "ring"            # action to run when it starts ("" = none; a call then rings anyway)
+stop = ""                 # action to run when it stops
+call = true               # rings until picked up; picking up stops it
+answer_keys = "Control_L+Return"  # pressed in the window showing the words when picked up (X11)
 
 # [actions.busy]          # easiest to make in the control panel: Actions tab
 # name = "Busy"
@@ -170,15 +172,16 @@ def dump_config(cfg: dict) -> str:
     """Write the config back as TOML (used by the control panel)."""
     out = ["# cx300d settings, last saved by the control panel.",
            "# Commands run as if you typed them in a terminal; shell syntax runs via `sh -c`.", ""]
-    order = ["device", "audio", "calls", "display", "lights", "panel", "keys", "variables", "command_variables", "actions"]
+    order = ["device", "audio", "display", "lights", "panel", "keys", "variables", "command_variables",
+             "actions", "triggers"]
     for section in order + [k for k in cfg if k not in order]:
         values = cfg.get(section)
         if not isinstance(values, dict):
             continue
-        if section == "actions":                     # a table per action: [actions.busy]
+        if section in ("actions", "triggers"):       # a table each: [actions.busy]
             for aid, a in values.items():
                 if isinstance(a, dict):
-                    out.append(f"[actions.{_toml_key(aid)}]")
+                    out.append(f"[{section}.{_toml_key(aid)}]")
                     out += [f"{_toml_key(k)} = {_toml_value(v, top=True)}" for k, v in a.items()]
                     out.append("")
             continue
@@ -221,11 +224,19 @@ class Daemon:
         except ValueError as e:
             log(f"Config: actions/variables ignored: {e}")
             cfg["actions"], cfg["variables"], cfg["command_variables"] = {}, {}, {}
+        if "triggers" not in cfg:                    # first run: the measured Discord example
+            cfg["triggers"] = {k: dict(v) for k, v in T.PRESETS.items()}
+        try:
+            cfg["triggers"] = T.clean_triggers(cfg["triggers"])
+        except ValueError as e:
+            log(f"Config: triggers ignored: {e}")
+            cfg["triggers"] = {}
+        cfg.pop("calls", None)                       # replaced by triggers
         self.calls = {"start": None, "last": "", "today": 0, "day": time.strftime("%Y-%m-%d")}
         self._shown: tuple | None = None
         self.values = V.Values(self, log)
         self.sounds = Sounds(self, log)
-        self.calls = Calls(self, log)
+        self.triggers = T.Triggers(self, log)
         self.actions = A.Actions(self, log)
         threading.Thread(target=self._display_ticker, daemon=True).start()
         path = d.get("path", "auto")
@@ -283,19 +294,8 @@ class Daemon:
         if "variables" in new:
             self.cfg["variables"] = A.clean_variables(new["variables"])
             self.actions.sync_defaults()
-        if "calls" in new:
-            from .calls import DEFAULTS as CALL_DEFAULTS
-            calls = self.cfg.setdefault("calls", {})
-            for k, v in new["calls"].items():
-                if k not in CALL_DEFAULTS:
-                    continue
-                d = CALL_DEFAULTS[k]
-                if isinstance(d, bool):
-                    calls[k] = bool(v)
-                elif isinstance(d, list):
-                    calls[k] = [str(x).strip() for x in (v if isinstance(v, list) else str(v).split(",")) if str(x).strip()]
-                else:
-                    calls[k] = str(v).strip()
+        if "triggers" in new:
+            self.cfg["triggers"] = T.clean_triggers(new["triggers"])
         if "command_variables" in new:
             self.cfg["command_variables"] = A.clean_command_variables(new["command_variables"],
                                                                       self.cfg.get("variables", {}))
@@ -554,7 +554,7 @@ class Daemon:
         if ev.name in ("active_on", "active_off"):
             self._count_call(ev.name)
         if ev.name == "active_on":
-            self.calls.answered()
+            self.triggers.answered()
             self.sounds.answered()
         if ev.name in ("active_on", "active_off", "mute_on", "mute_off"):
             self.apply_audio()
