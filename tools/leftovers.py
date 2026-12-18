@@ -14,7 +14,7 @@ Output report 0x13 bit 1: probably "clear display".
   D. Report 0x13 bit 1.
 
 Run with the daemon stopped:  uv run --with . python tools/leftovers.py
-Prompts are in Dutch. Results go to leftovers.txt.
+Prompts are in Dutch. Results go to notes/leftovers.txt.
 """
 import os
 import select
@@ -148,8 +148,9 @@ def main() -> None:
                 phone.clear()
             except Exception:
                 pass
-    Path("leftovers.txt").write_text("\n".join(LOG) + "\n")
-    print("\nOpgeslagen in leftovers.txt")
+    Path("notes").mkdir(exist_ok=True)
+    Path("notes/leftovers.txt").write_text("\n".join(LOG) + "\n")
+    print("\nOpgeslagen in notes/leftovers.txt")
 
 
 if __name__ == "__main__":

@@ -5,3 +5,6 @@ dist/
 build/
 .venv/
 uv.lock
+
+# results of the measurement tools (tools/*.py write them here)
+notes/

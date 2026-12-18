@@ -1,9 +1,10 @@
 """Confirm the findings from display_explore.py, using the library's own methods.
 
 Run with the daemon stopped:  uv run --with . python tools/confirm_findings.py
-Prompts are in Dutch. Results go to confirm_findings.txt.
+Prompts are in Dutch. Results go to notes/confirm_findings.txt.
 """
 import time
+from pathlib import Path
 
 from cx300 import CX300
 
@@ -112,8 +113,9 @@ def main() -> None:
                 phone.clear()
             except Exception:
                 pass
-    open("confirm_findings.txt", "w").write("\n".join(LOG) + "\n")
-    print("\nOpgeslagen in confirm_findings.txt")
+    Path("notes").mkdir(exist_ok=True)
+    open("notes/confirm_findings.txt", "w").write("\n".join(LOG) + "\n")
+    print("\nOpgeslagen in notes/confirm_findings.txt")
 
 
 def _lines(phone: CX300, top: str, bottom: str) -> list[bytes]:

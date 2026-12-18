@@ -2,7 +2,7 @@
 (key_X_long, volume, mic_open/mic_closed) through the library itself.
 
 Run with the daemon stopped:  uv run --with . python tools/leftovers2.py
-Prompts are in Dutch. Results go to leftovers2.txt.
+Prompts are in Dutch. Results go to notes/leftovers2.txt.
 """
 import subprocess
 import time
@@ -142,8 +142,9 @@ def main() -> None:
                 phone.clear()
             except Exception:
                 pass
-    Path("leftovers2.txt").write_text("\n".join(LOG) + "\n")
-    print("\nOpgeslagen in leftovers2.txt")
+    Path("notes").mkdir(exist_ok=True)
+    Path("notes/leftovers2.txt").write_text("\n".join(LOG) + "\n")
+    print("\nOpgeslagen in notes/leftovers2.txt")
 
 
 if __name__ == "__main__":

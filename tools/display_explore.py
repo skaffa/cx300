@@ -8,9 +8,10 @@ The descriptor shows more than we use today:
   reports 0x03 0x04 0x0A 0x11 0x12 0x17 0x18  readable feature reports
 
 Run with the daemon stopped:  uv run --with . python tools/display_explore.py
-Prompts are in Dutch. Results go to display_explore.txt.
+Prompts are in Dutch. Results go to notes/display_explore.txt.
 """
 import fcntl
+from pathlib import Path
 import time
 
 from cx300 import CX300
@@ -128,8 +129,9 @@ def main() -> None:
                 reset(phone)
             except Exception:
                 pass
-    open("display_explore.txt", "w").write("\n".join(LOG) + "\n")
-    print("\nOpgeslagen in display_explore.txt")
+    Path("notes").mkdir(exist_ok=True)
+    open("notes/display_explore.txt", "w").write("\n".join(LOG) + "\n")
+    print("\nOpgeslagen in notes/display_explore.txt")
 
 
 if __name__ == "__main__":

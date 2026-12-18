@@ -11,9 +11,10 @@
   E. The 3 unknown bits of report 0x16 while a call is active.
 
 Run with the daemon stopped:  uv run --with . python tools/display_explore3.py
-Prompts are in Dutch. Results go to display_explore3.txt.
+Prompts are in Dutch. Results go to notes/display_explore3.txt.
 """
 import threading
+from pathlib import Path
 import time
 
 from cx300 import CX300
@@ -168,8 +169,9 @@ def main() -> None:
             except Exception:
                 pass
             hb.stop()
-    open("display_explore3.txt", "w").write("\n".join(LOG) + "\n")
-    print("\nOpgeslagen in display_explore3.txt")
+    Path("notes").mkdir(exist_ok=True)
+    open("notes/display_explore3.txt", "w").write("\n".join(LOG) + "\n")
+    print("\nOpgeslagen in notes/display_explore3.txt")
 
 
 if __name__ == "__main__":

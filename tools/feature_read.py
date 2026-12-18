@@ -11,7 +11,7 @@ normal heartbeat (report 0x17) with different languages, like lang_scan.py did.
      languages is checked automatically, without you having to look.
 
 Run with the daemon stopped:  uv run --with . python tools/feature_read.py
-Results go to feature_read.txt.
+Results go to notes/feature_read.txt.
 """
 import time
 from pathlib import Path
@@ -116,8 +116,9 @@ def main() -> None:
             log("  De telefoon geeft gewoon terug wat we schrijven: automatisch testen kan niet.")
         phone.set_feature(P.HEARTBEAT)
 
-    Path("feature_read.txt").write_text("\n".join(LOG) + "\n")
-    print("\nOpgeslagen in feature_read.txt")
+    Path("notes").mkdir(exist_ok=True)
+    Path("notes/feature_read.txt").write_text("\n".join(LOG) + "\n")
+    print("\nOpgeslagen in notes/feature_read.txt")
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ anything extra has to come through the text itself:
      speaker, headset) must be stored somewhere.
 
 Page timing like charset_film.py: "KLAAR?", countdown, 2 s blank, then a page every
-PAGE_SECONDS, then "EINDE". The page list is saved to display_extras.json.
+PAGE_SECONDS, then "EINDE". The page list is saved to notes/display_extras.json.
 
   uv run --with . python tools/display_extras.py            pages 1 to the end
   uv run --with . python tools/display_extras.py --from 60  continue (2-minute recordings)
@@ -62,7 +62,8 @@ def write(phone: CX300, top: str, bottom: str) -> None:
 def main() -> None:
     first = int(sys.argv[sys.argv.index("--from") + 1]) if "--from" in sys.argv else 1
     pages = build()
-    Path("display_extras.json").write_text(json.dumps(
+    Path("notes").mkdir(exist_ok=True)
+    Path("notes/display_extras.json").write_text(json.dumps(
         [{"page": n, "top": [f"U+{ord(c):04X}" for c in t], "description": d}
          for n, (t, b, d) in enumerate(pages, 1)], indent=0))
     todo = list(enumerate(pages, 1))[first - 1:]

@@ -2,9 +2,10 @@
 
 Run with the daemon stopped:  uv run --with . python tools/led_scan.py
 Optional range:               ... led_scan.py 0x08 0x0F
-Results go to led_scan.txt.
+Results go to notes/led_scan.txt.
 """
 import sys
+from pathlib import Path
 from cx300 import CX300
 from cx300.protocol import PRESENCE
 
@@ -38,8 +39,9 @@ def main() -> None:
             v += 1
         phone.write(bytes([0x16, 0x00, 0x00]))
     lines = [f"0x{k:02X} ({NAMES.get(k, '?')}): {results[k]}" for k in sorted(results)]
-    open("led_scan.txt", "w").write("\n".join(lines) + "\n")
-    print("\nOpgeslagen in led_scan.txt")
+    Path("notes").mkdir(exist_ok=True)
+    open("notes/led_scan.txt", "w").write("\n".join(lines) + "\n")
+    print("\nOpgeslagen in notes/led_scan.txt")
 
 
 if __name__ == "__main__":

@@ -5,9 +5,10 @@ Lync 2010 language packs. This tries the Windows language id (LCID) of each cand
 press volume and say whether the volume screen is still English.
 
 Run with the daemon stopped:  uv run --with . python tools/lang_scan.py
-Prompts are in Dutch. Results go to lang_scan.txt.
+Prompts are in Dutch. Results go to notes/lang_scan.txt.
 """
 import threading
+from pathlib import Path
 import time
 
 from cx300 import CX300
@@ -74,8 +75,9 @@ def main() -> None:
         finally:
             hb.set(P.HEARTBEAT)
             hb.stop()
-    open("lang_scan.txt", "w").write("\n".join(out) + "\n")
-    print("\nOpgeslagen in lang_scan.txt")
+    Path("notes").mkdir(exist_ok=True)
+    open("notes/lang_scan.txt", "w").write("\n".join(out) + "\n")
+    print("\nOpgeslagen in notes/lang_scan.txt")
 
 
 if __name__ == "__main__":

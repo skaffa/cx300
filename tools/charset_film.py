@@ -4,7 +4,7 @@ for filming. The video is then checked frame by frame for boxes (missing charact
 Timing: "KLAAR?" while you start filming, then 2 s blank (sync), then one page every
 PAGE_SECONDS, then "EINDE". Each page: top line = page number + 10 characters,
 bottom line = 12 characters, all separated by spaces. The page list is saved to
-charset_film.json, so a frame can be matched to its characters.
+notes/charset_film.json, so a frame can be matched to its characters.
 
 Run with the daemon stopped:  uv run --with . python tools/charset_film.py
 Only part of it (e.g. when the recording app stops after 2 minutes):  ... charset_film.py --from 76
@@ -53,7 +53,8 @@ def write(phone: CX300, top: str, bottom: str) -> None:
 def main() -> None:
     first = int(sys.argv[sys.argv.index("--from") + 1]) if "--from" in sys.argv else 1
     pg = pages()
-    Path("charset_film.json").write_text(json.dumps(
+    Path("notes").mkdir(exist_ok=True)
+    Path("notes/charset_film.json").write_text(json.dumps(
         {"page_seconds": PAGE_SECONDS, "top": TOP, "bottom": BOTTOM,
          "pages": [[f"U+{cp:04X}" for cp in p] for p in pg]}, indent=0))
     todo = list(enumerate(pg, 1))[first - 1:]
@@ -80,7 +81,7 @@ def main() -> None:
             time.sleep(max(0.0, start + k * PAGE_SECONDS - time.monotonic()))
         phone.display("EINDE", "")
         time.sleep(2)
-    print("\nKlaar. Stop het filmen en stuur de video (en charset_film.json).")
+    print("\nKlaar. Stop het filmen en stuur de video (en notes/charset_film.json).")
 
 
 if __name__ == "__main__":

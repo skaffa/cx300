@@ -9,9 +9,10 @@
   E. The unknown bits of report 0x16 with the round LED OFF (explore3 had it green).
 
 Run with the daemon stopped:  uv run --with . python tools/display_explore4.py
-Prompts are in Dutch. Results go to display_explore4.txt.
+Prompts are in Dutch. Results go to notes/display_explore4.txt.
 """
 import math
+from pathlib import Path
 import struct
 import subprocess
 import tempfile
@@ -234,8 +235,9 @@ def main() -> None:
             except Exception:
                 pass
             hb.stop()
-    open("display_explore4.txt", "w").write("\n".join(LOG) + "\n")
-    print("\nOpgeslagen in display_explore4.txt")
+    Path("notes").mkdir(exist_ok=True)
+    open("notes/display_explore4.txt", "w").write("\n".join(LOG) + "\n")
+    print("\nOpgeslagen in notes/display_explore4.txt")
 
 
 if __name__ == "__main__":

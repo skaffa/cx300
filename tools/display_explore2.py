@@ -6,9 +6,10 @@ The phone's feature report 0x12 says 2 rows and that all 10 fields exist
 whether other flag combinations show the other fields.
 
 Run with the daemon stopped:  uv run --with . python tools/display_explore2.py
-Prompts are in Dutch. Results go to display_explore2.txt.
+Prompts are in Dutch. Results go to notes/display_explore2.txt.
 """
 import time
+from pathlib import Path
 
 from cx300 import CX300
 from cx300 import protocol as P
@@ -85,8 +86,9 @@ def main() -> None:
                 phone.clear()
             except Exception:
                 pass
-    open("display_explore2.txt", "w").write("\n".join(LOG) + "\n")
-    print("\nOpgeslagen in display_explore2.txt")
+    Path("notes").mkdir(exist_ok=True)
+    open("notes/display_explore2.txt", "w").write("\n".join(LOG) + "\n")
+    print("\nOpgeslagen in notes/display_explore2.txt")
 
 
 if __name__ == "__main__":

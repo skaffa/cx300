@@ -8,7 +8,7 @@ Also tries characters outside the BMP (emoji, as UTF-16 surrogate pairs) and the
 Use Area, where the phone's own icons might live.
 
 Run with the daemon stopped:  uv run --with . python tools/charset_probe.py
-Prompts are in Dutch. Results go to charset_probe.txt.
+Prompts are in Dutch. Results go to notes/charset_probe.txt.
 """
 import time
 from pathlib import Path
@@ -121,8 +121,9 @@ def main() -> None:
                 phone.clear()
             except Exception:
                 pass
-    Path("charset_probe.txt").write_text("\n".join(log) + "\n")
-    print("\nOpgeslagen in charset_probe.txt")
+    Path("notes").mkdir(exist_ok=True)
+    Path("notes/charset_probe.txt").write_text("\n".join(log) + "\n")
+    print("\nOpgeslagen in notes/charset_probe.txt")
 
 
 if __name__ == "__main__":

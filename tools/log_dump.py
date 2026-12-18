@@ -10,7 +10,7 @@ in part B, set_call (speakerphone on/off) like the library does.
   uv run --with . python tools/log_dump.py            A and B (about 1.5 minutes)
   uv run --with . python tools/log_dump.py --only-read  only 30 pages (use right after
                                                         re-plugging the phone)
-Run with the daemon stopped. Results go to log_dump.txt (or log_dump_replug.txt).
+Run with the daemon stopped. Results go to notes/log_dump.txt (or notes/log_dump_replug.txt).
 """
 import subprocess
 import sys
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from cx300 import CX300, CX300Error, audio
 
-OUT: Path = Path("log_dump.txt")
+OUT: Path = Path("notes/log_dump.txt")
 
 
 def log(s: str = "") -> None:
@@ -49,7 +49,8 @@ def pages(phone: CX300, n: int, label: str) -> None:
 def main() -> None:
     global OUT
     only_read = "--only-read" in sys.argv
-    OUT = Path("log_dump_replug.txt" if only_read else "log_dump.txt")
+    Path("notes").mkdir(exist_ok=True)
+    OUT = Path("notes/log_dump_replug.txt" if only_read else "notes/log_dump.txt")
     OUT.write_text("")
     with CX300() as phone:
         time.sleep(1)

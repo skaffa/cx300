@@ -1,7 +1,7 @@
 """Walk through every presence LED code (0x00-0x0F) once more to confirm the colours.
 
 Run with the daemon stopped:  uv run --with . python tools/led_confirm.py
-Prompts are in Dutch. Results go to led_confirm.txt.
+Prompts are in Dutch. Results go to notes/led_confirm.txt.
 """
 from cx300 import CX300
 from cx300 import protocol as P
@@ -45,8 +45,9 @@ def main() -> None:
             out.append(f"0x{v:02X}: boven={top or '-'} onder={bottom or '-'} "
                        f"links/rechts={left or 'gelijk'} knipper={blink or 'nee'}")
         phone.write(bytes([0x16, 0x00, 0x00]))
-    open("led_confirm.txt", "w").write("\n".join(out) + "\n")
-    print("\nOpgeslagen in led_confirm.txt")
+    Path("notes").mkdir(exist_ok=True)
+    open("notes/led_confirm.txt", "w").write("\n".join(out) + "\n")
+    print("\nOpgeslagen in notes/led_confirm.txt")
 
 
 if __name__ == "__main__":
