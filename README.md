@@ -160,7 +160,8 @@ tab, config `[triggers.<id>]`). It watches one source:
 - **window**: a window title, also for programs without sound (X11).
 - **notification**: the summary or body of a desktop notification.
 
-It starts when the words appear and stops when they have been gone for 3 s (a notification:
+It starts when the words appear (sound titles: as soon as PulseAudio reports the change, about
+30 ms; window titles: within 0.8 s) and stops when they have been gone for 3 s (a notification:
 after `seconds`). `start` and `stop` name the actions to run. A trigger with `call = true`
 rings until the phone is picked up: picking up stops it, stops sounds that ring "until picked
 up", and presses `answer_keys` in the window that shows the words (X11: the daemon focuses that

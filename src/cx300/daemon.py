@@ -404,6 +404,7 @@ class Daemon:
             for line in p.stdout:
                 if "sink-input" in line and "'remove'" not in line:
                     self._route_evt.set()
+                    self.triggers.poke()             # react to new titles at once
                 elif (" on sink #" in line and ("'new'" in line or "'remove'" in line)
                       and time.time() > self._teach_quiet_until):
                     self._teach_evt.set()     # a sound device came or went: Firefox re-reads

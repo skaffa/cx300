@@ -74,6 +74,7 @@ class Triggers:
         self.lock = threading.Lock()
         self.active: dict[str, dict] = {}       # id -> {"app", "text", "since", "seen"}
         self._silenced: dict[str, set[str]] = {}
+        self._wake = threading.Event()
         threading.Thread(target=self._poll, daemon=True).start()
         threading.Thread(target=self._watch_notifications, daemon=True).start()
 
@@ -107,10 +108,17 @@ class Triggers:
             return ", ".join(self.rules.get(t, {}).get("name", t) for t in self.active)
 
     # ---- watching ----
+    def poke(self) -> None:
+        """A sound appeared or changed (PulseAudio event): look at the titles right away."""
+        self._wake.set()
+
     def _poll(self) -> None:
+        """Sound titles are checked as soon as PulseAudio reports a change (poke), and once a
+        second anyway (to notice the end, and as a fallback); window titles every 0.8 s."""
         last_windows = 0.0
         while True:
-            time.sleep(0.4)
+            self._wake.wait(1.0)
+            self._wake.clear()
             try:
                 sound = self._enabled("sound")
                 if sound:
