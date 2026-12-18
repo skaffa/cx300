@@ -406,6 +406,12 @@ only on the field: 10 shows the end, 5 and 7 the start with "…"),
 drawing your own icons or pictures (there is no report for it), and layouts 8-15 (newly
 written text does not show).
 
+The backlight can't be switched from the computer. It comes on with any key or the hook and
+goes off 30 s after the last one. Tested while it was off, one at a time: writing text (with
+and without selecting the layout), Display Enable off and on, bit FF10 off, the icon bits
+FF1A / FF1F / FF20, clearing, and changing the ring light: none lights it. The HID
+descriptor has no backlight usage, and Lync has no backlight code either.
+
 ## Good to know
 
 - **Tests:** `python -m unittest discover -s tests` replays reports recorded on a real phone.
@@ -568,7 +574,7 @@ The CX300 was made for Microsoft Lync. Lync Basic 2013 (`lyncentry.exe` from Mic
 download centre) builds every report with Windows' HID functions (`HidP_SetUsageValue`,
 `HidP_SetUsages`, …), passing usage numbers, inside classes with readable names
 (`CHidLcdEncoder`, `CLcdDisplay`, `CHidLedEncoder`). Disassembling `LYNC.UC.DLL` (nothing was
-run) gives the meaning of several bits we had only measured:
+run; `tools/lync_hid.py` repeats it) gives the meaning of several bits we had only measured:
 
 | Report | Usages (page FF99) | Lync's name / use |
 |---|---|---|
@@ -586,6 +592,21 @@ How Lync uses the screen (`CLcdDisplay`):
   corners are Lync's own idle screen.
 - **In a call** (`SetCallScreen`): layout 2 (`0x13 0x15`), the call state in field 5.
 - **Clear** (`ClearScreen`): `0x13 0x0F` (layout 1 + clear) and all icons off.
+
+What Lync puts in the icons report (`CLcdDisplay` keeps the values and sends them with
+`IconsReport`): FF18 = its presence colour, FF1B = on while there are voice mails, FF1C = the
+microphone as 1 (muted) or -1 (unmuted, `11` in two bits), sent once and then 0 (leave as
+it is), which is how cx300 already mutes; FF1A and FF1F are two on/off display properties
+whose meaning the code doesn't name.
+
+Lync's heartbeat sends the same two status bytes as cx300, `01 02`, fixed in its code. Report
+0x11 is read as a "vendor extension" (FF01 = Microsoft's vendor id 0x045E, FF02 = version); Lync
+has two display encoders and uses the newer one's features when that version is 2 or higher.
+
+Lync's own display code never touches the generic feature reports 0x03, 0x04 and 0x18 (usage
+page 0x0A, one data blob each). The only other HID traffic in Lync is for desk phones with Lync
+Phone Edition connected by USB (`CDeskphoneHidManager`: passing the user's sign-in, the hook),
+which sends raw report buffers; that is likely what such blob reports are for. Not verified.
 
 So during a call the phone expects the call layout. Seen here: with the four corners while the
 handset was up, the phone's own handset icon came about 8 s after lifting and stayed (writing
